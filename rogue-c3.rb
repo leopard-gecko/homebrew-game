@@ -10,8 +10,6 @@ class RogueC3 < Formula
       --prefix=#{prefix}
       --program=rogue-c3
       --docdir=#{share}/doc/rogue-c3
-      --save-file=rogue-clone.save
-      --score-file=rogue-clone.scores
     ]
 
     system "./configure", *args

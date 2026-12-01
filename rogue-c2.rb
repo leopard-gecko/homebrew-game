@@ -7,9 +7,7 @@ class RogueC2 < Formula
 
   def install
     system "sh", "./configure", "--prefix=#{prefix}", "--program=rogue-c2"
-    # Keep the file names used by the existing GUI launcher, independently
-    # of the installed executable name (rogue-c2).
-    system "make", "install", "FILE_PREFIX=rogueclone2"
+    system "make", "install"
   end
 
   test do

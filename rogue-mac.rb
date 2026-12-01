@@ -1,9 +1,9 @@
 class RogueMac < Formula
   desc "Terminal launcher for six Rogue editions with shared GUI preferences"
   homepage "https://leopard-gecko.github.io/jrogue/"
-  url "https://github.com/leopard-gecko/homebrew-game/releases/download/vrogue-mac.033/rogue-mac-033.tar.gz"
-  version "0.3.30"
-  sha256 "342c07a393fb71ab5356f230e128fbae06b8c101bcbd057ec17c4f3859bc2fb7"
+  url "https://github.com/leopard-gecko/homebrew-game/releases/download/vrogue-mac.040/rogue-mac-040.tar.gz"
+  version "0.3.37"
+  sha256 "12b059bc55881a446abd5736de32bd86d7629bd944f30ff5b56103ec0ca682ba"
 
   depends_on :macos
   depends_on "leopard-gecko/game/rogue54"
@@ -21,6 +21,6 @@ class RogueMac < Formula
 
   test do
     assert_match "Rogue for macOS", shell_output("#{bin}/rogue-mac --help")
-    assert_match "rogue-mac 0.3.30", shell_output("#{bin}/rogue-mac --version")
+    assert_match "rogue-mac 0.3.37", shell_output("#{bin}/rogue-mac --version")
   end
 end

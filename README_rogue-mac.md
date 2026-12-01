@@ -19,7 +19,7 @@ Enter a number or letter in the menu, then press Return.
 
 | Key | Action |
 | --- | --- |
-| `1`–`6` | Choose a Rogue version |
+| `1`–`6` | Choose among the six standard editions |
 | Return alone | Choose the last selected version |
 | `P` | Edit player information |
 | `G` | Open a guidebook |
@@ -72,7 +72,7 @@ Select `S` on the main menu. **Modern** and **Classic** apply ready-made setting
 | DOS Tribute | Color, map characters, key bindings, macro, message length |
 | 3.6 | Message length, jump, unidentified-item confirmation |
 | 5.2 | Color, corner movement, message length, unidentified-item confirmation |
-| 3.4 | Message length, jump, unidentified-item confirmation |
+| 3.4 | Message length, jump, unidentified-item confirmation, terminal color |
 
 Use the following keys in Game settings:
 
@@ -131,7 +131,7 @@ Save files are kept under `~/Library/Application Support/Rogue/`.
 | Version | Folder | Default save filename |
 | --- | --- | --- |
 | 5.4 | `5.4/` | `rogue.save` |
-| Clone III | `Clone III/` | `rogue-clone.save` |
+| Clone III | `Clone III/` | `rogue-c3.save` |
 | DOS Tribute | `DOS 1.48/` | `rogue-dos.save` |
 | 3.6 | `3.6/` | `rogue36.save` |
 | 5.2 | `5.2/` | `rogue52.save` |
@@ -146,3 +146,7 @@ The [GUI version](https://leopard-gecko.github.io/jrogue/) and CUI version share
 In **Game settings (S)** for Rogue 3.4 or 3.6, **Terminal color** offers Terminal setting, White monochrome, Green monochrome, and Amber monochrome. These colors recreate the look of vintage monochrome terminals, inspired by **white P4 phosphor**, **green P31 phosphor**, and **P134 phosphor**, respectively.
 
 The setting is shared between the GUI and CUI launchers and saved separately for 3.4 and 3.6. On macOS Terminal.app, the colors are applied temporarily and restored after the post-game Return prompt. No new Terminal profile is created.
+
+### Clone III legacy data
+
+The standard files are `rogue-c3.save` and `rogue-c3.scores`. On first launch, legacy `rogue-clone.save` / `rogue-clone.scores` files are copied without deleting the originals. Existing conflicting files are never overwritten.

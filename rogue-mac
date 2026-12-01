@@ -1,8 +1,8 @@
 #!/bin/sh
-# Rogue for macOS - terminal launcher (0.3.30)
+# Rogue for macOS - terminal launcher (0.3.37)
 # Shell-only interface; game files stay in the same directories as the GUI launcher.
 
-VERSION=0.3.30
+VERSION=0.3.37
 BASE_DIR="${HOME:?HOME must be set}/Library/Application Support/Rogue"
 # Both the AppleScript GUI and this launcher use NSUserDefaults suite
 # "com.leopard.rogue". The defaults utility shares its preference domain.
@@ -27,6 +27,8 @@ S_MODE= S_LANGUAGE= S_COLOR= S_IDSCRL= S_TERSE= S_PASSGO= S_JUMP= S_ASKME= S_MAP
 BASE_MODE= BASE_LANGUAGE= BASE_COLOR= BASE_IDSCRL= BASE_TERSE= BASE_PASSGO= BASE_JUMP= BASE_ASKME= BASE_MAPCHARS= BASE_COMMANDS= BASE_MACRO= BASE_TERMINAL_DISPLAY=normal
 # CRT tab overrides are temporary. No Terminal profile is created or modified.
 CRT_TTY='' CRT_SNAPSHOT='' CRT_MODE='' CRT_HELPER=''
+# Restored even if a signal arrives during the hidden wizard password prompt.
+WIZARD_TTY_STATE=''
 UI_MONO=0
 COLORS=0
 GOLD='' TITLE='' TEXT='' DIM='' SAVE_COLOR='' RST=''
@@ -62,7 +64,8 @@ The menu follows the AppleScript GUI preferences in com.leopard.rogue.
 Game arguments are passed directly to the selected Rogue executable.
 
 The launcher uses the same directories as the Rogue for macOS GUI:
-  ~/Library/Application Support/Rogue/{5.4,Clone III,DOS 1.48,3.6,5.2,3.4}/
+  ~/Library/Application Support/Rogue/{5.4,Clone III,DOS 1.48,3.6,5.2,3.4,Clone II}/
+  Clone II appears only when the GUI/CUI-shared wizard mode is on.
 EOF
 }
 
@@ -73,6 +76,7 @@ list_versions() {
     printf '4. Rogue 3.6\n'
     printf '5. Rogue 5.2\n'
     printf '6. Rogue 3.4\n'
+    if wizard_enabled; then printf '7. Rogue Clone II\n'; fi
 }
 
 resolve_version() {
@@ -83,9 +87,104 @@ resolve_version() {
         4|36|3.6|rogue36) GAME_ID=36 ;;
         5|52|5.2|rogue52) GAME_ID=52 ;;
         6|34|3.4|rogue34|"Rogue 3.4") GAME_ID=34 ;;
+        7|c2|clone2|rogue-c2|"Clone II")
+            wizard_enabled || return 1
+            GAME_ID=clone2 ;;
         *) return 1 ;;
     esac
     return 0
+}
+
+# Clone II retains the GUI's wizard-only selection policy. The CUI can
+# toggle the same saved switch; normal menus and arguments never bypass it.
+wizard_enabled() {
+    [ "$(read_pref Savedmywizardmode off)" = on ]
+}
+
+# GUI parity: an undisplayed "+" shortcut in the main menu, with the same
+# historical Rogue wizard passwords as the GUI. Do not expose this in the
+# ordinary menu, public help, or normal settings options.
+# A wizard-password read never echoes entered text and always restores the
+# original terminal attributes (also via cleanup_launcher after a signal).
+read_wizard_password() {
+    if [ "$LANG_JA" -eq 1 ]; then
+        wizard_prompt='魔法使いの合言葉は？ '
+    else
+        wizard_prompt="wizard's Password: "
+    fi
+    printf '%s' "$wizard_prompt"
+    WIZARD_TTY_STATE=''
+    if [ -t 0 ]; then
+        WIZARD_TTY_STATE=$(stty -g 2>/dev/null) || WIZARD_TTY_STATE=''
+        if [ -n "$WIZARD_TTY_STATE" ]; then
+            stty -echo 2>/dev/null || WIZARD_TTY_STATE=''
+        fi
+    fi
+    if read_selection; then
+        wizard_read_status=0
+    else
+        wizard_read_status=1
+        ANSWER=''
+    fi
+    if [ -n "$WIZARD_TTY_STATE" ]; then
+        stty "$WIZARD_TTY_STATE" 2>/dev/null || :
+        WIZARD_TTY_STATE=''
+    fi
+    printf '\n'
+    return "$wizard_read_status"
+}
+
+# The GUI and CUI use the same Savedmywizardmode string in the shared
+# com.leopard.rogue defaults domain. Neither launcher edits game binaries.
+toggle_wizard_mode() {
+    clear_screen
+    if wizard_enabled; then
+        if ! write_profile_value Savedmywizardmode off; then
+            wait_for_return || :
+            return 1
+        fi
+        # Same fallback as the GUI: a wizard-only last selection must not
+        # remain active when wizard mode is disabled.
+        old_wizard_version=$(read_pref Savedmygameversion '5.4')
+        case "$old_wizard_version" in
+            '5.4'|'Clone III'|'DOS Tribute'|'3.6'|'5.2'|'3.4') : ;;
+            *)
+                if ! write_profile_value Savedmygameversion '5.4'; then
+                    wait_for_return || :
+                    return 1
+                fi
+                LAST_ID=54
+                ;;
+        esac
+        if [ "$LANG_JA" -eq 1 ]; then
+            printf '%s\n' 'もはや、魔法使いではない。'
+        else
+            printf '%s\n' 'not wizard any more'
+        fi
+        wait_for_return || :
+        return 0
+    fi
+    if ! read_wizard_password; then return 1; fi
+    case "$ANSWER" in
+        'cute,huh'|'bathtub'|'nandesuka?'|'snortwuf')
+            ANSWER=''
+            if ! write_profile_value Savedmywizardmode on; then
+                wait_for_return || :
+                return 1
+            fi
+            if [ "$LANG_JA" -eq 1 ]; then
+                printf '%s\n' 'あなたは洞窟の前で、突然ケン・アーノルドのように賢くなった。'
+            else
+                printf '%s\n' 'you are suddenly as smart as Ken Arnold before dungeon'
+            fi
+            ;;
+        *)
+            ANSWER=''
+            if [ "$LANG_JA" -eq 1 ]; then printf '%s\n' '残念でした。'
+            else printf '%s\n' 'sorry'; fi
+            ;;
+    esac
+    wait_for_return || :
 }
 
 # The version-to-preference namespace is shared by language selection,
@@ -99,6 +198,7 @@ version_settings_prefix() {
         36) printf 'SavedVersion36' ;;
         52) printf 'SavedVersion52' ;;
         34) printf 'SavedVersion34' ;;
+        clone2) printf 'SavedVersionCloneII' ;;
         *) return 1 ;;
     esac
 }
@@ -115,7 +215,7 @@ setup_game() {
             GAME_BIN=rogue-c3
             GAME_DIR=$BASE_DIR/Clone\ III
             GUI_VERSION='Clone III'
-            SAVE_FILE=rogue-clone.save ;;
+            SAVE_FILE=rogue-c3.save ;;
         dos)
             GAME_TITLE='Rogue DOS Tribute'
             GAME_BIN=rogue-dos
@@ -140,6 +240,12 @@ setup_game() {
             GAME_DIR=$BASE_DIR/3.4
             GUI_VERSION='3.4'
             SAVE_FILE=rogue34.save ;;
+        clone2)
+            GAME_TITLE='Rogue Clone II'
+            GAME_BIN=rogue-c2
+            GAME_DIR=$BASE_DIR/Clone\ II
+            GUI_VERSION='Clone II'
+            SAVE_FILE=rogue-c2.save ;;
         *) return 1 ;;
     esac
     SETTINGS_PREFIX=$(version_settings_prefix "$GAME_ID") || return 1
@@ -464,6 +570,11 @@ reset_screen_colors() {
     if terminal_has_ansi; then printf '\033[0m'; fi
 }
 cleanup_launcher() {
+    # Restore the terminal after a signal during hidden wizard input.
+    if [ -n "$WIZARD_TTY_STATE" ]; then
+        stty "$WIZARD_TTY_STATE" 2>/dev/null || :
+        WIZARD_TTY_STATE=''
+    fi
     # No normal exit, EOF or trapped signal may leave temporary input behind.
     if [ -n "$INPUT_TMP" ]; then rm -f "$INPUT_TMP" 2>/dev/null || :; fi
     restore_game_crt_colors
@@ -740,7 +851,7 @@ game_setting_key() {
 }
 game_setting_default() {
     case "$1" in
-        mode) printf 'モダン' ;;
+        mode) if [ "$GAME_ID" = clone2 ]; then printf 'クラシック'; else printf 'モダン'; fi ;;
         language) read_pref Savedmylanguage 日本語 ;;
         color) printf 'カラー' ;;
         idscrl) printf '１種類' ;;
@@ -810,6 +921,8 @@ update_setting_baseline() {
 # Validate stored values without writing defaults back to the GUI's domain.
 normalize_game_settings() {
     case "$S_MODE" in 'モダン'|'クラシック'|'細かく設定') : ;; *) S_MODE='モダン' ;; esac
+    # The Clone II GUI has a classic-only mode, not the modern preset.
+    if [ "$GAME_ID" = clone2 ] && [ "$S_MODE" = 'モダン' ]; then S_MODE='クラシック'; fi
     case "$S_LANGUAGE" in English) : ;; *) S_LANGUAGE='日本語' ;; esac
     case "$S_COLOR" in カラー|モノクロ) : ;; *) S_COLOR=カラー ;; esac
     case "$S_IDSCRL" in '１種類'|'５種類') : ;; *) S_IDSCRL='１種類' ;; esac
@@ -927,6 +1040,7 @@ fields_for_version() {
         dos) printf '%s' 'color mapchars commands macro terse' ;;
         36) printf '%s' 'terse jump askme terminalDisplay' ;;
         34) printf '%s' 'terse jump askme terminalDisplay' ;;
+        clone2) printf '%s' 'jump terminalDisplay' ;;
         52) printf '%s' 'color passgo terse askme' ;;
     esac
 }
@@ -1034,11 +1148,16 @@ edit_game_field() {
         assign_field "$field" "$selected"
     fi
     # CRT colors are an independent display preference, never a game-rule preset.
-    [ "$field" = terminalDisplay ] || S_MODE='細かく設定'
+    if [ "$field" != terminalDisplay ]; then
+        # Match the GUI: Clone II's jump override is also a Custom setting.
+        S_MODE='細かく設定'
+    fi
     if ! save_game_settings; then wait_for_return || :; return 1; fi
     return 0
 }
 choose_game_mode() {
+    # Clone II has no modern/classic preset switch in the GUI.
+    [ "$GAME_ID" != clone2 ] || return 0
     clear_screen
     menu_heading "$GAME_TITLE"
     printf '\n'
@@ -1073,6 +1192,7 @@ advanced_option_keys() {
         36) printf '%s' 'terse flush jump step askme name fruit language file' ;;
         34) printf '%s' 'terse flush jump step askme name fruit language file' ;;
         52) printf '%s' 'color cursor terse flush jump step askme passgo name fruit language file' ;;
+        clone2) printf '%s' 'jump noaskquit noskull name fruit language file' ;;
     esac
 }
 advanced_shared_target() {
@@ -1087,7 +1207,7 @@ advanced_shared_target() {
         54:idscrl) printf 'idscrl' ;;
         54:terse|dos:terse|36:terse|52:terse|34:terse) printf 'terse' ;;
         54:passgo|clone:passgo|52:passgo) printf 'passgo' ;;
-        clone:jump|36:jump|34:jump) printf 'jump' ;;
+        clone:jump|36:jump|34:jump|clone2:jump) printf 'jump' ;;
         36:askme|52:askme|34:askme) printf 'askme' ;;
         dos:extchars) printf 'mapchars' ;;
         dos:doskeys) printf 'commands' ;;
@@ -1558,7 +1678,9 @@ show_game_settings() {
             n=$((n+1))
         done
         printf '\n'
-        menu_key_choice M "$(if [ "$LANG_JA" -eq 1 ]; then printf 'モードを変更'; else printf 'Change mode'; fi)"
+        if [ "$GAME_ID" != clone2 ]; then
+            menu_key_choice M "$(if [ "$LANG_JA" -eq 1 ]; then printf 'モードを変更'; else printf 'Change mode'; fi)"
+        fi
         menu_key_choice L "$(if [ "$LANG_JA" -eq 1 ]; then printf '表示言語を変更'; else printf 'Change language'; fi)"
         menu_key_choice A "$(if [ "$LANG_JA" -eq 1 ]; then printf '詳細設定'; else printf 'More Options…'; fi)"
         menu_key_choice V "$(if [ "$LANG_JA" -eq 1 ]; then printf 'バージョンを変更'; else printf 'Choose version'; fi)"
@@ -1751,7 +1873,9 @@ version_title_for() (
 show_version_entries() (
     entry_mode=$1
     idx=1
-    for id in 54 clone dos 36 52 34; do
+    entry_ids='54 clone dos 36 52 34'
+    if wizard_enabled; then entry_ids="$entry_ids clone2"; fi
+    for id in $entry_ids; do
         GAME_ID=$id
         setup_game || exit 1
         version=$GAME_TITLE
@@ -1762,6 +1886,10 @@ show_version_entries() (
             savepath=$(configured_save_path)
             if [ -f "$savepath" ]; then
                 if [ "$LANG_JA" -eq 1 ]; then status='セーブあり'; else status='Saved'; fi
+            elif [ "$SAVE_FILE" = 'rogue-c3.save' ] && [ ! -e "$GAME_DIR/.rogue-c3-migrated-save" ] && [ -f "$GAME_DIR/rogue-clone.save" ]; then
+                if [ "$LANG_JA" -eq 1 ]; then status='旧セーブあり'; else status='Legacy save'; fi
+            elif [ "$SAVE_FILE" = 'rogue-c2.save' ] && [ ! -e "$GAME_DIR/.rogue-c2-migrated-save" ] && [ -f "$GAME_DIR/rogueclone2.save" ]; then
+                if [ "$LANG_JA" -eq 1 ]; then status='旧セーブあり'; else status='Legacy save'; fi
             fi
         fi
         version_color=$TEXT
@@ -1821,6 +1949,7 @@ guide_url_for_version() {
         36)    printf '%s' 'https://leopard-gecko.github.io/jrogue/guide.html?version=36' ;;
         52)    printf '%s' 'https://leopard-gecko.github.io/jrogue/guide.html?version=52' ;;
         34)    printf '%s' 'https://leopard-gecko.github.io/jrogue/guide.html?version=34' ;;
+        clone2) printf '%s' 'https://leopard-gecko.github.io/jrogue/guide.html?version=clone2' ;;
         *) return 1 ;;
     esac
 }
@@ -1851,7 +1980,7 @@ show_guide_menu() {
         case "$ANSWER" in
             [bB]|[qQ]) return 0 ;;
             '') guide_id=$LAST_ID ;;
-            1|2|3|4|5|6)
+            1|2|3|4|5|6|7)
                 if ! resolve_version "$ANSWER"; then continue; fi
                 guide_id=$GAME_ID ;;
             *) continue ;;
@@ -1880,6 +2009,101 @@ missing_game() {
         printf 'Install it with: brew install %s\n' "$GAME_BIN"
     fi
     wait_for_return
+}
+
+# Optional, wizard-only editions may be installed on first launch.
+# Do not change the dependencies for the six ordinary editions. This first
+# implementation is intentionally limited to Clone II; a future wizard-only
+# game can be added with a fixed formula name, not a user-built command.
+# Return 0 only when the executable is actually available after install.
+install_missing_wizard_game() {
+    [ "$GAME_ID" = clone2 ] || return 1
+    [ -t 0 ] && [ -t 1 ] || return 1
+    # The caller has already checked the shared wizard-mode permission.
+    # Do not auto-install Homebrew itself, and do not ask for approval unless
+    # the optional game is missing.
+    if [ "$LANG_JA" -eq 1 ]; then
+        printf '\n%s はインストールされていません。\n' "$GAME_TITLE"
+    else
+        printf '\n%s is not installed.\n' "$GAME_TITLE"
+    fi
+    optional_brew=$(command -v brew 2>/dev/null || :)
+    if [ -z "$optional_brew" ]; then
+        if [ "$LANG_JA" -eq 1 ]; then
+            printf '%s\n' 'Homebrewが見つかりません。先にHomebrewを導入してください。'
+            printf '%s\n' 'https://brew.sh/ja/'
+        else
+            printf '%s\n' 'Homebrew was not found. Please install Homebrew first.'
+            printf '%s\n' 'https://brew.sh/'
+        fi
+        wait_for_return || :
+        return 1
+    fi
+    if [ "$LANG_JA" -eq 1 ]; then
+        printf '\n%s\n' 'Homebrewを使用してRogue Clone IIをインストールしますか？'
+        printf '%s\n' '  Y  インストールする' '  N  戻る（Returnでも可）'
+        printf '%s' '選択 [Y/N] › '
+    else
+        printf '\n%s\n' 'Install Rogue Clone II using Homebrew?'
+        printf '%s\n' '  Y  Install' '  N  Back (or press Return)'
+        printf '%s' 'Select [Y/N] › '
+    fi
+    # Only an explicit Y/y authorizes an external package manager action.
+    # Empty input, unexpected input and EOF all return without installing.
+    if ! read_selection; then return 1; fi
+    case "$ANSWER" in [yY]) : ;; *) return 1 ;; esac
+
+    # A fixed formula string, never composed from menu input or arguments.
+    # Let Homebrew show its ordinary output and errors in the terminal.
+    reset_screen_colors
+    printf '\n$ brew install leopard-gecko/game/rogue-c2\n\n'
+    if ! "$optional_brew" install leopard-gecko/game/rogue-c2; then
+        if [ "$LANG_JA" -eq 1 ]; then
+            printf '\n%s\n' 'Clone IIのインストールに失敗しました。'
+        else
+            printf '\n%s\n' 'Clone II installation failed.'
+        fi
+        wait_for_return || :
+        return 1
+    fi
+    # Refresh a shell's command-location cache, then verify the real command.
+    hash -r 2>/dev/null || :
+    if ! command -v rogue-c2 >/dev/null 2>&1; then
+        if [ "$LANG_JA" -eq 1 ]; then
+            printf '\n%s\n' 'インストール後もrogue-c2が見つかりません。HomebrewのPATH設定を確認してください。'
+        else
+            printf '\n%s\n' 'rogue-c2 is still unavailable. Check your Homebrew PATH configuration.'
+        fi
+        wait_for_return || :
+        return 1
+    fi
+    if [ "$LANG_JA" -eq 1 ]; then
+        printf '\n%s\n' 'Clone IIをインストールしました。起動します。'
+    else
+        printf '\n%s\n' 'Clone II installed. Continuing to launch.'
+    fi
+    return 0
+}
+
+# Return 0 only when this version may run and its executable is available.
+# All entry paths use the same policy: menu New/Resume, another save file,
+# explicit CLI score flags (-s), explicit resume paths, and Play again.
+# The required six editions keep their existing error-only behavior.
+# Only wizard-only Clone II can ask to install its optional Homebrew formula.
+ensure_game_available() {
+    # Recheck the shared preference immediately before launching, including
+    # when the GUI changes wizard mode while this CUI session is open.
+    if [ "$GAME_ID" = clone2 ] && ! wizard_enabled; then return 1; fi
+    # Shell command-path caches may retain a binary removed after selection.
+    # Revalidate the live PATH rather than trusting a remembered location.
+    hash -r 2>/dev/null || :
+    if command -v "$GAME_BIN" >/dev/null 2>&1; then return 0; fi
+    if [ "$GAME_ID" = clone2 ]; then
+        install_missing_wizard_game
+    else
+        missing_game || :
+        return 1
+    fi
 }
 
 wait_for_return() {
@@ -1982,7 +2206,7 @@ without_profile_options() {
         # The GUI's SavedVersion52_myjump is deliberately not consulted.
         # A user's explicit detailed-menu selection overrides the login shell.
         case "$GAME_ID:$opt" in
-            clone:noskull|clone:notomb) extra_override=$(advanced_pref_read noskull) ;;
+            clone:noskull|clone:notomb|clone2:noskull|clone2:notomb) extra_override=$(advanced_pref_read noskull) ;;
             *) extra_override=$(advanced_pref_read "$opt") ;;
         esac
         [ "$extra_override" = inherit ] || continue
@@ -2097,6 +2321,9 @@ new_game_options() {
             [ "$S_JUMP" != True ] || append_game_option jump
             if [ "$S_ASKME" = True ]; then append_game_option askme; else append_game_option noaskme; fi
             append_game_option "$terse_opt" ;;
+        clone2)
+            # Clone II parses nojump but not the positive jump token.
+            [ "$S_JUMP" != False ] || append_game_option nojump ;;
         52)
             append_game_option "$display_color"
             # No forced jump/nojump from the mode preset. The detailed-menu
@@ -2118,7 +2345,16 @@ new_game_options() {
 launch_game_process() (
     cd "$GAME_DIR" || exit 1
     if [ "$#" -gt 0 ]; then
-        ROGUEOPTS=$EXTERNAL_ROGUEOPTS
+        case "$1" in
+            -*) # Preserve the original behavior for explicit game flags, such as -s.
+                ROGUEOPTS=$EXTERNAL_ROGUEOPTS ;;
+            *) # A positional filename is a direct resume, like the GUI's Resume.
+                # Do not replace saved-game options with login-shell ROGUEOPTS.
+                load_game_settings
+                GAME_ROGUEOPTS=''
+                if [ "$S_LANGUAGE" = English ]; then append_game_option language=en; else append_game_option language=ja; fi
+                ROGUEOPTS=$GAME_ROGUEOPTS ;;
+        esac
     elif [ "$START_MODE" = resume ]; then
         # The saved character's name and fruit must not be replaced.
         load_game_settings
@@ -2153,6 +2389,83 @@ ensure_game_directory() {
     return 0
 }
 
+# Clone II / III legacy filenames: share the GUI's marker protocol so that
+# a resumed/consumed save cannot be resurrected by the other launcher.
+# This does not rename or delete legacy data. Conflicts default to cancel.
+migrate_clone_files() {
+    case "$GAME_ID" in
+        clone) old_prefix=rogue-clone; new_prefix=rogue-c3; extensions='save scores' ;;
+        clone2) old_prefix=rogueclone2; new_prefix=rogue-c2; extensions='save scores esave screen' ;;
+        *) return 0 ;;
+    esac
+    migration_output=$(
+        set -eu
+        dir=$GAME_DIR
+        for ext in $extensions; do
+            old="$dir/$old_prefix.$ext"
+            new="$dir/$new_prefix.$ext"
+            marker="$dir/.$new_prefix-migrated-$ext"
+            if [ -e "$marker" ] || [ -L "$marker" ]; then continue; fi
+            if [ -L "$old" ]; then printf 'SKIPPED_LINK:%s\n' "$ext"; continue; fi
+            if [ ! -f "$old" ]; then continue; fi
+            if [ -e "$new" ] || [ -L "$new" ]; then
+                if [ -f "$new" ] && [ ! -L "$new" ] && cmp -s "$old" "$new"; then
+                    : > "$marker"
+                    printf 'SAME:%s\n' "$ext"
+                else
+                    printf 'CONFLICT:%s\n' "$ext"
+                fi
+                continue
+            fi
+            tmp=$(mktemp "$dir/.$new_prefix-migrate-$ext.XXXXXX")
+            if ! cp -p "$old" "$tmp"; then
+                rm -f "$tmp"
+                printf 'Clone migration failed during copy.\n' >&2
+                exit 1
+            fi
+            if ln "$tmp" "$new" 2>/dev/null; then
+                : > "$marker"
+                printf 'COPIED:%s\n' "$ext"
+            elif [ -e "$new" ] || [ -L "$new" ]; then
+                printf 'CONFLICT:%s\n' "$ext"
+            else
+                rm -f "$tmp"
+                printf 'Clone migration failed during link.\n' >&2
+                exit 1
+            fi
+            rm -f "$tmp"
+        done
+    ) || {
+        if [ "$LANG_JA" -eq 1 ]; then
+            printf '\n旧データの移行に失敗しました。保存先を確認してください: %s\n' "$GAME_DIR" >&2
+        else
+            printf '\nClone data migration failed. Check the folder: %s\n' "$GAME_DIR" >&2
+        fi
+        wait_for_return || :
+        return 1
+    }
+    case "$migration_output" in
+        *CONFLICT:*|*SKIPPED_LINK:*)
+            clear_screen
+            if [ "$LANG_JA" -eq 1 ]; then
+                printf '%s\n' 'Clone II／IIIの旧データと新データが競合しているか、' \
+                    '旧ファイルにシンボリックリンクがあります。上書き・統合はしていません。' \
+                    '' "保存先: $GAME_DIR" "詳細: $migration_output" '' \
+                    'C: 現在の新データで続行   Return: キャンセル'
+                printf '選択 › '
+            else
+                printf '%s\n' 'Clone II/III legacy data conflicts with current files, or' \
+                    'a legacy file is a symbolic link. Nothing was overwritten or merged.' \
+                    '' "Folder: $GAME_DIR" "Details: $migration_output" '' \
+                    'C: Continue with current data   Return: Cancel'
+                printf 'Select › '
+            fi
+            read_selection || return 1
+            case "$ANSWER" in [cC]) return 0 ;; *) return 1 ;; esac ;;
+    esac
+    return 0
+}
+
 # Resolve the shipped AppleScript helper when invoked through a Homebrew symlink
 # or directly from a source checkout. No extra files or Terminal profiles created.
 find_crt_helper() {
@@ -2180,7 +2493,8 @@ find_crt_helper() {
 apply_game_crt_colors() {
     CRT_TTY='' CRT_SNAPSHOT='' CRT_MODE=''
     case "$GAME_ID:$S_TERMINAL_DISPLAY" in
-        34:white|34:green|34:amber|36:white|36:green|36:amber) : ;;
+        34:white|34:green|34:amber|36:white|36:green|36:amber|\
+        clone2:white|clone2:green|clone2:amber) : ;;
         *) return 0 ;;
     esac
     # Never touch remote sessions or another terminal emulator.
@@ -2230,10 +2544,9 @@ restore_game_crt_colors() {
 # Return 3 only if no game was started (not a Rogue process exit code).
 run_selected_game() {
     ensure_game_directory || return 3
-    if ! command -v "$GAME_BIN" >/dev/null 2>&1; then
-        missing_game || :
-        return 3
-    fi
+    # The game might have been uninstalled between menu selection and launch.
+    # Use exactly the same check as the initial preflight (no silent install).
+    ensure_game_available || return 3
     # Refresh the login-shell environment immediately before each launch.
     EXTERNAL_ROGUEOPTS=$(read_external_rogueopts)
     # Read the latest GUI-shared display choice even for resume/CLI launches.
@@ -2292,6 +2605,8 @@ post_game_menu() {
 
 # A normal launch always rechecks the configured save on every new round;
 # explicit CLI arguments bypass this chooser for the first round only.
+# Availability is verified in play_version before the chooser and again
+# in run_selected_game before any actual game process is started.
 prepare_interactive_launch() {
     ensure_game_directory || return 1
     configured_save_file
@@ -2299,6 +2614,8 @@ prepare_interactive_launch() {
 }
 
 play_version() {
+    # Recheck at launch to close a stale-session wizard-mode loophole.
+    if [ "$GAME_ID" = clone2 ] && ! wizard_enabled; then return 1; fi
     setup_game || return 1
     if [ ! -t 0 ]; then
         # Avoid launching an interactive curses game from a pipe.
@@ -2307,12 +2624,17 @@ play_version() {
         else
             printf '%s\n' 'An interactive terminal is required.' >&2
         fi
-        return 2
+        # Return a distinct non-interactive error rather than the post-game
+        # menu's status 2 (Quit), which would otherwise exit successfully.
+        return 4
     fi
-    if ! command -v "$GAME_BIN" >/dev/null 2>&1; then
-        missing_game || :
-        return 1
-    fi
+    # Check before save migration and before the resume/new-game chooser.
+    # Missing required games only show their old install hint; missing
+    # optional wizard editions use the explicit Y/N approval path.
+    ensure_game_available || return 1
+    ensure_game_directory || return 1
+    # Covers interactive New/Resume, score display and direct CLI arguments.
+    migrate_clone_files || return 1
     if ! remember_version; then
         # Do not lose the persistent-write warning on the next repaint.
         wait_for_return || :
@@ -2365,6 +2687,7 @@ handle_main_selection() {
         [pP]) show_profile_menu; return 0 ;;
         [sS]) show_game_settings; return 0 ;;
         [gG]) show_guide_menu; return 0 ;;
+        +) toggle_wizard_mode; return 0 ;;
         '') GAME_ID=$LAST_ID ;;
         *) resolve_version "$1" || return 0 ;;
     esac
@@ -2415,6 +2738,7 @@ main() {
         case "$direct_result" in
             1) : ;; # M: return to the version menu
             2) goodbye_message; return 0 ;; # N: exit
+            4) return 2 ;; # Input is not a terminal; no game was launched
             *) return "$direct_result" ;;
         esac
     fi
