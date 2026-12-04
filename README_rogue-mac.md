@@ -1,6 +1,6 @@
 # Rogue for macOS (rogue-mac)
 
-The **CUI edition of Rogue for macOS** is a terminal launcher for different Rogue versions and derivatives: 5.4, Clone III, DOS Tribute, 3.6, 5.2, and 3.4. It shares player information, game settings, and save/score files with the [Rogue for macOS GUI edition](https://leopard-gecko.github.io/jrogue/).
+The **CUI edition of Rogue for macOS** is a terminal launcher for different Rogue versions and derivatives: 5.4, Clone III, DOS Tribute, 5.2, 3.6, and 3.4. It shares player information, game settings, and save/score files with the [Rogue for macOS GUI edition](https://leopard-gecko.github.io/jrogue/).
 
 ## Starting the launcher
 
@@ -9,8 +9,8 @@ rogue-mac           # Open the menu
 rogue-mac 54        # Rogue 5.4
 rogue-mac clone     # Rogue Clone III
 rogue-mac dos       # Rogue DOS Tribute
-rogue-mac 36        # Rogue 3.6
 rogue-mac 52        # Rogue 5.2
+rogue-mac 36        # Rogue 3.6
 rogue-mac 34        # Rogue 3.4
 rogue-mac --help    # Show usage
 ```
@@ -75,8 +75,8 @@ Select `S` on the main menu. **Modern** and **Classic** apply ready-made setting
 | 5.4 | Color, identify scrolls, message length, corner movement |
 | Clone III | Color, corner movement, jump |
 | DOS Tribute | Color, map characters, key bindings, macro, message length |
-| 3.6 | Message length, jump, unidentified-item confirmation |
 | 5.2 | Color, corner movement, message length, unidentified-item confirmation |
+| 3.6 | Message length, jump, unidentified-item confirmation |
 | 3.4 | Message length, jump, unidentified-item confirmation, terminal color |
 | Clone II (wizard mode) | Jump, display language (Japanese/English) |
 | Japanese Rogue Clone II 1.3 (wizard mode) | Color, corner movement, jump (Japanese only) |
@@ -104,8 +104,8 @@ From Game settings, select `A` to access additional options. Select an **option 
 | 5.4 | Cursor, lit-floor display, combat input, movement display, tombstone, inventory style |
 | Clone III | Cursor, quit confirmation, skull on death |
 | DOS Tribute | Cursor, movement display, inventory menu |
-| 3.6 | Combat input, step-by-step inventory |
 | 5.2 | Cursor, combat input, movement display, step-by-step inventory |
+| 3.6 | Combat input, step-by-step inventory |
 | 3.4 | Combat input, step-by-step inventory |
 | Clone II (wizard mode) | Quit confirmation, skull on death |
 | Japanese Rogue Clone II 1.3 (wizard mode) | Quit confirmation, tombstone, map colors |
@@ -144,8 +144,8 @@ Save files are kept under `~/Library/Application Support/Rogue/`.
 | 5.4 | `5.4/` | `rogue.save` |
 | Clone III | `Clone III/` | `rogue-c3.save` |
 | DOS Tribute | `DOS 1.48/` | `rogue-dos.save` |
-| 3.6 | `3.6/` | `rogue36.save` |
 | 5.2 | `5.2/` | `rogue52.save` |
+| 3.6 | `3.6/` | `rogue36.save` |
 | 3.4 | `3.4/` | `rogue34.save` |
 | Clone II (wizard mode) | `Clone II/` | `rogue-c2.save` |
 | Japanese Rogue Clone II 1.3 (wizard mode) | `クローン２/` | `roguec2j.save` |

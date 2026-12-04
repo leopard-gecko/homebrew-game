@@ -1,6 +1,6 @@
 # Rogue for macOS（rogue-mac）
 
-Rogueの異なるバージョンや派生版（5.4、Clone III、DOS Tribute、3.6、5.2、3.4）をターミナルから選べる、**Rogue for macOSのCUI版**ランチャーです。[GUI版「Rogue for macOS」](https://leopard-gecko.github.io/jrogue/)とプレイヤー情報、ゲーム設定、セーブ・スコアファイルを共有します。
+Rogueの異なるバージョンや派生版（5.4、Clone III、DOS Tribute、5.2、3.6、3.4）をターミナルから選べる、**Rogue for macOSのCUI版**ランチャーです。[GUI版「Rogue for macOS」](https://leopard-gecko.github.io/jrogue/)とプレイヤー情報、ゲーム設定、セーブ・スコアファイルを共有します。
 
 ## 起動方法
 
@@ -9,8 +9,8 @@ rogue-mac           # メニューを開く
 rogue-mac 54        # Rogue 5.4
 rogue-mac clone     # Rogue Clone III
 rogue-mac dos       # Rogue DOS Tribute
-rogue-mac 36        # Rogue 3.6
 rogue-mac 52        # Rogue 5.2
+rogue-mac 36        # Rogue 3.6
 rogue-mac 34        # Rogue 3.4
 rogue-mac --help    # 使い方を表示
 ```
@@ -75,8 +75,8 @@ rogue-mac --help    # 使い方を表示
 | 5.4 | カラー表示、識別の巻物、表示の長さ、曲がり角 |
 | Clone III | カラー表示、曲がり角、ジャンプ |
 | DOS Tribute | カラー表示、マップ文字、キー操作、マクロ、表示の長さ |
-| 3.6 | 表示の長さ、ジャンプ、未識別品の確認 |
 | 5.2 | カラー表示、曲がり角、表示の長さ、未識別品の確認 |
+| 3.6 | 表示の長さ、ジャンプ、未識別品の確認 |
 | 3.4 | 表示の長さ、ジャンプ、未識別品の確認、端末表示 |
 | Clone II（ウィザードモード） | ジャンプ、表示言語（日本語・英語） |
 | ローグ・クローン２（ウィザードモード） | カラー表示、曲がり角、ジャンプ（日本語固定） |
@@ -104,8 +104,8 @@ rogue-mac --help    # 使い方を表示
 | 5.4 | カーソル、照明範囲の床表示、戦闘時の入力、移動中の表示、墓標、持ち物の表示方式 |
 | Clone III | カーソル、終了時の確認、死亡時の骸骨表示 |
 | DOS Tribute | カーソル、移動中の表示、持ち物メニュー |
-| 3.6 | 戦闘時の入力、持ち物の段階表示 |
 | 5.2 | カーソル、戦闘時の入力、移動中の表示、持ち物の段階表示 |
+| 3.6 | 戦闘時の入力、持ち物の段階表示 |
 | 3.4 | 戦闘時の入力、持ち物の段階表示 |
 | Clone II（ウィザードモード） | 終了時の確認、死亡時の骸骨表示 |
 | ローグ・クローン２（ウィザードモード） | 終了時の確認、墓標、マップの配色 |
@@ -144,8 +144,8 @@ rogue-mac --show-rogueopts
 | 5.4 | `5.4/` | `rogue.save` |
 | Clone III | `Clone III/` | `rogue-c3.save` |
 | DOS Tribute | `DOS 1.48/` | `rogue-dos.save` |
-| 3.6 | `3.6/` | `rogue36.save` |
 | 5.2 | `5.2/` | `rogue52.save` |
+| 3.6 | `3.6/` | `rogue36.save` |
 | 3.4 | `3.4/` | `rogue34.save` |
 | Clone II（ウィザードモード） | `Clone II/` | `rogue-c2.save` |
 | ローグ・クローン２（ウィザードモード） | `クローン２/` | `roguec2j.save` |

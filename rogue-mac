@@ -1,8 +1,8 @@
 #!/bin/sh
-# Rogue for macOS - terminal launcher (0.3.54)
+# Rogue for macOS - terminal launcher (0.3.55)
 # Shell-only interface; game files stay in the same directories as the GUI launcher.
 
-VERSION=0.3.54
+VERSION=0.3.55
 BASE_DIR="${HOME:?HOME must be set}/Library/Application Support/Rogue"
 # Both the AppleScript GUI and this launcher use NSUserDefaults suite
 # "com.leopard.rogue". The defaults utility shares its preference domain.
@@ -81,13 +81,13 @@ list_versions() {
         printf '  %-25s  %s\n' '1. Rogue 5.4' '7. Rogue Clone II'
         printf '  %-25s  %s\n' '2. Rogue Clone III' '8. ローグ・クローン２'
         printf '  %-25s  %s\n' '3. Rogue DOS Tribute' '9. Rogue Hybrid Edition'
-        printf '  %s\n' '4. Rogue 3.6' '5. Rogue 5.2' '6. Rogue 3.4'
+        printf '  %s\n' '4. Rogue 5.2' '5. Rogue 3.6' '6. Rogue 3.4'
     else
         printf '1. Rogue 5.4\n'
         printf '2. Rogue Clone III\n'
         printf '3. Rogue DOS Tribute\n'
-        printf '4. Rogue 3.6\n'
-        printf '5. Rogue 5.2\n'
+        printf '4. Rogue 5.2\n'
+        printf '5. Rogue 3.6\n'
         printf '6. Rogue 3.4\n'
     fi
 }
@@ -97,8 +97,8 @@ resolve_version() {
         1|54|5.4|5.4.5|rogue54) GAME_ID=54 ;;
         2|clone|c3|clone3|rogue-c3|"Clone III") GAME_ID=clone ;;
         3|dos|dos148|rogue-dos|"DOS Tribute"|"DOS 1.48風") GAME_ID=dos ;;
-        4|36|3.6|rogue36) GAME_ID=36 ;;
-        5|52|5.2|rogue52) GAME_ID=52 ;;
+        4|52|5.2|rogue52) GAME_ID=52 ;;
+        5|36|3.6|rogue36) GAME_ID=36 ;;
         6|34|3.4|rogue34|"Rogue 3.4") GAME_ID=34 ;;
         7|c2|clone2|rogue-c2|"Clone II")
             wizard_enabled || return 1
@@ -2214,7 +2214,7 @@ show_version_entries() (
     if wizard_enabled; then
         # The six standard games stay on the left. The optional games form a
         # separate right column in rows 1-3, with numbers 7-9 throughout.
-        for entry_id in 54 clone dos 36 52 34; do
+        for entry_id in 54 clone dos 52 36 34; do
             print_version_entry "$entry_id" "$entry_index" "$entry_mode" left
             case "$entry_index" in
                 1) print_version_entry clone2 7 "$entry_mode" right ;;
@@ -2226,7 +2226,7 @@ show_version_entries() (
         done
     else
         # The normal menu retains its existing one-column layout.
-        for entry_id in 54 clone dos 36 52 34; do
+        for entry_id in 54 clone dos 52 36 34; do
             print_version_entry "$entry_id" "$entry_index" "$entry_mode" single
             printf '\n'
             entry_index=$((entry_index+1))

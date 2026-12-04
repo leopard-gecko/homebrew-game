@@ -4,7 +4,7 @@ Rogueは、1980年頃に誕生した、文字や記号で描かれた迷宮を�
 
 **Rogue for macOS** には、ターミナルで操作する **CUI版** と、画面上で操作する [**GUI版**](https://leopard-gecko.github.io/jrogue/) があります。**このリポジトリで配布するのはCUI版** です。GUI版は[専用の配布サイト](https://leopard-gecko.github.io/jrogue/)で公開しています。
 
-CUI版では、**Rogueのバージョン違いや派生版を合わせた6つ**（5.4.5、Clone III、DOS Tribute、3.6、5.2、3.4）を選んで遊べます。日本語・英語の切り替え、ゲーム設定の変更、セーブからの再開などに対応しています。Homebrewでランチャー `rogue-mac` をインストールすると、これらのゲームもまとめてインストールされます。
+CUI版では、**Rogueのバージョン違いや派生版を合わせた6つ**（5.4.5、Clone III、DOS Tribute、5.2、3.6、3.4）を選んで遊べます。日本語・英語の切り替え、ゲーム設定の変更、セーブからの再開などに対応しています。Homebrewでランチャー `rogue-mac` をインストールすると、これらのゲームもまとめてインストールされます。
 
 [GUI版「Rogue for macOS」](https://leopard-gecko.github.io/jrogue/) とプレイヤー情報、ゲーム設定、セーブ・スコアファイルを共有できます。各ゲームの特徴や詳しい遊び方、ソースコードについては、[対応するRogue](#対応するrogue) の各リポジトリをご覧ください。
 
@@ -59,8 +59,8 @@ rogue-mac
 rogue-mac 54       # Rogue 5.4.5
 rogue-mac clone    # Rogue Clone III
 rogue-mac dos      # Rogue DOS Tribute
-rogue-mac 36       # Rogue 3.6
 rogue-mac 52       # Rogue 5.2
+rogue-mac 36       # Rogue 3.6
 rogue-mac 34       # Rogue 3.4
 ```
 
@@ -86,8 +86,8 @@ rogue-mac 34       # Rogue 3.4
 | [Rogue 5.4.5 JEC](https://github.com/leopard-gecko/rogue_5.4.5_jec) | 1985年に登場した、Rogueのオリジナル系統の最終版。 | `brew install rogue54` |
 | [Rogue Clone III JEC](https://github.com/leopard-gecko/rogue_clone_iii_jec) | 暗い部屋がなく、巻き物や水薬が使用後に基本的に自動識別されるクローン版。 | `brew install rogue-c3` |
 | [Rogue DOS Tribute](https://github.com/leopard-gecko/rogue_dos_tribute) | DOS版Rogue 1.48を参考に、怪物・道具・操作・演出を再構成した派生版。 | `brew install rogue-dos` |
-| [Rogue 3.6 JEC](https://github.com/leopard-gecko/rogue_3.6_jec) | 初期Rogueの特徴を残し、後期版とは怪物や道具が異なる版。 | `brew install rogue36` |
 | [Rogue 5.2 JEC](https://github.com/leopard-gecko/rogue_5.2_jec) | Rogue 5.4より前の版で、怪物・道具やゲームの仕組みに違いがある版。 | `brew install rogue52` |
+| [Rogue 3.6 JEC](https://github.com/leopard-gecko/rogue_3.6_jec) | 初期Rogueの特徴を残し、後期版とは怪物や道具が異なる版。 | `brew install rogue36` |
 | [Rogue 3.4 JEC](https://github.com/leopard-gecko/rogue_3.4_jec) | 1981年に発表された、現在入手できる最も古いRogue。 | `brew install rogue34` |
 | [Rogue Clone II JEC](https://github.com/leopard-gecko/rogue_clone_ii_jec)（ウィザードモード） | Clone III以前のクローン系統。日本語・英語を切り替え可能。 | `brew install rogue-c2` |
 | [ローグ・クローン２ 日本語版1.3](https://github.com/leopard-gecko/rogue_clone_ii_j_1.3)（ウィザードモード） | MS-DOS日本語版をUTF-8環境向けに移植した版。 | `brew install roguec2j` |
