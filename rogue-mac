@@ -1,8 +1,8 @@
 #!/bin/sh
-# Rogue for macOS - terminal launcher (0.3.37)
+# Rogue for macOS - terminal launcher (0.3.54)
 # Shell-only interface; game files stay in the same directories as the GUI launcher.
 
-VERSION=0.3.37
+VERSION=0.3.54
 BASE_DIR="${HOME:?HOME must be set}/Library/Application Support/Rogue"
 # Both the AppleScript GUI and this launcher use NSUserDefaults suite
 # "com.leopard.rogue". The defaults utility shares its preference domain.
@@ -21,12 +21,12 @@ EXTERNAL_ROGUEOPTS=''
 EXTERNAL_EDITED_IDS=''
 PROFILE_EDITED=0
 LAST_ID=54
-S_MODE= S_LANGUAGE= S_COLOR= S_IDSCRL= S_TERSE= S_PASSGO= S_JUMP= S_ASKME= S_MAPCHARS= S_COMMANDS= S_MACRO= S_TERMINAL_DISPLAY=normal
+S_MONSTER=5.4 S_MODE= S_LANGUAGE= S_COLOR= S_IDSCRL= S_TERSE= S_PASSGO= S_JUMP= S_ASKME= S_MAPCHARS= S_COMMANDS= S_MACRO= S_TERMINAL_DISPLAY=normal
 # Snapshot of effective values at the most recent load/commit. Saving a single
 # option must not overwrite another launcher's unrelated preference changes.
-BASE_MODE= BASE_LANGUAGE= BASE_COLOR= BASE_IDSCRL= BASE_TERSE= BASE_PASSGO= BASE_JUMP= BASE_ASKME= BASE_MAPCHARS= BASE_COMMANDS= BASE_MACRO= BASE_TERMINAL_DISPLAY=normal
+BASE_MONSTER=5.4 BASE_MODE= BASE_LANGUAGE= BASE_COLOR= BASE_IDSCRL= BASE_TERSE= BASE_PASSGO= BASE_JUMP= BASE_ASKME= BASE_MAPCHARS= BASE_COMMANDS= BASE_MACRO= BASE_TERMINAL_DISPLAY=normal
 # CRT tab overrides are temporary. No Terminal profile is created or modified.
-CRT_TTY='' CRT_SNAPSHOT='' CRT_MODE='' CRT_HELPER=''
+CRT_TTY='' CRT_SNAPSHOT='' CRT_MODE='' CRT_HELPER='' CRT_WARNING=0
 # Restored even if a signal arrives during the hidden wizard password prompt.
 WIZARD_TTY_STATE=''
 UI_MONO=0
@@ -38,6 +38,10 @@ case "${LC_ALL:-${LC_MESSAGES:-${LANG:-}}}" in
     ja*|JA*) LANG_JA=1 ;;
     *)       LANG_JA=0 ;;
 esac
+# Keep the initial UI locale. Returning from a canceled optional-version
+# install must not retain that game's temporary language when no GUI language
+# preference has ever been stored for the last selected version.
+INITIAL_LANG_JA=$LANG_JA
 
 usage() {
     cat <<'EOF'
@@ -49,9 +53,10 @@ Usage: rogue-mac [54|clone|dos|36|52|34] [game-arguments...]
        rogue-mac --show-rogueopts
        rogue-mac --help
 
-Launch from the version menu, or select a game directly.
+Select a version by its displayed number (1-9) in interactive menus.
+A version name or alias may still be used as a command-line argument.
 When a default saved game exists, choose Resume, New, another File, or Back.
-After the game ends, choose Play again, Menu, or Quit.
+After the game ends, press Y or Return to replay, M for Menu, or N to Quit.
 Return selects the last version chosen by either launcher.
 P edits the shared player name/fruit; S edits per-version game settings.
 Within S, A opens advanced game options, using GUI-shared values where available.
@@ -64,19 +69,27 @@ The menu follows the AppleScript GUI preferences in com.leopard.rogue.
 Game arguments are passed directly to the selected Rogue executable.
 
 The launcher uses the same directories as the Rogue for macOS GUI:
-  ~/Library/Application Support/Rogue/{5.4,Clone III,DOS 1.48,3.6,5.2,3.4,Clone II}/
-  Clone II appears only when the GUI/CUI-shared wizard mode is on.
+  ~/Library/Application Support/Rogue/{5.4,Clone III,DOS 1.48,3.6,5.2,3.4}/
 EOF
 }
 
+# Use the same 1-9 numbering as the main and guide menus. A normal menu
+# remains a single column; the optional group occupies the right column only
+# while the shared hidden switch is active. Names in the left column are ASCII.
 list_versions() {
-    printf '1. Rogue 5.4\n'
-    printf '2. Rogue Clone III\n'
-    printf '3. Rogue DOS Tribute\n'
-    printf '4. Rogue 3.6\n'
-    printf '5. Rogue 5.2\n'
-    printf '6. Rogue 3.4\n'
-    if wizard_enabled; then printf '7. Rogue Clone II\n'; fi
+    if wizard_enabled; then
+        printf '  %-25s  %s\n' '1. Rogue 5.4' '7. Rogue Clone II'
+        printf '  %-25s  %s\n' '2. Rogue Clone III' '8. ローグ・クローン２'
+        printf '  %-25s  %s\n' '3. Rogue DOS Tribute' '9. Rogue Hybrid Edition'
+        printf '  %s\n' '4. Rogue 3.6' '5. Rogue 5.2' '6. Rogue 3.4'
+    else
+        printf '1. Rogue 5.4\n'
+        printf '2. Rogue Clone III\n'
+        printf '3. Rogue DOS Tribute\n'
+        printf '4. Rogue 3.6\n'
+        printf '5. Rogue 5.2\n'
+        printf '6. Rogue 3.4\n'
+    fi
 }
 
 resolve_version() {
@@ -90,9 +103,25 @@ resolve_version() {
         7|c2|clone2|rogue-c2|"Clone II")
             wizard_enabled || return 1
             GAME_ID=clone2 ;;
+        8|c2j|clone2j|roguec2j|"クローン２")
+            wizard_enabled || return 1
+            GAME_ID=clone2j ;;
+        9|hybrid|he|roguehe|"Hybrid")
+            wizard_enabled || return 1
+            GAME_ID=hybrid ;;
         *) return 1 ;;
     esac
     return 0
+}
+
+# Interactive menus accept ONLY the printed number. Keep resolve_version()
+# aliases for direct command-line launch and previously stored GUI versions.
+# The hidden wizard-only entries remain inaccessible when the mode is off.
+resolve_menu_version() {
+    case "$1" in
+        [1-9]) resolve_version "$1" ;;
+        *) return 1 ;;
+    esac
 }
 
 # Clone II retains the GUI's wizard-only selection policy. The CUI can
@@ -120,7 +149,8 @@ read_wizard_password() {
             stty -echo 2>/dev/null || WIZARD_TTY_STATE=''
         fi
     fi
-    if read_selection; then
+    # Bypass the visible menu editor: this password is intentionally hidden.
+    if IFS= read -r ANSWER; then
         wizard_read_status=0
     else
         wizard_read_status=1
@@ -199,6 +229,8 @@ version_settings_prefix() {
         52) printf 'SavedVersion52' ;;
         34) printf 'SavedVersion34' ;;
         clone2) printf 'SavedVersionCloneII' ;;
+        clone2j) printf 'SavedVersionClone2Ja' ;;
+        hybrid) printf 'SavedVersionHybrid' ;;
         *) return 1 ;;
     esac
 }
@@ -246,15 +278,166 @@ setup_game() {
             GAME_DIR=$BASE_DIR/Clone\ II
             GUI_VERSION='Clone II'
             SAVE_FILE=rogue-c2.save ;;
+        clone2j)
+            GAME_TITLE='ローグ・クローン２'
+            GAME_BIN=roguec2j
+            GAME_DIR=$BASE_DIR/クローン２
+            GUI_VERSION='クローン２'
+            SAVE_FILE=roguec2j.save ;;
+        hybrid)
+            GAME_TITLE='Rogue Hybrid Edition'
+            GAME_BIN=roguehe
+            GAME_DIR=$BASE_DIR/Hybrid
+            GUI_VERSION='Hybrid'
+            SAVE_FILE=roguehe.save ;;
         *) return 1 ;;
     esac
     SETTINGS_PREFIX=$(version_settings_prefix "$GAME_ID") || return 1
 }
 
-read_selection() {
-    # Use canonical terminal input (Return confirms), so terminal settings need no changes.
+# All choice menus use a small tty reader, not canonical ECHO. With ECHO on,
+# macOS Terminal can print literal cursor-key sequences (e.g. ^[[C) before
+# the shell gets to reject them. This reader echoes only printable keys and
+# quietly consumes complete terminal escape sequences. Return still confirms
+# the answer. Call as read_selection [max_chars] [exact], defaulting to 40.
+# Single-key selection screens pass 1; the advanced option-number list keeps
+# 40 because item numbers can contain two digits. For safety-sensitive Y/C
+# confirmations, "exact" rejects extra printable characters rather than
+# silently treating "yes" as consent to Homebrew installation.
+# Free-text fields use their separate Unicode-aware editor; Return-only pauses
+# are unchanged. The non-tty fallback follows the same limit and exact rule.
+read_selection_plain() {
     IFS= read -r ANSWER || return 1
-    return 0
+    ANSWER=$(printf '%s' "$ANSWER" | LC_ALL=C tr -cd '[:print:]')
+    if [ "$selection_exact" = exact ] && [ "${#ANSWER}" -gt "$selection_max_chars" ]; then
+        ANSWER=''
+    else
+        ANSWER=$(printf '%s' "$ANSWER" | LC_ALL=C cut -b "1-${selection_max_chars}")
+    fi
+}
+read_selection() {
+    selection_max_chars=${1:-40}
+    selection_exact=${2:-}
+    case "$selection_max_chars" in ''|*[!0-9]*) return 2 ;; esac
+    case "$selection_exact" in ''|exact) : ;; *) return 2 ;; esac
+    [ "$selection_max_chars" -ge 1 ] && [ "$selection_max_chars" -le 40 ] || return 2
+    if [ ! -t 0 ] || [ ! -t 1 ] || ! command -v perl >/dev/null 2>&1; then
+        read_selection_plain || return 1
+        return 0
+    fi
+    selection_tmp=$(mktemp "${TMPDIR:-/tmp}/rogue-mac-choice.XXXXXX") || {
+        # No unsafe raw tty change if a temporary file cannot be created.
+        read_selection_plain || return 1
+        return 0
+    }
+    INPUT_TMP=$selection_tmp
+    perl - "$selection_max_chars" "$selection_exact" >"$selection_tmp" <<'ROGUE_MAC_MENU_INPUT'
+use strict;
+use warnings;
+use POSIX qw(TCSANOW ICANON ECHO VMIN VTIME);
+
+my $max_chars = shift @ARGV;
+my $exact = shift @ARGV // q();
+$max_chars = 40 if !defined $max_chars || $max_chars !~ /\A[1-9][0-9]*\z/ || $max_chars > 40;
+open my $tty, q(+<), q(/dev/tty) or exit 2;
+binmode($tty, q(:raw));
+binmode(STDOUT, q(:raw));
+my $fd = fileno($tty);
+my $old = POSIX::Termios->new();
+$old->getattr($fd) or exit 2;
+my $now = POSIX::Termios->new();
+$now->getattr($fd) or exit 2;
+$now->setlflag($now->getlflag() & ~(ICANON | ECHO));
+$now->setcc(VMIN, 1);
+$now->setcc(VTIME, 0);
+$now->setattr($fd, TCSANOW) or exit 2;
+my $restore = sub { $old->setattr($fd, TCSANOW); };
+END { $restore->() if $restore; }
+$SIG{HUP}  = sub { exit 129; };
+$SIG{INT}  = sub { exit 130; };
+$SIG{QUIT} = sub { exit 131; };
+$SIG{TERM} = sub { exit 143; };
+
+sub get_byte {
+    my ($delay) = @_;
+    if (defined $delay) {
+        my $bits = q();
+        vec($bits, $fd, 1) = 1;
+        return undef if !select($bits, undef, undef, $delay);
+    }
+    my $ch = q();
+    my $n = sysread($tty, $ch, 1);
+    return undef if !defined $n || $n != 1;
+    return ord($ch);
+}
+sub echo_tty {
+    my ($str) = @_;
+    syswrite($tty, $str);
+}
+my $answer = q();
+my $overflowed = 0;
+while (1) {
+    my $b = get_byte(undef);
+    exit 1 if !defined $b;
+    if ($b == 10 || $b == 13) {
+        echo_tty("\r\n");
+        print STDOUT ($exact eq q(exact) && $overflowed ? q() : $answer);
+        exit 0;
+    }
+    if ($b == 4 && length($answer) == 0) { echo_tty("\r\n"); exit 1; }
+    if ($b == 21) { # Ctrl-U: clear menu selection
+        echo_tty("\b \b") for 1 .. length($answer);
+        $answer = q();
+        $overflowed = 0;
+        next;
+    }
+    if ($b == 8 || $b == 127) { # Backspace / Delete
+        if (length($answer)) {
+            chop $answer;
+            $overflowed = 0;
+            echo_tty("\b \b");
+        }
+        next;
+    }
+    if ($b == 27) { # Escape, arrows, Home/End, function keys
+        my $head = get_byte(.08);
+        next if !defined $head; # standalone ESC is ignored
+        if ($head == 91 || $head == 79) { # CSI or SS3
+            for (1 .. 24) {
+                my $part = get_byte(.08);
+                last if !defined $part;
+                last if $part >= 64 && $part <= 126; # final byte
+            }
+        }
+        # Meta-key sequences are also ignored, not echoed or selected.
+        next;
+    }
+    # Menu choices (numbers, letters, +) are ASCII. Ignore other control
+    # bytes and non-ASCII input, rather than splitting multibyte characters.
+    next if $b < 32 || $b > 126;
+    if (length($answer) >= $max_chars) {
+        $overflowed = 1 if $exact eq q(exact);
+        next;
+    }
+    my $ch = chr($b);
+    $answer .= $ch;
+    echo_tty($ch);
+}
+ROGUE_MAC_MENU_INPUT
+    selection_status=$?
+    if [ "$selection_status" -eq 0 ]; then
+        if ! ANSWER=$(cat "$selection_tmp"); then
+            ANSWER=''
+            selection_status=1
+        fi
+    else
+        ANSWER=''
+    fi
+    rm -f "$selection_tmp"
+    INPUT_TMP=''
+    # Pass terminal-interruption statuses to the launcher's existing traps.
+    case "$selection_status" in 129|130|131|143) exit "$selection_status" ;; esac
+    return "$selection_status"
 }
 
 # These checks are shared by screen painting, color setup and normal reset.
@@ -285,9 +468,9 @@ read_named_text() {
     read_text_input "$text_prompt"
 }
 
-# Menu keys keep the traditional canonical input. For editable UTF-8
-# strings, use a dedicated line editor: macOS Terminal's canonical erase
-# handling can remove a UTF-8 byte at a time and echo arrow escape codes.
+# For editable UTF-8 strings, use a dedicated line editor. In contrast to
+# the ASCII-only menu reader above, this editor handles complex Unicode text.
+# macOS Terminal's canonical erase can remove a UTF-8 byte at a time.
 # This editor removes whole grapheme clusters (including Japanese and emoji),
 # supports Left/Right/Home/End/Delete and Ctrl-U, and restores terminal modes
 # even on SIGINT/TERM/HUP. Its Perl dependencies are included with macOS.
@@ -297,12 +480,12 @@ read_text_input() {
     line_prompt=$1
     if [ ! -t 0 ] || [ ! -t 1 ] || ! command -v perl >/dev/null 2>&1; then
         printf '%s' "$line_prompt"
-        read_selection
+        IFS= read -r ANSWER
         return $?
     fi
     line_tmp=$(mktemp "${TMPDIR:-/tmp}/rogue-mac-input.XXXXXX") || {
         printf '%s' "$line_prompt"
-        read_selection
+        IFS= read -r ANSWER
         return $?
     }
     # The EXIT trap also removes this file if the shell is interrupted.
@@ -580,9 +763,14 @@ cleanup_launcher() {
     restore_game_crt_colors
     reset_screen_colors
 }
-line52() {
+menu_rule() {
+    # Preserve the standard 52-cell menu. For the optional two-column menu,
+    # a 59-cell inner width leaves three cells after the rightmost 2-cell 💾
+    # (at cells 55-56); use the same width for frame and both dividers.
+    rule_width=52
+    if wizard_enabled; then rule_width=59; fi
     i=0
-    while [ "$i" -lt 52 ]; do printf '─'; i=$((i+1)); done
+    while [ "$i" -lt "$rule_width" ]; do printf '─'; i=$((i+1)); done
 }
 
 menu_heading() {
@@ -676,12 +864,12 @@ external_option_key() {
         no*) ex_key_candidate=${ex_key_candidate#no} ;;
     esac
     case "$ex_key_candidate" in
-        color|cursor|idscrl|terse|passgo|jump|askme|extchars|monster|macro|doskeys|name|fruit|language|file|flush|step|seefloor|tombstone|inven|menu)
+        color|cursor|idscrl|terse|passgo|jump|askme|extchars|monster|macro|doskeys|name|fruit|language|file|flush|step|seefloor|tombstone|inven|menu|askquit|map)
             printf '%s' "$ex_key_candidate"; return ;;
     esac
     [ "${#ex_key_candidate}" -ge 2 ] || { printf '%s' "$ex_key_raw"; return; }
     ex_key_hits=0 ex_key_found=''
-    for ex_key_known in color cursor idscrl terse passgo jump askme extchars monster macro doskeys name fruit language file flush step seefloor tombstone inven menu; do
+    for ex_key_known in color cursor idscrl terse passgo jump askme extchars monster macro doskeys name fruit language file flush step seefloor tombstone inven menu askquit map; do
         case "$ex_key_known" in
             "$ex_key_candidate"*) ex_key_hits=$((ex_key_hits+1)); ex_key_found=$ex_key_known ;;
         esac
@@ -815,13 +1003,19 @@ load_ui_language() {
     language_prefix=$(version_settings_prefix "$LAST_ID") || return 1
     fallback=$(read_pref Savedmylanguage '')
     saved=$(read_pref "${language_prefix}_mylanguage" "$fallback")
-    apply_ui_language "$saved"
+    case "$saved" in
+        English|日本語) apply_ui_language "$saved" ;;
+        *) LANG_JA=$INITIAL_LANG_JA ;;
+    esac
     GAME_ID=$LAST_ID
     if ! version_edited; then
         case "$(external_language_from_initial)" in
             ja) LANG_JA=1 ;; en) LANG_JA=0 ;;
         esac
     fi
+    # Only the Japanese Clone II edition is fixed to Japanese.  Rogue Clone II
+    # now supports both languages, with GUI-shared per-version preferences.
+    [ "$LAST_ID" != clone2j ] || LANG_JA=1
 }
 # Reflect a selection in the GUI. Merely opening the menu never writes settings.
 remember_version() {
@@ -840,7 +1034,7 @@ game_setting_suffix() {
         terse) printf 'myterse' ;; passgo) printf 'mypassgo' ;;
         jump) printf 'myjump' ;; askme) printf 'myaskme' ;;
         mapchars) printf 'mymapchars' ;; commands) printf 'mycommands' ;;
-        macro) printf 'mymacro' ;;
+        macro) printf 'mymacro' ;; monster) printf 'mymonster' ;;
         terminalDisplay) printf 'terminalDisplay' ;;
         *) return 1 ;;
     esac
@@ -851,17 +1045,18 @@ game_setting_key() {
 }
 game_setting_default() {
     case "$1" in
-        mode) if [ "$GAME_ID" = clone2 ]; then printf 'クラシック'; else printf 'モダン'; fi ;;
-        language) read_pref Savedmylanguage 日本語 ;;
+        mode) case "$GAME_ID" in clone2) printf 'クラシック' ;; hybrid) printf '5.4' ;; *) printf 'モダン' ;; esac ;;
+        language) case "$GAME_ID" in clone2j) printf 日本語 ;; *) read_pref Savedmylanguage 日本語 ;; esac ;;
         color) printf 'カラー' ;;
         idscrl) printf '１種類' ;;
         terse) printf 'ふつう' ;;
         passgo) printf '止まらない' ;;
-        jump) case "$GAME_ID" in clone|36|52|34) printf False ;; *) printf True ;; esac ;;
+        jump) case "$GAME_ID" in clone|36|52|34|clone2j) printf False ;; *) printf True ;; esac ;;
         askme) case "$GAME_ID" in 36|52|34) printf True ;; *) printf False ;; esac ;;
-        mapchars) printf '拡張' ;;
+        mapchars) if [ "$GAME_ID" = hybrid ]; then printf '基本'; else printf '拡張'; fi ;;
         commands) printf '5.4風' ;;
-        macro) printf 'v' ;;
+        macro) if [ "$GAME_ID" = hybrid ]; then printf '5s'; else printf 'v'; fi ;;
+        monster) printf '5.4' ;;
         terminalDisplay) printf normal ;;
         *) return 1 ;;
     esac
@@ -874,6 +1069,7 @@ read_game_setting() {
 game_setting_value() {
     case "$1" in
         mode) printf '%s' "$S_MODE" ;; language) printf '%s' "$S_LANGUAGE" ;;
+        monster) printf '%s' "$S_MONSTER" ;;
         color) printf '%s' "$S_COLOR" ;; idscrl) printf '%s' "$S_IDSCRL" ;;
         terse) printf '%s' "$S_TERSE" ;; passgo) printf '%s' "$S_PASSGO" ;;
         jump) printf '%s' "$S_JUMP" ;; askme) printf '%s' "$S_ASKME" ;;
@@ -890,12 +1086,13 @@ capture_game_settings_baseline() {
     BASE_MODE=$S_MODE BASE_LANGUAGE=$S_LANGUAGE BASE_COLOR=$S_COLOR
     BASE_IDSCRL=$S_IDSCRL BASE_TERSE=$S_TERSE BASE_PASSGO=$S_PASSGO
     BASE_JUMP=$S_JUMP BASE_ASKME=$S_ASKME BASE_MAPCHARS=$S_MAPCHARS
-    BASE_COMMANDS=$S_COMMANDS BASE_MACRO=$S_MACRO
+    BASE_COMMANDS=$S_COMMANDS BASE_MACRO=$S_MACRO BASE_MONSTER=$S_MONSTER
     BASE_TERMINAL_DISPLAY=$S_TERMINAL_DISPLAY
 }
 baseline_setting_value() {
     case "$1" in
         mode) printf '%s' "$BASE_MODE" ;; language) printf '%s' "$BASE_LANGUAGE" ;;
+        monster) printf '%s' "$BASE_MONSTER" ;;
         color) printf '%s' "$BASE_COLOR" ;; idscrl) printf '%s' "$BASE_IDSCRL" ;;
         terse) printf '%s' "$BASE_TERSE" ;; passgo) printf '%s' "$BASE_PASSGO" ;;
         jump) printf '%s' "$BASE_JUMP" ;; askme) printf '%s' "$BASE_ASKME" ;;
@@ -908,6 +1105,7 @@ baseline_setting_value() {
 update_setting_baseline() {
     case "$1" in
         mode) BASE_MODE=$2 ;; language) BASE_LANGUAGE=$2 ;;
+        monster) BASE_MONSTER=$2 ;;
         color) BASE_COLOR=$2 ;; idscrl) BASE_IDSCRL=$2 ;;
         terse) BASE_TERSE=$2 ;; passgo) BASE_PASSGO=$2 ;;
         jump) BASE_JUMP=$2 ;; askme) BASE_ASKME=$2 ;;
@@ -920,10 +1118,15 @@ update_setting_baseline() {
 
 # Validate stored values without writing defaults back to the GUI's domain.
 normalize_game_settings() {
-    case "$S_MODE" in 'モダン'|'クラシック'|'細かく設定') : ;; *) S_MODE='モダン' ;; esac
+    if [ "$GAME_ID" = hybrid ]; then
+        case "$S_MODE" in 5.4|5.2|'DOS 1.48'|'細かく設定') : ;; モダン) S_MODE=5.4 ;; *) S_MODE=5.4 ;; esac
+    else
+        case "$S_MODE" in 'モダン'|'クラシック'|'細かく設定') : ;; *) S_MODE='モダン' ;; esac
+    fi
     # The Clone II GUI has a classic-only mode, not the modern preset.
     if [ "$GAME_ID" = clone2 ] && [ "$S_MODE" = 'モダン' ]; then S_MODE='クラシック'; fi
     case "$S_LANGUAGE" in English) : ;; *) S_LANGUAGE='日本語' ;; esac
+    [ "$GAME_ID" != clone2j ] || S_LANGUAGE='日本語'
     case "$S_COLOR" in カラー|モノクロ) : ;; *) S_COLOR=カラー ;; esac
     case "$S_IDSCRL" in '１種類'|'５種類') : ;; *) S_IDSCRL='１種類' ;; esac
     case "$S_TERSE" in '短くする'|'ふつう') : ;; *) S_TERSE='ふつう' ;; esac
@@ -931,6 +1134,7 @@ normalize_game_settings() {
     case "$S_JUMP" in False) : ;; *) S_JUMP=True ;; esac
     case "$S_ASKME" in False) : ;; *) S_ASKME=True ;; esac
     case "$S_MAPCHARS" in '拡張'|'基本') : ;; *) S_MAPCHARS='拡張' ;; esac
+    case "$S_MONSTER" in '5.4'|'5.2'|'DOS 1.48') : ;; *) S_MONSTER='5.4' ;; esac
     case "$S_COMMANDS" in '5.4風'|'DOS 1.48風') : ;; *) S_COMMANDS='5.4風' ;; esac
     [ -n "$S_MACRO" ] || S_MACRO=v
     case "$S_TERMINAL_DISPLAY" in normal|white|green|amber) : ;; *) S_TERMINAL_DISPLAY=normal ;; esac
@@ -950,11 +1154,15 @@ load_game_settings() {
     S_MAPCHARS=$(read_game_setting mapchars)
     S_COMMANDS=$(read_game_setting commands)
     S_MACRO=$(read_game_setting macro)
+    S_MONSTER=$(read_game_setting monster)
     S_TERMINAL_DISPLAY=$(read_game_setting terminalDisplay)
     normalize_game_settings
     # Do not overwrite stored values here.
-    if [ "$GAME_ID" = 36 ] || [ "$GAME_ID" = 52 ] || [ "$GAME_ID" = 34 ]; then
-        case "$S_MODE" in モダン|クラシック) apply_mode_preset ;; esac
+    if [ "$GAME_ID" = 36 ] || [ "$GAME_ID" = 52 ] || [ "$GAME_ID" = 34 ] || [ "$GAME_ID" = hybrid ]; then
+        case "$S_MODE" in
+            モダン|クラシック) apply_mode_preset ;;
+            5.4|5.2|'DOS 1.48') [ "$GAME_ID" = hybrid ] && apply_mode_preset ;;
+        esac
     fi
     apply_external_gui_settings
     capture_game_settings_baseline
@@ -973,6 +1181,11 @@ apply_mode_preset() {
         34:クラシック) S_TERSE=ふつう; S_JUMP=False; S_ASKME=False ;;
         52:モダン) S_COLOR=カラー; S_PASSGO=止まらない; S_TERSE=ふつう; S_JUMP=False; S_ASKME=True ;;
         52:クラシック) S_COLOR=モノクロ; S_PASSGO=止まる; S_TERSE=ふつう; S_JUMP=False; S_ASKME=False ;;
+        clone2j:モダン) S_COLOR=カラー; S_PASSGO=止まらない; S_JUMP=False ;;
+        clone2j:クラシック) S_COLOR=モノクロ; S_PASSGO=止まる; S_JUMP=True ;;
+        hybrid:5.4) S_COLOR=カラー; S_MAPCHARS=基本; S_MONSTER=5.4; S_MACRO=5s; S_TERSE=ふつう ;;
+        hybrid:5.2) S_COLOR=モノクロ; S_MAPCHARS=基本; S_MONSTER=5.2; S_MACRO=5s; S_TERSE=ふつう ;;
+        hybrid:'DOS 1.48') S_COLOR=カラー; S_MAPCHARS=拡張; S_MONSTER='DOS 1.48'; S_MACRO=v; S_TERSE=ふつう ;;
     esac
 }
 report_partial_settings() {
@@ -989,7 +1202,7 @@ save_game_settings() {
     # Write only fields changed since load (matching the AppleScript GUI).
     # In particular, selecting one setting or switching modes must not write
     # stale copies of unrelated options that the GUI might have just changed.
-    for gs_save_field in mode language color idscrl terse passgo jump askme mapchars commands macro terminalDisplay; do
+    for gs_save_field in mode language color idscrl terse passgo jump askme mapchars monster commands macro terminalDisplay; do
         gs_save_value=$(game_setting_value "$gs_save_field") || return 1
         gs_save_before=$(baseline_setting_value "$gs_save_field") || return 1
         [ "$gs_save_value" != "$gs_save_before" ] || continue
@@ -1016,7 +1229,9 @@ save_game_settings() {
 # when language is actively changed in this launcher.
 sync_default_fruit_for_language() {
     fruit=$(read_pref Savedmyfruit '')
-    if [ "$S_LANGUAGE" = English ]; then
+    if [ "$GAME_ID" = clone2j ]; then
+        case "$fruit" in slime-mold|ネバネバかび) write_profile_value Savedmyfruit こけもも || return 1 ;; esac
+    elif [ "$S_LANGUAGE" = English ]; then
         case "$fruit" in ネバネバかび|こけもも) write_profile_value Savedmyfruit slime-mold || return 1 ;; esac
     else
         case "$fruit" in slime-mold|こけもも) write_profile_value Savedmyfruit ネバネバかび || return 1 ;; esac
@@ -1041,6 +1256,8 @@ fields_for_version() {
         36) printf '%s' 'terse jump askme terminalDisplay' ;;
         34) printf '%s' 'terse jump askme terminalDisplay' ;;
         clone2) printf '%s' 'jump terminalDisplay' ;;
+        clone2j) printf '%s' 'color passgo jump' ;;
+        hybrid) printf '%s' 'color mapchars monster macro terse' ;;
         52) printf '%s' 'color passgo terse askme' ;;
     esac
 }
@@ -1055,6 +1272,7 @@ field_label() {
         mapchars) [ "$LANG_JA" -eq 1 ] && printf 'マップ文字' || printf 'Map characters' ;;
         commands) [ "$LANG_JA" -eq 1 ] && printf 'キー操作' || printf 'Key bindings' ;;
         macro) [ "$LANG_JA" -eq 1 ] && printf 'マクロ' || printf 'Macro' ;;
+        monster) [ "$LANG_JA" -eq 1 ] && printf '怪物' || printf 'Monster rules' ;;
         terminalDisplay) [ "$LANG_JA" -eq 1 ] && printf '端末表示' || printf 'Terminal color' ;;
     esac
 }
@@ -1108,6 +1326,7 @@ field_options() {
         jump|askme) printf '%s\n' True False ;;
         mapchars) printf '%s\n' 拡張 基本 ;;
         commands) printf '%s\n' '5.4風' 'DOS 1.48風' ;;
+        monster) printf '%s\n' '5.4' '5.2' 'DOS 1.48' ;;
         terminalDisplay) printf '%s\n' normal white green amber ;;
     esac
 }
@@ -1116,7 +1335,7 @@ assign_field() {
         color) S_COLOR=$2 ;; idscrl) S_IDSCRL=$2 ;; terse) S_TERSE=$2 ;;
         passgo) S_PASSGO=$2 ;; jump) S_JUMP=$2 ;; askme) S_ASKME=$2 ;;
         mapchars) S_MAPCHARS=$2 ;; commands) S_COMMANDS=$2 ;;
-        macro) S_MACRO=$2 ;;
+        macro) S_MACRO=$2 ;; monster) S_MONSTER=$2 ;;
         terminalDisplay) S_TERMINAL_DISPLAY=$2 ;;
     esac
 }
@@ -1138,10 +1357,13 @@ edit_game_field() {
             n=$((n+1))
         done
         if [ "$LANG_JA" -eq 1 ]; then printf '\n%s' '選択（空欄でキャンセル）› '; else printf '\n%s' 'Select (blank cancels) › '; fi
-        read_selection || return 1
+        read_selection 1 || return 1
         case "$ANSWER" in
             1|2) : ;;
-            3|4) [ "$field" = terminalDisplay ] || return 0 ;;
+            3|4)
+                if [ "$field" = monster ] && [ "$ANSWER" = 3 ]; then :
+                elif [ "$field" = terminalDisplay ]; then :
+                else return 0; fi ;;
             *) return 0 ;;
         esac
         selected=$(field_options "$field" | sed -n "${ANSWER}p")
@@ -1161,10 +1383,18 @@ choose_game_mode() {
     clear_screen
     menu_heading "$GAME_TITLE"
     printf '\n'
-    printf '%s\n' '  1  モダン / Modern' '  2  クラシック / Classic' '  3  細かく設定 / Custom'
+    if [ "$GAME_ID" = hybrid ]; then
+        printf '%s\n' '  1  Rogue 5.4' '  2  Rogue 5.2' '  3  DOS 1.48' '  4  Custom / 細かく設定'
+    else
+        printf '%s\n' '  1  モダン / Modern' '  2  クラシック / Classic' '  3  細かく設定 / Custom'
+    fi
     if [ "$LANG_JA" -eq 1 ]; then printf '\n%s' '選択（空欄でキャンセル）› '; else printf '\n%s' 'Select (blank cancels) › '; fi
-    read_selection || return 1
-    case "$ANSWER" in 1) S_MODE=モダン ;; 2) S_MODE=クラシック ;; 3) S_MODE=細かく設定 ;; *) return 0 ;; esac
+    read_selection 1 || return 1
+    if [ "$GAME_ID" = hybrid ]; then
+        case "$ANSWER" in 1) S_MODE=5.4 ;; 2) S_MODE=5.2 ;; 3) S_MODE='DOS 1.48' ;; 4) S_MODE='細かく設定' ;; *) return 0 ;; esac
+    else
+        case "$ANSWER" in 1) S_MODE=モダン ;; 2) S_MODE=クラシック ;; 3) S_MODE=細かく設定 ;; *) return 0 ;; esac
+    fi
     apply_mode_preset
     save_game_settings || return 1
 }
@@ -1172,9 +1402,9 @@ choose_setting_version() {
     clear_screen
     list_versions
     if [ "$LANG_JA" -eq 1 ]; then printf '\n%s' '設定するバージョン（空欄でキャンセル）› '; else printf '\n%s' 'Choose version (blank cancels) › '; fi
-    read_selection || return 1
+    read_selection 1 || return 1
     [ -n "$ANSWER" ] || return 0
-    if resolve_version "$ANSWER"; then
+    if resolve_menu_version "$ANSWER"; then
         load_game_settings
         apply_ui_language "$S_LANGUAGE"
     fi
@@ -1193,6 +1423,8 @@ advanced_option_keys() {
         34) printf '%s' 'terse flush jump step askme name fruit language file' ;;
         52) printf '%s' 'color cursor terse flush jump step askme passgo name fruit language file' ;;
         clone2) printf '%s' 'jump noaskquit noskull name fruit language file' ;;
+        clone2j) printf '%s' 'color askquit jump passgo tombstone map name fruit file' ;;
+        hybrid) printf '%s' 'terse jump passgo macro color extchars cursor monster name fruit language file' ;;
     esac
 }
 advanced_shared_target() {
@@ -1200,24 +1432,26 @@ advanced_shared_target() {
     # Do not create an additional state/key for it.
     case "$1" in
         name|fruit) printf 'profile:%s' "$1"; return ;;
-        language) printf 'language'; return ;;
+        language)
+            [ "$GAME_ID" = clone2j ] || { printf 'language'; return; } ;;
     esac
     case "$GAME_ID:$1" in
-        54:color|clone:color|dos:color|52:color) printf 'color' ;;
+        54:color|clone:color|dos:color|52:color|clone2j:color|hybrid:color) printf 'color' ;;
         54:idscrl) printf 'idscrl' ;;
-        54:terse|dos:terse|36:terse|52:terse|34:terse) printf 'terse' ;;
-        54:passgo|clone:passgo|52:passgo) printf 'passgo' ;;
-        clone:jump|36:jump|34:jump|clone2:jump) printf 'jump' ;;
+        54:terse|dos:terse|36:terse|52:terse|34:terse|hybrid:terse) printf 'terse' ;;
+        54:passgo|clone:passgo|52:passgo|clone2j:passgo) printf 'passgo' ;;
+        clone:jump|36:jump|34:jump|clone2:jump|clone2j:jump) printf 'jump' ;;
         36:askme|52:askme|34:askme) printf 'askme' ;;
-        dos:extchars) printf 'mapchars' ;;
+        dos:extchars|hybrid:extchars) printf 'mapchars' ;;
         dos:doskeys) printf 'commands' ;;
-        dos:macro) printf 'macro' ;;
+        dos:macro|hybrid:macro) printf 'macro' ;;
+        hybrid:monster) printf 'monster' ;;
         *) printf '' ;;
     esac
 }
 advanced_option_type() {
     case "$1" in
-        name|fruit|file|macro) printf 'text' ;;
+        name|fruit|file|macro|map) printf 'text' ;;
         language|inven|menu) printf 'choice' ;;
         noaskquit|noskull) printf 'offonly' ;;
         jump) [ "$GAME_ID" = clone ] && printf 'ononly' || printf 'bool' ;;
@@ -1238,6 +1472,7 @@ advanced_option_label() {
             step) printf '持ち物を１行ずつ表示' ;; askme) printf '未識別品の確認' ;;
             name) printf 'プレイヤー名' ;; fruit) printf '好きな果物' ;;
             language) printf '表示言語' ;; file) printf 'セーブファイル名' ;;
+            monster) printf '怪物の設定' ;; askquit) printf '終了時の確認' ;; map) printf 'マップの配色' ;;
         esac
     else
         case "$1" in
@@ -1252,6 +1487,7 @@ advanced_option_label() {
             step) printf 'Step-by-step inventory' ;; askme) printf 'Ask about unidentified items' ;;
             name) printf 'Player name' ;; fruit) printf 'Favorite fruit' ;;
             language) printf 'Language' ;; file) printf 'Save file name' ;;
+            monster) printf 'Monster ruleset' ;; askquit) printf 'Quit confirmation' ;; map) printf 'Map colors' ;;
         esac
     fi
 }
@@ -1260,7 +1496,7 @@ advanced_option_label() {
 # default instead of an extra "Not specified" menu entry.
 advanced_allowed_modes() {
     case "$1" in
-        file) printf 'inherit custom' ;;
+        file|map) printf 'inherit custom' ;;
         inven) printf 'Overwrite Slow Clear' ;;
         menu) printf 'on sel off' ;;
         *) printf 'on off' ;;
@@ -1269,10 +1505,11 @@ advanced_allowed_modes() {
 advanced_default_mode() {
     # Defaults of the standard Homebrew builds, verified against the game
     # sources.  Saved games and an external ROGUEOPTS may have other values.
-    case "$1" in file) printf 'inherit'; return ;; esac
+    case "$1" in file|map) printf 'inherit'; return ;; esac
     case "$GAME_ID:$1" in
         54:cursor|54:flush|54:jump|54:terse|\
         clone:cursor|clone:jump|\
+        hybrid:cursor|hybrid:jump|hybrid:terse|clone2j:jump|\
         dos:cursor|dos:jump|dos:terse|\
         36:flush|36:step|36:terse|36:jump|36:askme|\
         34:flush|34:step|34:terse|34:jump|34:askme|\
@@ -1429,6 +1666,7 @@ advanced_shared_value() {
         mapchars) printf '%s' "$S_MAPCHARS" ;;
         commands) printf '%s' "$S_COMMANDS" ;;
         macro) printf '%s' "$(clean_text "$S_MACRO")" ;;
+        monster) printf '%s' "$S_MONSTER" ;;
     esac
 }
 advanced_validate_text() {
@@ -1437,13 +1675,13 @@ advanced_validate_text() {
     [ "$(clean_text "$adv_vt_input")" = "$adv_vt_input" ] || return 1
     case "$adv_vt_option" in
         name) adv_vt_max=128 ;; fruit) adv_vt_max=256 ;;
-        macro) adv_vt_max=40 ;; file) adv_vt_max=1023 ;;
+        macro) adv_vt_max=40 ;; file) adv_vt_max=1023 ;; map) adv_vt_max=64 ;;
         *) return 1 ;;
     esac
     adv_vt_bytes=$(printf '%s' "$adv_vt_input" | LC_ALL=C wc -c | tr -d ' ')
     [ "$adv_vt_bytes" -le "$adv_vt_max" ] || return 1
     # DOS Tribute skips the `x` macro trigger to prevent recursion.
-    if [ "$adv_vt_option" = macro ]; then
+    if [ "$adv_vt_option" = macro ] && [ "$GAME_ID" = dos ]; then
         case "$adv_vt_input" in *x*) return 1 ;; esac
     fi
     if command -v iconv >/dev/null 2>&1; then
@@ -1477,6 +1715,7 @@ advanced_edit_shared() {
             esac
             return 0 ;;
         language) adv_es_choices='ja en' ;;
+        monster) adv_es_choices='54 52 148' ;;
         *) adv_es_choices='on off' ;;
     esac
     adv_es_i=1
@@ -1485,11 +1724,16 @@ advanced_edit_shared() {
         adv_es_i=$((adv_es_i+1))
     done
     if [ "$LANG_JA" -eq 1 ]; then printf '\n%s' '選択（空欄でキャンセル）› '; else printf '\n%s' 'Select (blank cancels) › '; fi
-    read_selection || return 1
-    case "$ANSWER" in 1) adv_es_chosen=$(printf '%s\n' $adv_es_choices | sed -n '1p') ;; 2) adv_es_chosen=$(printf '%s\n' $adv_es_choices | sed -n '2p') ;; *) return 0 ;; esac
+    read_selection 1 || return 1
+    case "$ANSWER" in 1|2|3) : ;; *) return 0 ;; esac
+    adv_es_chosen=$(printf '%s\n' $adv_es_choices | sed -n "${ANSWER}p")
+    [ -n "$adv_es_chosen" ] || return 0
     case "$adv_es_target:$adv_es_chosen" in
         language:ja) S_LANGUAGE='日本語' ;;
         language:en) S_LANGUAGE=English ;;
+        monster:54) S_MONSTER=5.4 ;;
+        monster:52) S_MONSTER=5.2 ;;
+        monster:148) S_MONSTER='DOS 1.48' ;;
         color:on) S_COLOR=カラー ;; color:off) S_COLOR=モノクロ ;;
         idscrl:on) S_IDSCRL='１種類' ;; idscrl:off) S_IDSCRL='５種類' ;;
         terse:on) S_TERSE='短くする' ;; terse:off) S_TERSE=ふつう ;;
@@ -1514,11 +1758,11 @@ advanced_edit_additional() {
     while :; do
         clear_screen
         printf '%s%s — %s (%s)%s\n\n' "$TITLE" "$GAME_TITLE" "$(advanced_option_label "$adv_ed_option")" "$adv_ed_option" "$RST"
-        if [ "$adv_ed_option" = file ]; then
+        if [ "$adv_ed_option" = file ] || [ "$adv_ed_option" = map ]; then
             if [ "$adv_ed_old" = custom ]; then
                 adv_ed_current=$(clean_text "$(advanced_text "$adv_ed_option")")
             else
-                adv_ed_current=$SAVE_FILE
+                if [ "$adv_ed_option" = file ]; then adv_ed_current=$SAVE_FILE; else adv_ed_current='cbmyg'; fi
             fi
             menu_advanced_current "$adv_ed_current"
         else
@@ -1530,7 +1774,7 @@ advanced_edit_additional() {
             adv_ed_num=$((adv_ed_num+1))
         done
         if [ "$LANG_JA" -eq 1 ]; then printf '\n%s' '番号を選択（Bで戻る）› '; else printf '\n%s' 'Choose number (B to go back) › '; fi
-        read_selection || return 1
+        read_selection 1 || return 1
         case "$ANSWER" in ''|[bB]|[qQ]) return 0 ;; esac
         adv_ed_num=1 adv_ed_selected=''
         for adv_ed_choice in $(advanced_allowed_modes "$adv_ed_option"); do
@@ -1565,7 +1809,7 @@ advanced_reset() {
         printf '%s\n' 'otherwise the game defaults apply.'
         printf '\n%s' 'Reset? (Y/N) › '
     fi
-    read_selection || return 1
+    read_selection 1 exact || return 1
     case "$ANSWER" in [yY]) : ;; *) return 0 ;; esac
     if [ -z "$DEFAULTS_CMD" ]; then
         if [ "$LANG_JA" -eq 1 ]; then printf '%s\n' 'macOSのdefaultsコマンドが見つかりません。'; else printf '%s\n' 'macOS defaults is unavailable.'; fi
@@ -1631,7 +1875,7 @@ show_advanced_settings() {
             printf '  %sB%s  Back to game settings\n\n' "$GOLD" "$RST"
             printf '%s' 'Select › '
         fi
-        read_selection || return 0
+        read_selection 40 || return 0
         case "$ANSWER" in
             [bB]|[qQ]) return 0 ;;
             [rR]) advanced_reset ;;
@@ -1681,14 +1925,16 @@ show_game_settings() {
         if [ "$GAME_ID" != clone2 ]; then
             menu_key_choice M "$(if [ "$LANG_JA" -eq 1 ]; then printf 'モードを変更'; else printf 'Change mode'; fi)"
         fi
-        menu_key_choice L "$(if [ "$LANG_JA" -eq 1 ]; then printf '表示言語を変更'; else printf 'Change language'; fi)"
+        if [ "$GAME_ID" != clone2j ]; then
+            menu_key_choice L "$(if [ "$LANG_JA" -eq 1 ]; then printf '表示言語を変更'; else printf 'Change language'; fi)"
+        fi
         menu_key_choice A "$(if [ "$LANG_JA" -eq 1 ]; then printf '詳細設定'; else printf 'More Options…'; fi)"
         menu_key_choice V "$(if [ "$LANG_JA" -eq 1 ]; then printf 'バージョンを変更'; else printf 'Choose version'; fi)"
         menu_key_choice B "$(if [ "$LANG_JA" -eq 1 ]; then printf 'メインメニューへ戻る'; else printf 'Back to menu'; fi)"
         printf '\n'
         if [ "$LANG_JA" -eq 1 ]; then label='選択'; else label='Select'; fi
         printf '%s%s › %s' "$TITLE" "$label" "$TEXT"
-        read_selection || return 0
+        read_selection 1 || return 0
         case "$ANSWER" in
             [bB]|[qQ]) return 0 ;;
             [mM])
@@ -1697,6 +1943,7 @@ show_game_settings() {
                     load_game_settings
                 fi ;;
             [lL])
+                [ "$GAME_ID" != clone2j ] || continue
                 if [ "$S_LANGUAGE" = English ]; then S_LANGUAGE='日本語'; else S_LANGUAGE=English; fi
                 if ! save_language_change; then
                     wait_for_return || :
@@ -1741,6 +1988,8 @@ load_profile() {
     fi
     if [ -n "$saved_fruit" ]; then
         PLAYER_FRUIT=$saved_fruit
+    elif [ "$GAME_ID" = clone2j ]; then
+        PLAYER_FRUIT='こけもも'
     elif [ "$LANG_JA" -eq 1 ]; then
         PLAYER_FRUIT='ネバネバかび'
     else
@@ -1824,7 +2073,7 @@ show_profile_menu() {
                 'B. Back to main menu'
             printf '\n%s' 'Select: '
         fi
-        read_selection || return 0
+        read_selection 1 || return 0
         case "$ANSWER" in
             1|2)
                 which=$ANSWER
@@ -1850,7 +2099,9 @@ show_profile_menu() {
                 write_profile_value Savedmyname "$reset_name" || wait_for_return || return 0
                 ;;
             4)
-                if [ "$LANG_JA" -eq 1 ]; then
+                if [ "$GAME_ID" = clone2j ]; then
+                    reset_fruit='こけもも'
+                elif [ "$LANG_JA" -eq 1 ]; then
                     reset_fruit='ネバネバかび'
                 else
                     reset_fruit='slime-mold'
@@ -1870,38 +2121,117 @@ version_title_for() (
     setup_game || exit 1
     printf '%s' "$GAME_TITLE"
 )
+# Print one version without a trailing newline. Both columns use the same
+# authoritative executable/save metadata; Japanese names use display-cell-safe
+# unpadded output rather than byte-counting printf widths.
+print_version_entry() (
+    entry_id=$1 entry_index=$2 entry_mode=$3 entry_column=$4
+    status='' status_columns=0
+    GAME_ID=$entry_id
+    setup_game || exit 1
+    version=$GAME_TITLE
+    if [ "$entry_mode" = saves ]; then
+                configured_save_file
+                savepath=$(configured_save_path)
+                if [ -f "$savepath" ]; then
+                    if [ "$LANG_JA" -eq 1 ]; then
+                        status='💾'; status_columns=2
+                    else
+                        status='💾'; status_columns=2
+                    fi
+                elif [ "$SAVE_FILE" = 'rogue-c3.save' ] && [ ! -e "$GAME_DIR/.rogue-c3-migrated-save" ] && [ -f "$GAME_DIR/rogue-clone.save" ]; then
+                    if [ "$LANG_JA" -eq 1 ]; then
+                        status='💾'; status_columns=2
+                    else
+                        status='💾'; status_columns=2
+                    fi
+                elif [ "$SAVE_FILE" = 'rogue-c2.save' ] && [ ! -e "$GAME_DIR/.rogue-c2-migrated-save" ] && [ -f "$GAME_DIR/rogueclone2.save" ]; then
+                    if [ "$LANG_JA" -eq 1 ]; then
+                        status='💾'; status_columns=2
+                    else
+                        status='💾'; status_columns=2
+                    fi
+                fi
+    fi
+    version_color=$TEXT
+    if [ "$entry_id" = "$LAST_ID" ]; then
+        version_color=$DIM
+    fi
+    printf '  %s%2s%s  %s' "$GOLD" "$entry_index" "$RST" "$version_color"
+    if [ "$entry_column" = right ]; then
+        printf '%s' "$version"
+    elif [ "$entry_column" = left ]; then
+        # ASCII-only regular versions; minimum width 15 in two-column mode.
+        printf '%-15s' "$version"
+    else
+        # Preserve the standard one-column layout unchanged.
+        printf '%-21s' "$version"
+    fi
+    printf '%s' "$RST"
+    if [ "$entry_column" = left ]; then
+        # Fixed two-column positions (1-based display cells):
+        # left save at 25, right number at 30, right save at 55.
+        # No status text is shortened or combined with the version name.
+        title_columns=${#version}
+        [ "$title_columns" -ge 15 ] || title_columns=15
+        used_columns=$((6+title_columns))
+        if [ -n "$status" ]; then
+            gap_to_save=$((24-used_columns))
+            [ "$gap_to_save" -ge 1 ] || gap_to_save=1
+            printf '%*s%s%s%s' "$gap_to_save" '' "$SAVE_COLOR" "$status" "$RST"
+            used_columns=$((used_columns+gap_to_save+status_columns))
+        fi
+        # print_version_entry() for the next entry prepends 3 visible cells
+        # before its one-digit number; finish this half at column 26.
+        pad_columns=$((26-used_columns))
+        [ "$pad_columns" -ge 0 ] || pad_columns=0
+        printf '%*s' "$pad_columns" ''
+    elif [ "$entry_column" = right ]; then
+        if [ -n "$status" ]; then
+            # UTF-8-safe visible width of the known right-hand titles.
+            # POSIX printf field widths count bytes, not Japanese cells.
+            case "$entry_id" in
+                clone2j) title_columns=18 ;; # ローグ・クローン２
+                *) title_columns=${#version} ;; # ASCII Rogue titles
+            esac
+            # Right-hand title begins at cell 33; the longest title is
+            # 20 cells. The emoji begins at cell 55, with >= 2 spaces.
+            gap_to_save=$((22-title_columns))
+            [ "$gap_to_save" -ge 2 ] || gap_to_save=2
+            printf '%*s%s%s%s' "$gap_to_save" '' "$SAVE_COLOR" "$status" "$RST"
+        fi
+    elif [ -n "$status" ]; then
+        # Preserve ordinary one-column label placement (cell 29).
+        printf ' %s%s%s' "$SAVE_COLOR" "$status" "$RST"
+    fi
+)
+
+# All three screens share this numbered listing, and run in a subshell so
+# display-only metadata cannot change the caller's active game/settings.
 show_version_entries() (
     entry_mode=$1
-    idx=1
-    entry_ids='54 clone dos 36 52 34'
-    if wizard_enabled; then entry_ids="$entry_ids clone2"; fi
-    for id in $entry_ids; do
-        GAME_ID=$id
-        setup_game || exit 1
-        version=$GAME_TITLE
-        status=''
-        if [ "$entry_mode" = saves ]; then
-            # Use the same custom file= preference as the actual launch path.
-            configured_save_file
-            savepath=$(configured_save_path)
-            if [ -f "$savepath" ]; then
-                if [ "$LANG_JA" -eq 1 ]; then status='セーブあり'; else status='Saved'; fi
-            elif [ "$SAVE_FILE" = 'rogue-c3.save' ] && [ ! -e "$GAME_DIR/.rogue-c3-migrated-save" ] && [ -f "$GAME_DIR/rogue-clone.save" ]; then
-                if [ "$LANG_JA" -eq 1 ]; then status='旧セーブあり'; else status='Legacy save'; fi
-            elif [ "$SAVE_FILE" = 'rogue-c2.save' ] && [ ! -e "$GAME_DIR/.rogue-c2-migrated-save" ] && [ -f "$GAME_DIR/rogueclone2.save" ]; then
-                if [ "$LANG_JA" -eq 1 ]; then status='旧セーブあり'; else status='Legacy save'; fi
-            fi
-        fi
-        version_color=$TEXT
-        if [ "$id" = "$LAST_ID" ]; then
-            # Only the version name is highlighted, not the save status.
-            version_color=$DIM
-        fi
-        printf '  %s%2s%s  %s%-21s%s' "$GOLD" "$idx" "$RST" "$version_color" "$version" "$RST"
-        [ -z "$status" ] || printf ' %s%s%s' "$SAVE_COLOR" "$status" "$RST"
-        printf '\n'
-        idx=$((idx+1))
-    done
+    entry_index=1
+    if wizard_enabled; then
+        # The six standard games stay on the left. The optional games form a
+        # separate right column in rows 1-3, with numbers 7-9 throughout.
+        for entry_id in 54 clone dos 36 52 34; do
+            print_version_entry "$entry_id" "$entry_index" "$entry_mode" left
+            case "$entry_index" in
+                1) print_version_entry clone2 7 "$entry_mode" right ;;
+                2) print_version_entry clone2j 8 "$entry_mode" right ;;
+                3) print_version_entry hybrid 9 "$entry_mode" right ;;
+            esac
+            printf '\n'
+            entry_index=$((entry_index+1))
+        done
+    else
+        # The normal menu retains its existing one-column layout.
+        for entry_id in 54 clone dos 36 52 34; do
+            print_version_entry "$entry_id" "$entry_index" "$entry_mode" single
+            printf '\n'
+            entry_index=$((entry_index+1))
+        done
+    fi
 )
 
 show_main_menu() {
@@ -1910,9 +2240,13 @@ show_main_menu() {
     LAST_TITLE=$(version_title_for "$LAST_ID")
     load_profile
     clear_screen
-    printf '%s╭' "$GOLD"; line52; printf '╮%s\n' "$RST"
-    printf '%s│%19s%-33s│%s\n' "$GOLD" '' 'Rogue for macOS' "$RST"
-    printf '%s╰' "$GOLD"; line52; printf '╯%s\n' "$RST"
+    printf '%s╭' "$GOLD"; menu_rule; printf '╮%s\n' "$RST"
+    if wizard_enabled; then
+        printf '%s│%22s%-37s│%s\n' "$GOLD" '' 'Rogue for macOS' "$RST"
+    else
+        printf '%s│%19s%-33s│%s\n' "$GOLD" '' 'Rogue for macOS' "$RST"
+    fi
+    printf '%s╰' "$GOLD"; menu_rule; printf '╯%s\n' "$RST"
     player=$(clean_text "$PLAYER_NAME")
     fruit=$(clean_text "$PLAYER_FRUIT")
     if [ "$LANG_JA" -eq 1 ]; then
@@ -1922,18 +2256,28 @@ show_main_menu() {
         printf '\n  %sHello, %s. Welcome to the Dungeons of Doom...%s\n' "$TEXT" "$player" "$RST"
         printf '\n%s   Favorite fruit:%s %s%s\n' "$TEXT" "$TEXT" "$fruit" "$RST"
     fi
-    printf '\n%s' "$TEXT"; line52; printf '%s\n\n' "$RST"
+    printf '\n%s' "$TEXT"; menu_rule; printf '%s\n\n' "$RST"
     show_version_entries saves
-    printf '\n%s' "$TEXT"; line52; printf '%s\n' "$RST"
+    printf '\n%s' "$TEXT"; menu_rule; printf '%s\n' "$RST"
     if [ "$LANG_JA" -eq 1 ]; then
-        # G and Q share the same column; the first Japanese line is 52 cells wide.
-        printf '   %sP%s  プレイヤー情報     %sG%s  【運命の洞窟】への案内書\n' "$GOLD" "$TEXT" "$GOLD" "$TEXT"
-        printf '   %sS%s  ゲーム設定         %sQ%s  終了\n\n' "$GOLD" "$TEXT" "$GOLD" "$TEXT"
+        if wizard_enabled; then
+            # Both lower actions align with the game columns (4 and 30).
+            printf '   %sP%s  プレイヤー情報%9s%sG%s  【運命の洞窟】への案内書\n' "$GOLD" "$TEXT" '' "$GOLD" "$TEXT"
+            printf '   %sS%s  ゲーム設定%13s%sQ%s  終了\n\n' "$GOLD" "$TEXT" '' "$GOLD" "$TEXT"
+        else
+            printf '   %sP%s  プレイヤー情報     %sG%s  【運命の洞窟】への案内書\n' "$GOLD" "$TEXT" "$GOLD" "$TEXT"
+            printf '   %sS%s  ゲーム設定         %sQ%s  終了\n\n' "$GOLD" "$TEXT" "$GOLD" "$TEXT"
+        fi
         printf '  %sReturn：前回選択した %s を起動%s\n' "$DIM" "$LAST_TITLE" "$RST"
         printf '  %s冒険したいバージョンまたは操作を選ぶ › %s' "$TITLE" "$TEXT"
     else
-        printf '   %sP%s  Player settings    %sG%s  Guidebook\n' "$GOLD" "$TEXT" "$GOLD" "$TEXT"
-        printf '   %sS%s  Game settings      %sQ%s  Quit\n\n' "$GOLD" "$TEXT" "$GOLD" "$TEXT"
+        if wizard_enabled; then
+            printf '   %sP%s  Player settings%8s%sG%s  Guidebook\n' "$GOLD" "$TEXT" '' "$GOLD" "$TEXT"
+            printf '   %sS%s  Game settings%10s%sQ%s  Quit\n\n' "$GOLD" "$TEXT" '' "$GOLD" "$TEXT"
+        else
+            printf '   %sP%s  Player settings    %sG%s  Guidebook\n' "$GOLD" "$TEXT" "$GOLD" "$TEXT"
+            printf '   %sS%s  Game settings      %sQ%s  Quit\n\n' "$GOLD" "$TEXT" "$GOLD" "$TEXT"
+        fi
         printf '  %sReturn: launch previously selected %s%s\n' "$DIM" "$LAST_TITLE" "$RST"
         printf '  %sChoose a version or action › %s' "$TITLE" "$TEXT"
     fi
@@ -1950,6 +2294,8 @@ guide_url_for_version() {
         52)    printf '%s' 'https://leopard-gecko.github.io/jrogue/guide.html?version=52' ;;
         34)    printf '%s' 'https://leopard-gecko.github.io/jrogue/guide.html?version=34' ;;
         clone2) printf '%s' 'https://leopard-gecko.github.io/jrogue/guide.html?version=clone2' ;;
+        clone2j) printf '%s' 'https://leopard-gecko.github.io/jrogue/guide.html?version=clone2j' ;;
+        hybrid) printf '%s' 'https://leopard-gecko.github.io/jrogue/guide.html?version=hybrid' ;;
         *) return 1 ;;
     esac
 }
@@ -1966,7 +2312,7 @@ show_guide_menu() {
         else
             menu_heading 'A Guide to the Dungeons of Doom'
         fi
-        printf '%s' "$TEXT"; line52; printf '%s\n\n' "$RST"
+        printf '%s' "$TEXT"; menu_rule; printf '%s\n\n' "$RST"
         show_version_entries guides
         printf '\n  %sB%s  %s\n\n' "$GOLD" "$RST" "$(if [ "$LANG_JA" -eq 1 ]; then printf 'メインメニューへ戻る'; else printf 'Back to main menu'; fi)"
         if [ "$LANG_JA" -eq 1 ]; then
@@ -1976,12 +2322,12 @@ show_guide_menu() {
             printf '  %sReturn: open guide for %s%s\n' "$DIM" "$LAST_TITLE" "$RST"
             printf '  %sChoose a guide › %s' "$TITLE" "$TEXT"
         fi
-        read_selection || return 0
+        read_selection 1 || return 0
         case "$ANSWER" in
             [bB]|[qQ]) return 0 ;;
             '') guide_id=$LAST_ID ;;
-            1|2|3|4|5|6|7)
-                if ! resolve_version "$ANSWER"; then continue; fi
+            1|2|3|4|5|6|7|8|9)
+                if ! resolve_menu_version "$ANSWER"; then continue; fi
                 guide_id=$GAME_ID ;;
             *) continue ;;
         esac
@@ -2012,12 +2358,16 @@ missing_game() {
 }
 
 # Optional, wizard-only editions may be installed on first launch.
-# Do not change the dependencies for the six ordinary editions. This first
-# implementation is intentionally limited to Clone II; a future wizard-only
-# game can be added with a fixed formula name, not a user-built command.
+# Do not change the dependencies for the six ordinary editions. Every package
+# name is a fixed allowlisted literal, never composed from user input.
 # Return 0 only when the executable is actually available after install.
 install_missing_wizard_game() {
-    [ "$GAME_ID" = clone2 ] || return 1
+    case "$GAME_ID" in
+        clone2) optional_formula='leopard-gecko/game/rogue-c2' ;;
+        clone2j) optional_formula='leopard-gecko/game/roguec2j' ;;
+        hybrid) optional_formula='leopard-gecko/game/roguehe' ;;
+        *) return 1 ;;
+    esac
     [ -t 0 ] && [ -t 1 ] || return 1
     # The caller has already checked the shared wizard-mode permission.
     # Do not auto-install Homebrew itself, and do not ask for approval unless
@@ -2040,47 +2390,47 @@ install_missing_wizard_game() {
         return 1
     fi
     if [ "$LANG_JA" -eq 1 ]; then
-        printf '\n%s\n' 'Homebrewを使用してRogue Clone IIをインストールしますか？'
+        printf '\nHomebrewを使用して%sをインストールしますか？\n' "$GAME_TITLE"
         printf '%s\n' '  Y  インストールする' '  N  戻る（Returnでも可）'
         printf '%s' '選択 [Y/N] › '
     else
-        printf '\n%s\n' 'Install Rogue Clone II using Homebrew?'
+        printf '\nInstall %s using Homebrew?\n' "$GAME_TITLE"
         printf '%s\n' '  Y  Install' '  N  Back (or press Return)'
         printf '%s' 'Select [Y/N] › '
     fi
     # Only an explicit Y/y authorizes an external package manager action.
     # Empty input, unexpected input and EOF all return without installing.
-    if ! read_selection; then return 1; fi
+    if ! read_selection 1 exact; then return 1; fi
     case "$ANSWER" in [yY]) : ;; *) return 1 ;; esac
 
     # A fixed formula string, never composed from menu input or arguments.
     # Let Homebrew show its ordinary output and errors in the terminal.
     reset_screen_colors
-    printf '\n$ brew install leopard-gecko/game/rogue-c2\n\n'
-    if ! "$optional_brew" install leopard-gecko/game/rogue-c2; then
+    printf '\n$ brew install %s\n\n' "$optional_formula"
+    if ! "$optional_brew" install "$optional_formula"; then
         if [ "$LANG_JA" -eq 1 ]; then
-            printf '\n%s\n' 'Clone IIのインストールに失敗しました。'
+            printf '\n%sのインストールに失敗しました。\n' "$GAME_TITLE"
         else
-            printf '\n%s\n' 'Clone II installation failed.'
+            printf '\n%s installation failed.\n' "$GAME_TITLE"
         fi
         wait_for_return || :
         return 1
     fi
     # Refresh a shell's command-location cache, then verify the real command.
     hash -r 2>/dev/null || :
-    if ! command -v rogue-c2 >/dev/null 2>&1; then
+    if ! command -v "$GAME_BIN" >/dev/null 2>&1; then
         if [ "$LANG_JA" -eq 1 ]; then
-            printf '\n%s\n' 'インストール後もrogue-c2が見つかりません。HomebrewのPATH設定を確認してください。'
+            printf '\nインストール後も%sが見つかりません。HomebrewのPATH設定を確認してください。\n' "$GAME_BIN"
         else
-            printf '\n%s\n' 'rogue-c2 is still unavailable. Check your Homebrew PATH configuration.'
+            printf '\n%s is still unavailable. Check your Homebrew PATH configuration.\n' "$GAME_BIN"
         fi
         wait_for_return || :
         return 1
     fi
     if [ "$LANG_JA" -eq 1 ]; then
-        printf '\n%s\n' 'Clone IIをインストールしました。起動します。'
+        printf '\n%sをインストールしました。起動します。\n' "$GAME_TITLE"
     else
-        printf '\n%s\n' 'Clone II installed. Continuing to launch.'
+        printf '\n%s installed. Continuing to launch.\n' "$GAME_TITLE"
     fi
     return 0
 }
@@ -2089,21 +2439,19 @@ install_missing_wizard_game() {
 # All entry paths use the same policy: menu New/Resume, another save file,
 # explicit CLI score flags (-s), explicit resume paths, and Play again.
 # The required six editions keep their existing error-only behavior.
-# Only wizard-only Clone II can ask to install its optional Homebrew formula.
+# Wizard-only Clone II, Japanese Clone II and Hybrid use opt-in Homebrew install.
 ensure_game_available() {
     # Recheck the shared preference immediately before launching, including
     # when the GUI changes wizard mode while this CUI session is open.
-    if [ "$GAME_ID" = clone2 ] && ! wizard_enabled; then return 1; fi
+    case "$GAME_ID" in clone2|clone2j|hybrid) wizard_enabled || return 1 ;; esac
     # Shell command-path caches may retain a binary removed after selection.
     # Revalidate the live PATH rather than trusting a remembered location.
     hash -r 2>/dev/null || :
     if command -v "$GAME_BIN" >/dev/null 2>&1; then return 0; fi
-    if [ "$GAME_ID" = clone2 ]; then
-        install_missing_wizard_game
-    else
-        missing_game || :
-        return 1
-    fi
+    case "$GAME_ID" in clone2|clone2j|hybrid)
+        install_missing_wizard_game ;;
+        *) missing_game || :; return 1 ;;
+    esac
 }
 
 wait_for_return() {
@@ -2129,20 +2477,20 @@ choose_saved_game() {
         if [ "$LANG_JA" -eq 1 ]; then
             printf '%s\n' '保存した冒険が見つかりました。' "$SAVE_FILE" ''
             printf '%s\n' 'R / Enter  セーブから再開' 'N          新しい冒険を始める' \
-                'F          別のセーブファイルを指定' 'Q          バージョン選択に戻る'
+                'F          別のセーブファイルを指定' 'B          バージョン選択に戻る'
             printf '\n%s' '選択: '
         else
             printf '%s\n' 'Saved game found:' "$SAVE_FILE" ''
             printf '%s\n' 'R / Enter  Resume saved game' 'N          New adventure' \
-                'F          Choose another saved file' 'Q          Back to version menu'
+                'F          Choose another saved file' 'B          Back to version menu'
             printf '\n%s' 'Select: '
         fi
-        read_selection || return 1
+        read_selection 1 || return 1
         case "$ANSWER" in
             ''|[rR]) START_MODE=resume; START_PATH=$(configured_save_path); return 0 ;;
             [nN]) START_MODE=new; START_PATH=; return 0 ;;
             [fF]) choose_another_file && return 0 ;;
-            [qQ]) return 1 ;;
+            [bB]) return 1 ;;
             *) : ;;
         esac
     done
@@ -2237,6 +2585,9 @@ append_additional_game_options() {
         add_state=$(advanced_pref_read "$add_opt")
         [ "$add_state" != inherit ] || continue
         case "$add_opt:$add_state" in
+            map:custom)
+                add_value=$(advanced_text map)
+                if advanced_validate_text map "$add_value"; then append_game_option "map=$add_value"; fi ;;
             file:custom)
                 add_value=$(advanced_text file)
                 if advanced_validate_text file "$add_value"; then
@@ -2282,14 +2633,17 @@ configured_save_path() {
 
 new_game_options() {
     load_game_settings
-    # Fruit fallback follows the selected game's language, not the language
-    # of the main menu (which may show a different last-played version).
+    # Default fruit follows the chosen game; custom fruit is never rewritten.
+    # In particular, Japanese Clone II uses its original こけもも default.
     apply_ui_language "$S_LANGUAGE"
+    sync_default_fruit_for_language || :
     load_profile
     GAME_ROGUEOPTS=''
     # The 5.4 inventory styles are localized.  Set language before reading
     # externally specified inventory styles or composing launcher settings.
-    if [ "$S_LANGUAGE" = English ]; then append_game_option language=en; else append_game_option language=ja; fi
+    if [ "$GAME_ID" != clone2j ]; then
+        if [ "$S_LANGUAGE" = English ]; then append_game_option language=en; else append_game_option language=ja; fi
+    fi
     without_profile_options
     case "$S_COLOR" in
         カラー) display_color='color,nocursor' ;;
@@ -2324,6 +2678,20 @@ new_game_options() {
         clone2)
             # Clone II parses nojump but not the positive jump token.
             [ "$S_JUMP" != False ] || append_game_option nojump ;;
+        clone2j)
+            if [ "$S_COLOR" = カラー ]; then append_game_option color; else append_game_option nocolor; fi
+            append_game_option "$passgo_opt"
+            [ "$S_JUMP" != True ] || append_game_option jump ;;
+        hybrid)
+            append_game_option "$display_color"
+            append_game_option "$map_opt"
+            case "$S_MONSTER" in
+                '5.2') append_game_option monster=52 ;;
+                'DOS 1.48') append_game_option monster=148 ;;
+                *) append_game_option monster=54 ;;
+            esac
+            if advanced_validate_text macro "$S_MACRO"; then append_game_option "macro=$S_MACRO"; else append_game_option 'macro=5s'; fi
+            append_game_option "$terse_opt" ;;
         52)
             append_game_option "$display_color"
             # No forced jump/nojump from the mode preset. The detailed-menu
@@ -2352,14 +2720,18 @@ launch_game_process() (
                 # Do not replace saved-game options with login-shell ROGUEOPTS.
                 load_game_settings
                 GAME_ROGUEOPTS=''
-                if [ "$S_LANGUAGE" = English ]; then append_game_option language=en; else append_game_option language=ja; fi
+                if [ "$GAME_ID" != clone2j ]; then
+                    if [ "$S_LANGUAGE" = English ]; then append_game_option language=en; else append_game_option language=ja; fi
+                fi
                 ROGUEOPTS=$GAME_ROGUEOPTS ;;
         esac
     elif [ "$START_MODE" = resume ]; then
         # The saved character's name and fruit must not be replaced.
         load_game_settings
         GAME_ROGUEOPTS=''
-        if [ "$S_LANGUAGE" = English ]; then append_game_option language=en; else append_game_option language=ja; fi
+        if [ "$GAME_ID" != clone2j ]; then
+            if [ "$S_LANGUAGE" = English ]; then append_game_option language=en; else append_game_option language=ja; fi
+        fi
         ROGUEOPTS=$GAME_ROGUEOPTS
         set -- "$START_PATH"
     else
@@ -2460,14 +2832,16 @@ migrate_clone_files() {
                     'C: Continue with current data   Return: Cancel'
                 printf 'Select › '
             fi
-            read_selection || return 1
+            read_selection 1 exact || return 1
             case "$ANSWER" in [cC]) return 0 ;; *) return 1 ;; esac ;;
     esac
     return 0
 }
 
-# Resolve the shipped AppleScript helper when invoked through a Homebrew symlink
-# or directly from a source checkout. No extra files or Terminal profiles created.
+# Find the CRT helper in a Homebrew installation or a standalone ZIP checkout.
+# The 052 ZIP kept the helper only in homebrew-game/; running the standalone
+# rogue-mac-052 file directly therefore silently fell back to normal colors.
+# Resolve the script path first so launching via a symlink works as well.
 find_crt_helper() {
     [ -n "$CRT_HELPER" ] && [ -r "$CRT_HELPER" ] && return 0
     crt_path=$0
@@ -2481,40 +2855,73 @@ find_crt_helper() {
         esac
     done
     crt_bin_dir=$(cd -P "$(dirname "$crt_path")" && pwd) || return 1
-    if [ -r "$crt_bin_dir/../libexec/rogue-crt-tab.applescript" ]; then
-        CRT_HELPER=$crt_bin_dir/../libexec/rogue-crt-tab.applescript
-    elif [ -r "$crt_bin_dir/rogue-crt-tab.applescript" ]; then
-        CRT_HELPER=$crt_bin_dir/rogue-crt-tab.applescript
+    for crt_candidate in \
+        "$crt_bin_dir/../libexec/rogue-crt-tab.applescript" \
+        "$crt_bin_dir/rogue-crt-tab.applescript" \
+        "$crt_bin_dir/homebrew-game/rogue-crt-tab.applescript"; do
+        if [ -r "$crt_candidate" ]; then
+            CRT_HELPER=$crt_candidate
+            return 0
+        fi
+    done
+    return 1
+}
+
+crt_message() {
+    CRT_WARNING=1
+    if [ "$LANG_JA" -eq 1 ]; then
+        printf '端末表示：%s\n' "$1" >&2
     else
-        return 1
+        printf 'Terminal color: %s\n' "$2" >&2
     fi
 }
 
 apply_game_crt_colors() {
-    CRT_TTY='' CRT_SNAPSHOT='' CRT_MODE=''
+    CRT_TTY='' CRT_SNAPSHOT='' CRT_MODE='' CRT_WARNING=0
     case "$GAME_ID:$S_TERMINAL_DISPLAY" in
         34:white|34:green|34:amber|36:white|36:green|36:amber|\
         clone2:white|clone2:green|clone2:amber) : ;;
         *) return 0 ;;
     esac
-    # Never touch remote sessions or another terminal emulator.
-    if [ "${TERM_PROGRAM:-}" != Apple_Terminal ] || [ -n "${SSH_TTY:-}" ]; then
+    # The helper targets a verified Terminal.app tab by TTY; do not change
+    # another emulator or a remote/nested terminal session. Some login shells
+    # strip TERM_PROGRAM, so permit an unset value and rely on the TTY match.
+    if [ -n "${SSH_TTY:-}" ] || [ -n "${SSH_CONNECTION:-}" ] || \
+       [ -n "${TMUX:-}" ] || [ -n "${STY:-}" ]; then
+        crt_message 'SSHや多重端末では配色を変更しません。' 'CRT colors are unavailable in SSH or multiplexed terminals.'
+        return 0
+    fi
+    if [ -n "${TERM_PROGRAM:-}" ] && [ "$TERM_PROGRAM" != Apple_Terminal ]; then
+        crt_message 'macOS標準のTerminal.appでのみ配色を変更できます。' 'CRT colors require macOS Terminal.app.'
         return 0
     fi
     if ! find_crt_helper; then
-        printf '%s\n' 'CRT color helper not installed; using normal Terminal colors.' >&2
+        crt_message '配色用ファイル rogue-crt-tab.applescript が見つかりません。同じフォルダに配置してください。' \
+            'Missing rogue-crt-tab.applescript. Place it beside the launcher.'
         return 0
     fi
-    crt_tty_candidate=$(tty 2>/dev/null) || return 0
-    case "$crt_tty_candidate" in /dev/tty*) : ;; *) return 0 ;; esac
-    crt_snapshot_candidate=$(/usr/bin/osascript "$CRT_HELPER" apply-tty "$S_TERMINAL_DISPLAY" "$crt_tty_candidate" 2>/dev/null) || {
-        printf '%s\n' 'Unable to apply CRT colors; using current Terminal colors.' >&2
+    crt_tty_candidate=$(tty 2>/dev/null) || {
+        crt_message 'TTYを取得できないため配色を変更できません。' 'Cannot determine the active TTY.'
         return 0
     }
-    # The AppleScript validates before applying. Validate transport as well.
+    case "$crt_tty_candidate" in /dev/tty*) : ;; *)
+        crt_message '対応していないTTYのため配色を変更できません。' 'Unsupported terminal TTY.'
+        return 0 ;;
+    esac
+    # The AppleScript returns the original 12 RGB components for restoration.
+    # Keep error details visible instead of silently falling back to white.
+    crt_snapshot_candidate=$(/usr/bin/osascript "$CRT_HELPER" apply-tty "$S_TERMINAL_DISPLAY" "$crt_tty_candidate" 2>&1)
+    crt_apply_status=$?
+    if [ "$crt_apply_status" -ne 0 ]; then
+        crt_message 'Terminal.appの配色変更に失敗しました。自動操作の許可とエラー内容を確認してください。' \
+            'Unable to change Terminal.app colors. Check automation permissions and the error below.'
+        printf '%s\n' "$crt_snapshot_candidate" >&2
+        return 0
+    fi
     if ! printf '%s\n' "$crt_snapshot_candidate" | LC_ALL=C grep -Eq '^[0-9]+( [0-9]+){11}$'; then
+        # On unexpected transport output, try restoring Terminal's profile.
         /usr/bin/osascript "$CRT_HELPER" reset-tty "$crt_tty_candidate" >/dev/null 2>&1 || :
-        printf '%s\n' 'CRT snapshot failed validation; restored profile colors.' >&2
+        crt_message '配色情報が不正だったため通常色に戻しました。' 'Invalid CRT color snapshot; reverted to profile colors.'
         return 0
     fi
     CRT_TTY=$crt_tty_candidate
@@ -2524,19 +2931,43 @@ apply_game_crt_colors() {
 
 restore_game_crt_colors() {
     [ -n "$CRT_SNAPSHOT" ] || return 0
-    # Clear state before the external call; avoid a second restoration on EXIT.
+    # All normal exit paths (including game->menu, replay and signals) reach
+    # here. Keep a local copy of the original tab RGB values for recovery.
     crt_restore_tty=$CRT_TTY
     crt_restore_snapshot=$CRT_SNAPSHOT
     crt_restore_mode=$CRT_MODE
     CRT_TTY='' CRT_SNAPSHOT='' CRT_MODE=''
     crt_restore_result=$(/usr/bin/osascript "$CRT_HELPER" restore-tty "$crt_restore_tty" "$crt_restore_snapshot" "$crt_restore_mode" 2>&1)
     crt_restore_status=$?
-    if [ "$crt_restore_status" -ne 0 ]; then
-        printf '\nCRT color restore failed: %s\n' "$crt_restore_result" >&2
-    else
+    if [ "$crt_restore_status" -eq 0 ]; then
         case "$crt_restore_result" in
-            SKIPPED:*) printf '%s\n' "$crt_restore_result" >&2 ;;
+            RESTORED:*) return 0 ;;
+            SKIPPED:*)
+                # A different background means the tab was modified externally.
+                # Do not overwrite a user's deliberate new colors.
+                printf 'Terminal tab colors changed outside Rogue: %s\n' "$crt_restore_result" >&2
+                return 0 ;;
         esac
+        # A successful script with unexpected output is not proof of restore.
+        crt_restore_status=1
+    fi
+    # Try again once in case Terminal's tab was temporarily inaccessible.
+    crt_retry_result=$(/usr/bin/osascript "$CRT_HELPER" restore-tty "$crt_restore_tty" "$crt_restore_snapshot" "$crt_restore_mode" 2>&1)
+    crt_retry_status=$?
+    if [ "$crt_retry_status" -eq 0 ]; then
+        case "$crt_retry_result" in
+            RESTORED:*) return 0 ;;
+            SKIPPED:*) printf '%s\n' "$crt_retry_result" >&2; return 0 ;;
+        esac
+    fi
+    # Last resort: recover the active Terminal profile's colors. This can
+    # discard custom per-tab overrides, so the exact snapshot is tried first.
+    crt_reset_result=$(/usr/bin/osascript "$CRT_HELPER" reset-tty "$crt_restore_tty" 2>&1)
+    crt_reset_status=$?
+    if [ "$crt_reset_status" -eq 0 ]; then
+        printf '%s\n' 'Original tab colors could not be restored; Terminal profile colors were recovered instead.' >&2
+    else
+        printf '%s\n' "Unable to recover Terminal tab colors: $crt_restore_result / $crt_retry_result / $crt_reset_result" >&2
     fi
     return 0
 }
@@ -2552,6 +2983,11 @@ run_selected_game() {
     # Read the latest GUI-shared display choice even for resume/CLI launches.
     load_game_settings
     apply_game_crt_colors
+    # Errors must remain visible: the next clear would otherwise erase the
+    # diagnostic before a player could read it. Do not pause on success.
+    if [ "$CRT_WARNING" -eq 1 ]; then
+        wait_for_return || return 3
+    fi
     clear_terminal_screen
     launch_game_process "$@"
     result=$?
@@ -2580,23 +3016,25 @@ post_game_menu() {
     while :; do
         # Remove Rogue's last curses colors and repaint the black menu.
         clear_screen
-        printf '\n'
+        # Header starts at row 1. One blank row above and below the choices
+        # is not necessary; separate the heading/choices and choices/prompt.
         if [ "$LANG_JA" -eq 1 ]; then
-            printf '%s\n' 'もう一度遊びますか？' \
-                '  Y. 同じバージョンでもう一度' \
+            printf '%s\n\n' 'もう一度遊びますか？'
+            printf '%s\n' '  Y / Return  同じバージョンでもう一度' \
                 '  M. バージョン選択に戻る' \
                 '  N. 終了'
-            printf '%s' '選択: '
+            printf '\n選択: '
         else
-            printf '%s\n' 'Play again?' \
-                '  Y. Same version again' \
+            printf '%s\n\n' 'Play again?'
+            printf '%s\n' \
+                '  Y / Return  Same version again' \
                 '  M. Version menu' \
                 '  N. Quit'
-            printf '%s' 'Select: '
+            printf '\nSelect: '
         fi
-        read_selection || return 2
+        read_selection 1 || return 2
         case "$ANSWER" in
-            [yY]) return 0 ;;
+            ''|[yY]) return 0 ;;
             [mM]) return 1 ;;
             [nN]|[qQ]) return 2 ;;
         esac
@@ -2615,8 +3053,15 @@ prepare_interactive_launch() {
 
 play_version() {
     # Recheck at launch to close a stale-session wizard-mode loophole.
-    if [ "$GAME_ID" = clone2 ] && ! wizard_enabled; then return 1; fi
+    case "$GAME_ID" in clone2|clone2j|hybrid) wizard_enabled || return 1 ;; esac
     setup_game || return 1
+    # All three optional editions use their per-version GUI language for
+    # prompts. The Japanese Clone II edition remains Japanese-only.
+    case "$GAME_ID" in
+        clone2|clone2j|hybrid)
+            load_game_settings || return 1
+            apply_ui_language "$S_LANGUAGE" ;;
+    esac
     if [ ! -t 0 ]; then
         # Avoid launching an interactive curses game from a pipe.
         if [ "$LANG_JA" -eq 1 ]; then
@@ -2629,8 +3074,8 @@ play_version() {
         return 4
     fi
     # Check before save migration and before the resume/new-game chooser.
-    # Missing required games only show their old install hint; missing
-    # optional wizard editions use the explicit Y/N approval path.
+    # The six ordinary games retain their install hint; wizard-only editions
+    # use an explicit Y/N approval before Homebrew installation.
     ensure_game_available || return 1
     ensure_game_directory || return 1
     # Covers interactive New/Resume, score display and direct CLI arguments.
@@ -2660,7 +3105,7 @@ play_version() {
         fi
         post_game_menu
         case "$?" in
-            0) : ;; # Y: recheck the selected version's saved game
+            0) : ;; # Y / Return: recheck the selected version's saved game
             1) return 1 ;; # M: version menu
             2) return 2 ;; # N: quit
         esac
@@ -2689,7 +3134,7 @@ handle_main_selection() {
         [gG]) show_guide_menu; return 0 ;;
         +) toggle_wizard_mode; return 0 ;;
         '') GAME_ID=$LAST_ID ;;
-        *) resolve_version "$1" || return 0 ;;
+        *) resolve_menu_version "$1" || return 0 ;;
     esac
     play_version
     case "$?" in
@@ -2748,7 +3193,8 @@ main() {
     fi
     while :; do
         show_main_menu
-        read_selection || { goodbye_message; return 0; }
+        # One menu key, then Return. Other menus retain their own width.
+        read_selection 1 || { goodbye_message; return 0; }
         handle_main_selection "$ANSWER"
         case "$?" in
             2) goodbye_message; return 0 ;;
@@ -2756,6 +3202,6 @@ main() {
     done
 }
 
-# Only the UTF-8 editor temporarily changes tty modes. It restores them
-# before returning, while the launcher's EXIT trap handles colors and files.
+# The UTF-8 and menu input editors temporarily change tty modes and restore
+# them before returning. The EXIT trap handles colors and temporary files.
 main "$@"

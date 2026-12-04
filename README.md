@@ -51,6 +51,8 @@ rogue-mac
 | `G` | 案内書をWebブラウザで開く |
 | `Q` | ランチャーを終了 |
 
+隠し操作として、メニューで `+` を入力すると、合言葉の確認後に選べるバージョンが増えます。
+
 バージョンを指定して直接起動することもできます。
 
 ```sh
@@ -87,7 +89,10 @@ rogue-mac 34       # Rogue 3.4
 | [Rogue 3.6 JEC](https://github.com/leopard-gecko/rogue_3.6_jec) | 初期Rogueの特徴を残し、後期版とは怪物や道具が異なる版。 | `brew install rogue36` |
 | [Rogue 5.2 JEC](https://github.com/leopard-gecko/rogue_5.2_jec) | Rogue 5.4より前の版で、怪物・道具やゲームの仕組みに違いがある版。 | `brew install rogue52` |
 | [Rogue 3.4 JEC](https://github.com/leopard-gecko/rogue_3.4_jec) | 1981年に発表された、現在入手できる最も古いRogue。 | `brew install rogue34` |
+| [Rogue Clone II JEC](https://github.com/leopard-gecko/rogue_clone_ii_jec)（ウィザードモード） | Clone III以前のクローン系統。日本語・英語を切り替え可能。 | `brew install rogue-c2` |
+| [ローグ・クローン２ 日本語版1.3](https://github.com/leopard-gecko/rogue_clone_ii_j_1.3)（ウィザードモード） | MS-DOS日本語版をUTF-8環境向けに移植した版。 | `brew install roguec2j` |
+| [Rogue Hybrid Edition](https://github.com/leopard-gecko/rogue_hybrid_edition)（ウィザードモード） | 5.4.5を基礎に、複数版の怪物ルールや演出を組み合わせた派生版。 | `brew install roguehe` |
 
-各ゲームだけを利用する場合は、表のコマンドで個別にインストールできます。ソースからのビルド方法やゲーム固有の設定も各リポジトリを参照してください。
+通常のメニューに表示されるのは最初の6版です。追加の3版はウィザードモードで選択でき、必要に応じてインストールを確認します。各ゲームを個別に利用する場合は、表のコマンドでインストールできます。ソースからのビルド方法やゲーム固有の設定も各リポジトリを参照してください。
 
-Rogue 3.4／3.6では、GUI/CUI共通の「端末表示」で白・緑・アンバーのCRT風配色を選べます。Terminal.appのタブだけを一時的に変更し、プロファイルは作成しません。
+Rogue 3.4／3.6では、GUI/CUI共通の「端末表示」で白・緑・アンバーのCRT風配色を選べます。

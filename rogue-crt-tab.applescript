@@ -165,14 +165,24 @@ on restoreTTY(requestedTTY, snapshotText, modeName)
                     set actualTTY to tty of aTab as text
                 end try
                 if actualTTY is requestedTTY then
-                    -- Do not clobber manual edits or another process's colors.
-                    -- Terminal may round values; compare per-component with
-                    -- a tolerance of one 8-bit step (257 units) for readback rounding.
+                    -- The background identifies whether the launcher still owns
+                    -- the tab. Some Terminal versions normalize foreground/bold
+                    -- colors while Rogue runs: checking all 12 values can reject
+                    -- restoration and leave the background black indefinitely.
                     set nowColors to my parseSnapshot(my snapshotTab(aTab))
-                    if not (my colorsApproximatelyEqual(nowColors, my colorsForMode(modeName))) then
-                        return "SKIPPED: Tab colors changed independently; not overwriting them."
+                    set expectedColors to my colorsForMode(modeName)
+                    if not (my rgbApproximatelyEqual(item 3 of nowColors, item 3 of expectedColors)) then
+                        return "SKIPPED: Tab background changed independently; not overwriting it."
                     end if
                     my applyTab(aTab, originalColors)
+                    -- Verify the actual tab readback. Retry once on a delayed
+                    -- Terminal.app update instead of silently reporting success.
+                    if not (my colorsApproximatelyEqual(my parseSnapshot(my snapshotTab(aTab)), originalColors)) then
+                        my applyTab(aTab, originalColors)
+                        if not (my colorsApproximatelyEqual(my parseSnapshot(my snapshotTab(aTab)), originalColors)) then
+                            error "Terminal tab colors did not match the saved snapshot after restore." number 7124
+                        end if
+                    end if
                     return "RESTORED: Original tab colors."
                 end if
             end repeat
@@ -180,6 +190,16 @@ on restoreTTY(requestedTTY, snapshotText, modeName)
     end tell
     error "Matching Terminal tab not found for restoration." number 7119
 end restoreTTY
+
+-- Check only the background to establish ownership of the temporary CRT
+-- overrides. A changed background is assumed to be a manual/user change.
+on rgbApproximatelyEqual(actualRGB, expectedRGB)
+    repeat with j from 1 to 3
+        set difference to (item j of actualRGB) - (item j of expectedRGB)
+        if difference > 257 or difference < -257 then return false
+    end repeat
+    return true
+end rgbApproximatelyEqual
 
 on colorsApproximatelyEqual(actualColors, expectedColors)
     repeat with i from 1 to 4

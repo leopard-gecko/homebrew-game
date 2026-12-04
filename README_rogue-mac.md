@@ -15,7 +15,10 @@ rogue-mac 34        # Rogue 3.4
 rogue-mac --help    # Show usage
 ```
 
-Enter a number or letter in the menu, then press Return.
+In the main menu, game settings, player settings, guidebook, replay and save-choice screens, enter **one displayed number or letter** and press Return. Additional characters are ignored; Backspace/Delete remove the entry and Ctrl-U clears it. Empty Return on the main menu launches the previously selected version. Version-selection screens accept **displayed numbers 1–9 only**, not names or aliases. The advanced options list retains multi-digit numbers (10 and above); free-text editing for names, fruit and file paths is unchanged.
+
+Cursor keys do not move the menu selection. They are ignored and do not appear as escape sequences in the input.
+
 
 | Key | Action |
 | --- | --- |
@@ -26,11 +29,13 @@ Enter a number or letter in the menu, then press Return.
 | `S` | Change game settings |
 | `Q` | Quit |
 
+Hidden option: enter `+` in the main menu to unlock versions 7–9 after password confirmation.
+
 The normal menu uses a dark CRT-style background even with a light Terminal profile. Rogue itself follows each game's display settings, and the launcher restores the Terminal's normal appearance when it exits. To use your Terminal's default text and background colors for the menu, launch with `rogue-mac --mono`.
 
 ## Guidebooks
 
-Select `G` on the main menu, then choose a version with `1`–`6` to open its guidebook in your browser. Press Return for the last selected version or `B` to return to the main menu. An internet connection is required.
+Select `G` on the main menu, then choose `1`–`6` (or `1`–`9` in hidden mode) to open the corresponding guidebook in your browser. Press Return for the last selected version or `B` to return to the main menu. An internet connection is required.
 
 ## Saved games and replay
 
@@ -41,11 +46,11 @@ When a saved game exists, you can choose how to start:
 | `R` or Return | Resume a saved game |
 | `N` | Start a new adventure |
 | `F` | Choose another saved game |
-| `Q` | Return to version selection |
+| `B` | Return to version selection |
 
 If no save exists, a new adventure starts.
 
-After a game, press `Y` to play the same version again, `M` for the main menu, or `N` to quit.
+After a game, press **`Y` or Return** to play the same version again, `M` for the main menu, or `N` to quit.
 
 ## Player information (shared with the [GUI](https://leopard-gecko.github.io/jrogue/))
 
@@ -73,6 +78,9 @@ Select `S` on the main menu. **Modern** and **Classic** apply ready-made setting
 | 3.6 | Message length, jump, unidentified-item confirmation |
 | 5.2 | Color, corner movement, message length, unidentified-item confirmation |
 | 3.4 | Message length, jump, unidentified-item confirmation, terminal color |
+| Clone II (wizard mode) | Jump, display language (Japanese/English) |
+| Japanese Rogue Clone II 1.3 (wizard mode) | Color, corner movement, jump (Japanese only) |
+| Hybrid Edition (wizard mode) | Game modes (5.4/5.2/DOS 1.48), monster rules, color, map characters, macro |
 
 Use the following keys in Game settings:
 
@@ -99,6 +107,9 @@ From Game settings, select `A` to access additional options. Select an **option 
 | 3.6 | Combat input, step-by-step inventory |
 | 5.2 | Cursor, combat input, movement display, step-by-step inventory |
 | 3.4 | Combat input, step-by-step inventory |
+| Clone II (wizard mode) | Quit confirmation, skull on death |
+| Japanese Rogue Clone II 1.3 (wizard mode) | Quit confirmation, tombstone, map colors |
+| Hybrid Edition (wizard mode) | Cursor, jump, corner movement |
 
 Most options are switched **On / Off**. You can also change the default save filename here.
 
@@ -136,6 +147,9 @@ Save files are kept under `~/Library/Application Support/Rogue/`.
 | 3.6 | `3.6/` | `rogue36.save` |
 | 5.2 | `5.2/` | `rogue52.save` |
 | 3.4 | `3.4/` | `rogue34.save` |
+| Clone II (wizard mode) | `Clone II/` | `rogue-c2.save` |
+| Japanese Rogue Clone II 1.3 (wizard mode) | `クローン２/` | `roguec2j.save` |
+| Hybrid Edition (wizard mode) | `Hybrid/` | `roguehe.save` |
 
 Use `F` when resuming to choose a different saved game. To change the default save filename, use **Advanced game options**.
 
@@ -150,3 +164,9 @@ The setting is shared between the GUI and CUI launchers and saved separately for
 ### Clone III legacy data
 
 The standard files are `rogue-c3.save` and `rogue-c3.scores`. On first launch, legacy `rogue-clone.save` / `rogue-clone.scores` files are copied without deleting the originals. Existing conflicting files are never overwritten.
+
+CRT-like green and amber settings apply to the **game screen**, not the launcher menu. When running the standalone script from the ZIP, keep `rogue-crt-tab.applescript` next to `rogue-mac-056`. Terminal.app automation permission may be required; failures are displayed before launching the game.
+
+The post-game replay heading starts on row 1, with one blank row between the title and choices and another before the selection prompt.
+
+Terminal tab CRT colors are restored using a verified snapshot. If restoration fails after retry, the launcher attempts recovery to the current Terminal profile colors; custom per-tab overrides may not survive emergency recovery.
