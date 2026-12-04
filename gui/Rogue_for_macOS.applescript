@@ -3066,11 +3066,8 @@ on showAllOptionsSheet()
 	set baseView to allOptionsSheet's contentView()
 	my allOptionsBuildLabel(baseView, 20, 500, 545, 24, (my windowTitleForVersion()) & "  —  " & my labelText("詳細設定", "Advanced Game Options"), true)
 	if mygameversion is in {"Hybrid", "Clone II", "クローン２"} then
-		set helpText to my labelText("選択中のゲームに対応する設定です。変更した項目だけを保存します。", "Options supported by this game. Only changed items are saved.")
-	else
-		set helpText to my labelText("CUI版と共通の設定です。明示的に変更した項目だけを保存します。", "Settings shared with the CUI launcher. Only changed items are saved.")
+		my allOptionsBuildLabel(baseView, 20, 476, 555, 18, my labelText("選択中のゲームに対応する設定です。変更した項目だけを保存します。", "Options supported by this game. Only changed items are saved."), false)
 	end if
-	my allOptionsBuildLabel(baseView, 20, 476, 555, 18, helpText, false)
 	set scrollView to current application's NSScrollView's alloc()'s initWithFrame:(current application's NSMakeRect(20, 96, 552, 371))
 	scrollView's setHasVerticalScroller:true
 	scrollView's setBorderType:(current application's NSBezelBorder)
@@ -3107,7 +3104,8 @@ on showAllOptionsSheet()
 	if firstScrollY < 0 then set firstScrollY to 0
 	optionsClip's scrollToPoint:(current application's NSMakePoint(0, firstScrollY))
 	scrollView's reflectScrolledClipView:optionsClip
-	set allOptionsResetNotice to my allOptionsBuildLabel(baseView, 20, 70, 550, 18, my labelText("ファイル名は「標準／個別に指定」から選択できます。", "Choose Standard or Custom to set the save filename."), false)
+	-- 初期表示は空欄にし、リセットを押したときだけ確認文を表示する。
+	set allOptionsResetNotice to my allOptionsBuildLabel(baseView, 20, 70, 550, 18, "", false)
 	set resetButton to current application's NSButton's alloc()'s initWithFrame:(current application's NSMakeRect(20, 22, 175, 32))
 	resetButton's setTitle:(my labelText("追加設定をリセット", "Reset additional options"))
 	resetButton's setFont:(current application's NSFont's systemFontOfSize:12)
