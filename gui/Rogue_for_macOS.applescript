@@ -816,7 +816,11 @@ on createWindow:dummyObject
 	set advancedBtnX to startX + (4 * (btnWidth + spacing))
 	set allOptionsButton to current application's NSButton's alloc()'s initWithFrame:(current application's NSMakeRect(advancedBtnX, actionButtonY, advancedBtnWidth, btnHeight))
 	allOptionsButton's setTitle:(my labelText("詳細設定", "More Options…"))
-	allOptionsButton's setFont:(current application's NSFont's systemFontOfSize:11)
+	if mylanguage is "English" then
+		allOptionsButton's setFont:(current application's NSFont's systemFontOfSize:11)
+	else
+		allOptionsButton's setFont:(current application's NSFont's systemFontOfSize:12)
+	end if
 	allOptionsButton's setBezelStyle:(current application's NSBezelStyleRounded)
 	allOptionsButton's setTarget:me
 	allOptionsButton's setAction:"allOptionsButtonClicked:"
@@ -1046,6 +1050,7 @@ on refreshMainWindowControls()
 		resumeButton's setFont:actionFont
 		scoreButton's setFont:actionFont
 		tombstoneButton's setFont:actionFont
+		allOptionsButton's setFont:actionFont
 		if mylanguage is "English" then
 			startButton's setTitle:"Start adventure"
 			resumeButton's setTitle:"Resume saved game"
