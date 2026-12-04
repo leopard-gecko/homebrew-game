@@ -3084,11 +3084,7 @@ on showAllOptionsSheet()
 		set currentY to currentY - 35
 	end repeat
 	set currentY to currentY - 10
-	if mygameversion is in {"Hybrid", "Clone II", "クローン２"} then
-		set extraHeading to my labelText("追加設定", "Additional settings")
-	else
-		set extraHeading to my labelText("追加設定（CUI版と共通）", "Additional settings (shared with CUI)")
-	end if
+	set extraHeading to my labelText("追加設定", "Additional settings")
 	my allOptionsBuildLabel(documentView, 14, currentY, 500, 20, extraHeading, true)
 	set currentY to currentY - 36
 	repeat with eachKey in extraKeys
