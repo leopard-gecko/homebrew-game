@@ -72,7 +72,7 @@ Select `S` on the main menu. **Modern** and **Classic** apply ready-made setting
 
 | Version | Main settings |
 | --- | --- |
-| 5.4 | Color, identify scrolls, message length, corner movement |
+| 5.4 | Color, jump, message length, corner movement |
 | Clone III | Color, corner movement, jump |
 | DOS Tribute | Color, map characters, key bindings, macro, message length |
 | 5.2 | Color, corner movement, message length, unidentified-item confirmation |

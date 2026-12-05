@@ -34,10 +34,9 @@ property execName : "rogue"
 property saveFileName : "rogue.save"
 
 global myterminaldisplay
-global gamemode, myname, mycolor, myidscrl, myterse, mypassgo, myjump, myaskme, mymapchars, mymonster, mycommands, mymacro, myfruit, myfont, mylanguage, mygameversion, mywizardmode
+global gamemode, myname, mycolor, myterse, mypassgo, myjump, myaskme, mymapchars, mymonster, mycommands, mymacro, myfruit, myfont, mylanguage, mygameversion, mywizardmode
 
 property opcolor : ""
-property opidscrl : ""
 property opterse : ""
 property oppassgo : ""
 property opjump : ""
@@ -54,9 +53,9 @@ property forceCompactLayout : false
 
 global mainWindow, allOptionsButton
 global greetingLabel, rogueVersionLabel, modeTitleLabel, startButton, resumeButton, scoreButton, tombstoneButton, webButton, wizardButton
-global versionPopup, languagePopup, modePopup, terminalDisplayPopup, colorPopup, idscrlPopup, tersePopup, passgoPopup, jumpPopup, askmePopup, mapcharsPopup, monsterPopup, commandsPopup, macroField, fontPopup
+global versionPopup, languagePopup, modePopup, terminalDisplayPopup, colorPopup, tersePopup, passgoPopup, jumpPopup, askmePopup, mapcharsPopup, monsterPopup, commandsPopup, macroField, fontPopup
 global nameField, fruitField, nameResetButton, fruitResetButton
-global versionBox, modeBox, nameLabel, fruitLabel, languageLabel, fontLabel, terminalDisplayLabel, colorLabel, passgoLabel, idscrlLabel, terseLabel, jumpLabel, askmeLabel, mapcharsLabel, monsterLabel, commandsLabel, macroLabel
+global versionBox, modeBox, nameLabel, fruitLabel, languageLabel, fontLabel, terminalDisplayLabel, colorLabel, passgoLabel, terseLabel, jumpLabel, askmeLabel, mapcharsLabel, monsterLabel, commandsLabel, macroLabel
 
 on run
 	current application's NSApp's setActivationPolicy:(current application's NSApplicationActivationPolicyRegular)
@@ -65,7 +64,6 @@ on run
 	set gamemode to my readDefaults("Savedgamemode", "モダン")
 	set myname to my readDefaults("Savedmyname", "")
 	set mycolor to my readDefaults("Savedmycolor", "カラー")
-	set myidscrl to my readDefaults("Savedmyidscrl", "１種類")
 	set myterse to my readDefaults("Savedmyterse", "ふつう")
 	set mypassgo to my readDefaults("Savedmypassgo", "止まらない")
 	set myjump to my readDefaults("Savedmyjump", "True")
@@ -283,14 +281,6 @@ on versionHasPassgo()
 	end if
 end versionHasPassgo
 
-on versionHasIdscrl()
-	if mygameversion is "5.4" then
-		return true
-	else
-		return false
-	end if
-end versionHasIdscrl
-
 on versionHasTerse()
 	if mygameversion is "5.4" or mygameversion is "Hybrid" or mygameversion is "DOS Tribute" or mygameversion is "3.6" or mygameversion is "5.2" or mygameversion is "3.4" then
 		return true
@@ -300,7 +290,7 @@ on versionHasTerse()
 end versionHasTerse
 
 on versionHasJump()
-	if mygameversion is "Clone III" or mygameversion is "3.6" or mygameversion is "3.4" or mygameversion is "Clone II" or mygameversion is "クローン２" then
+	if mygameversion is "5.4" or mygameversion is "Clone III" or mygameversion is "3.6" or mygameversion is "3.4" or mygameversion is "Clone II" or mygameversion is "クローン２" then
 		return true
 	else
 		return false
@@ -725,9 +715,6 @@ on createWindow:dummyObject
 	set passgoLabel to my addLabelToWindow(nswin, childLabelLeftX, childY2, 110, 28, my labelText("曲がり角", "Corners"))
 	set passgoPopup to my addPopupOnlyToWindow(nswin, childControlLeftX, childY2, 150, 28, my localizedPassgoItems(), my displayPassgo(mypassgo))
 	
-	set idscrlLabel to my addLabelToWindow(nswin, childLabelRightX, childY1, 130, 28, my labelText("識別の巻物", "Identify scroll"))
-	set idscrlPopup to my addPopupOnlyToWindow(nswin, childControlRightX, childY1, 150, 28, my localizedIdscrlItems(), my displayIdscrl(myidscrl))
-	
 	set terseLabel to my addLabelToWindow(nswin, childLabelRightX, childY2, 130, 28, my labelText("表示の長さ", "Message length"))
 	set tersePopup to my addPopupOnlyToWindow(nswin, childControlRightX, childY2, 150, 28, my localizedTerseItems(), my displayTerse(myterse))
 	
@@ -1001,9 +988,6 @@ on refreshMainWindowControls()
 	if passgoLabel is not missing value then
 		passgoLabel's setStringValue:(my labelText("曲がり角", "Corners"))
 	end if
-	if idscrlLabel is not missing value then
-		idscrlLabel's setStringValue:(my labelText("識別の巻物", "Identify scroll"))
-	end if
 	if terseLabel is not missing value then
 		terseLabel's setStringValue:(my labelText("表示の長さ", "Message length"))
 	end if
@@ -1095,11 +1079,6 @@ on refreshMainWindowControls()
 		colorPopup's selectItemWithTitle:(my displayColor(mycolor))
 	end if
 	
-	if idscrlPopup is not missing value then
-		idscrlPopup's removeAllItems()
-		idscrlPopup's addItemsWithTitles:(my localizedIdscrlItems())
-		idscrlPopup's selectItemWithTitle:(my displayIdscrl(myidscrl))
-	end if
 	
 	if tersePopup is not missing value then
 		tersePopup's removeAllItems()
@@ -1172,14 +1151,6 @@ on refreshMainWindowControls()
 		else
 			passgoLabel's setHidden:true
 			passgoPopup's setHidden:true
-		end if
-		
-		if my versionHasIdscrl() then
-			idscrlLabel's setHidden:false
-			idscrlPopup's setHidden:false
-		else
-			idscrlLabel's setHidden:true
-			idscrlPopup's setHidden:true
 		end if
 		
 		if my versionHasTerse() then
@@ -1275,8 +1246,8 @@ on refreshMainWindowControls()
 			colorPopup's setFrame:(current application's NSMakeRect(215 + layoutXOffset, layoutChildControlY1, 150, 28))
 			passgoLabel's setFrame:(current application's NSMakeRect(90 + layoutXOffset, layoutChildY2, 110, 28))
 			passgoPopup's setFrame:(current application's NSMakeRect(215 + layoutXOffset, layoutChildControlY2, 150, 28))
-			idscrlLabel's setFrame:(current application's NSMakeRect(390 + layoutXOffset, layoutChildY1, 130, 28))
-			idscrlPopup's setFrame:(current application's NSMakeRect(530 + layoutXOffset, layoutChildControlY1, 150, 28))
+			jumpLabel's setFrame:(current application's NSMakeRect(390 + layoutXOffset, layoutChildY1, 130, 28))
+			jumpPopup's setFrame:(current application's NSMakeRect(530 + layoutXOffset, layoutChildControlY1, 150, 28))
 			terseLabel's setFrame:(current application's NSMakeRect(390 + layoutXOffset, layoutChildY2, 130, 28))
 			tersePopup's setFrame:(current application's NSMakeRect(530 + layoutXOffset, layoutChildControlY2, 150, 28))
 		else if mygameversion is "Clone III" then
@@ -1389,7 +1360,7 @@ on settingChanged:sender
 	
 	if sender is modePopup then
 		my applyModePreset()
-	else if sender is colorPopup or sender is idscrlPopup or sender is tersePopup or sender is passgoPopup or sender is jumpPopup or sender is askmePopup or sender is mapcharsPopup or sender is monsterPopup or sender is commandsPopup then
+	else if sender is colorPopup or sender is tersePopup or sender is passgoPopup or sender is jumpPopup or sender is askmePopup or sender is mapcharsPopup or sender is monsterPopup or sender is commandsPopup then
 		set gamemode to "細かく設定"
 	end if
 	
@@ -1428,12 +1399,6 @@ on updateSettingsFromControlsExceptVersion()
 	if colorPopup is not missing value then
 		if my versionHasColor() then
 			set mycolor to my internalColor(colorPopup's titleOfSelectedItem() as string)
-		end if
-	end if
-	
-	if idscrlPopup is not missing value then
-		if my versionHasIdscrl() then
-			set myidscrl to my internalIdscrl(idscrlPopup's titleOfSelectedItem() as string)
 		end if
 	end if
 	
@@ -1538,12 +1503,6 @@ on updateSettingsFromControls()
 	if colorPopup is not missing value then
 		if my versionHasColor() then
 			set mycolor to my internalColor(colorPopup's titleOfSelectedItem() as string)
-		end if
-	end if
-	
-	if idscrlPopup is not missing value then
-		if my versionHasIdscrl() then
-			set myidscrl to my internalIdscrl(idscrlPopup's titleOfSelectedItem() as string)
 		end if
 	end if
 	
@@ -1676,10 +1635,9 @@ on applyModePreset()
 			set myjump to "False"
 		else
 			set mycolor to "カラー"
-			set myidscrl to "１種類"
 			set myterse to "ふつう"
 			set mypassgo to "止まらない"
-			set myjump to "True"
+			set myjump to "False"
 		end if
 	else if gamemode is "クラシック" then
 		if mygameversion is "3.6" or mygameversion is "3.4" then
@@ -1705,10 +1663,9 @@ on applyModePreset()
 			set myterse to "ふつう"
 		else
 			set mycolor to "モノクロ"
-			set myidscrl to "５種類"
 			set myterse to "ふつう"
 			set mypassgo to "止まる"
-			set myjump to "True"
+			set myjump to "False"
 		end if
 	end if
 	my enforceClassicJumpDefaults()
@@ -1760,10 +1717,6 @@ on defaultColorForVersion(v)
 	return "カラー"
 end defaultColorForVersion
 
-on defaultIdscrlForVersion(v)
-	return "１種類"
-end defaultIdscrlForVersion
-
 on defaultTerseForVersion(v)
 	return "ふつう"
 end defaultTerseForVersion
@@ -1773,7 +1726,7 @@ on defaultPassgoForVersion(v)
 end defaultPassgoForVersion
 
 on defaultJumpForVersion(v)
-	if v is "Clone III" or v is "3.6" or v is "5.2" or v is "3.4" or v is "クローン２" then
+	if v is "5.4" or v is "Clone III" or v is "3.6" or v is "5.2" or v is "3.4" or v is "クローン２" then
 		return "False"
 	else
 		return "True"
@@ -1831,7 +1784,6 @@ on loadVersionSettings(v)
 	set gamemode to my readDefaults(settingsPrefix & "_gamemode", my defaultModeForVersion(v))
 	set mylanguage to my readDefaults(settingsPrefix & "_mylanguage", my defaultLanguageForVersion(v))
 	set mycolor to my readDefaults(settingsPrefix & "_mycolor", my defaultColorForVersion(v))
-	set myidscrl to my readDefaults(settingsPrefix & "_myidscrl", my defaultIdscrlForVersion(v))
 	set myterse to my readDefaults(settingsPrefix & "_myterse", my defaultTerseForVersion(v))
 	set mypassgo to my readDefaults(settingsPrefix & "_mypassgo", my defaultPassgoForVersion(v))
 	set myjump to my readDefaults(settingsPrefix & "_myjump", my defaultJumpForVersion(v))
@@ -1872,17 +1824,14 @@ on loadVersionSettings(v)
 	if mycolor is not "カラー" and mycolor is not "モノクロ" then
 		set mycolor to my defaultColorForVersion(v)
 	end if
-	if myidscrl is not "１種類" and myidscrl is not "５種類" then
-		set myidscrl to my defaultIdscrlForVersion(v)
-	end if
 	if myterse is not "短くする" and myterse is not "ふつう" then
 		set myterse to my defaultTerseForVersion(v)
 	end if
 	if mypassgo is not "止まらない" and mypassgo is not "止まる" then
 		set mypassgo to my defaultPassgoForVersion(v)
 	end if
-	if myjump is not "False" then
-		set myjump to "True"
+	if myjump is not "False" and myjump is not "True" then
+		set myjump to my defaultJumpForVersion(v)
 	end if
 	if myaskme is not "False" then
 		set myaskme to "True"
@@ -1901,7 +1850,7 @@ on loadVersionSettings(v)
 	-- askmeなどの設定と起動オプションの不一致を防ぐ。
 	-- 5.2のカラー設定とHybridの既存処理も維持する。
 	-- 「細かく設定」では個別の保存値をそのまま使用する。
-	if (v is "Hybrid" or v is "3.6" or v is "5.2" or v is "3.4") and gamemode is not "細かく設定" then
+	if (v is "5.4" or v is "Hybrid" or v is "3.6" or v is "5.2" or v is "3.4") and gamemode is not "細かく設定" then
 		my applyModePreset()
 	end if
 	my enforceClassicJumpDefaults()
@@ -1916,11 +1865,11 @@ end loadVersionSettings
 
 -- 保存する項目の順序はCUI版の game_setting_suffix() と同じ。
 on versionSettingSuffixes()
-	return {"gamemode", "mylanguage", "mycolor", "myidscrl", "myterse", "mypassgo", "myjump", "myaskme", "mymapchars", "mymonster", "mycommands", "mymacro", "terminalDisplay"}
+	return {"gamemode", "mylanguage", "mycolor", "myterse", "mypassgo", "myjump", "myaskme", "mymapchars", "mymonster", "mycommands", "mymacro", "terminalDisplay"}
 end versionSettingSuffixes
 
 on versionSettingsValues()
-	return {gamemode, mylanguage, mycolor, myidscrl, myterse, mypassgo, myjump, myaskme, mymapchars, mymonster, mycommands, mymacro, myterminaldisplay}
+	return {gamemode, mylanguage, mycolor, myterse, mypassgo, myjump, myaskme, mymapchars, mymonster, mycommands, mymacro, myterminaldisplay}
 end versionSettingsValues
 
 on sharedSettingsValues()
@@ -2614,13 +2563,6 @@ on applyExternalOptionsForVersion()
 			else
 				set nextValue to "モノクロ"
 			end if
-		else if optName is "idscrl" and my versionHasIdscrl() then
-			set propertyName to "idscrl"
-			if boolEnabled then
-				set nextValue to "１種類"
-			else
-				set nextValue to "５種類"
-			end if
 		else if optName is "terse" and my versionHasTerse() then
 			set propertyName to "terse"
 			if boolEnabled then
@@ -2681,9 +2623,6 @@ on applyExternalOptionsForVersion()
 			if propertyName is "color" and mycolor is not nextValue then
 				set mycolor to nextValue
 				set settingsChanged to true
-			else if propertyName is "idscrl" and myidscrl is not nextValue then
-				set myidscrl to nextValue
-				set settingsChanged to true
 			else if propertyName is "terse" and myterse is not nextValue then
 				set myterse to nextValue
 				set settingsChanged to true
@@ -2743,7 +2682,7 @@ end allOptionsButtonClicked:
 -- fileはCUI版の標準／個別指定と同じ二択で、保存先検索も共通化。
 on allOptionsKeysForVersion()
 	if mygameversion is "5.4" then
-		return {"color", "cursor", "seefloor", "terse", "flush", "jump", "passgo", "tombstone", "inven", "idscrl", "name", "fruit", "language", "file"}
+		return {"color", "cursor", "seefloor", "terse", "flush", "jump", "passgo", "tombstone", "inven", "name", "fruit", "language", "file"}
 	else if mygameversion is "Clone III" then
 		return {"color", "cursor", "jump", "passgo", "noaskquit", "noskull", "name", "fruit", "language", "file"}
 	else if mygameversion is "DOS Tribute" then
@@ -2770,10 +2709,9 @@ end allOptionsKeysForVersion
 on allOptionsSharedTarget(optKey)
 	if optKey is "name" or optKey is "fruit" or optKey is "language" then return optKey
 	if optKey is "color" and mygameversion is in {"5.4", "Clone III", "DOS Tribute", "5.2", "Hybrid", "クローン２"} then return "color"
-	if optKey is "idscrl" and mygameversion is "5.4" then return "idscrl"
 	if optKey is "terse" and mygameversion is in {"5.4", "DOS Tribute", "3.6", "5.2", "3.4", "Hybrid"} then return "terse"
 	if optKey is "passgo" and mygameversion is in {"5.4", "Clone III", "5.2", "クローン２"} then return "passgo"
-	if optKey is "jump" and mygameversion is in {"Clone III", "3.6", "3.4", "Clone II", "クローン２"} then return "jump"
+	if optKey is "jump" and mygameversion is in {"5.4", "Clone III", "3.6", "3.4", "Clone II", "クローン２"} then return "jump"
 	if optKey is "askme" and mygameversion is in {"3.6", "5.2", "3.4"} then return "askme"
 	if optKey is "extchars" and mygameversion is in {"DOS Tribute", "Hybrid"} then return "mapchars"
 	if optKey is "doskeys" and mygameversion is "DOS Tribute" then return "commands"
@@ -2793,7 +2731,6 @@ on allOptionsLabelForKey(optKey)
 		if optKey is "passgo" then return "Follow corners"
 		if optKey is "tombstone" then return "Tombstone"
 		if optKey is "inven" then return "Inventory style"
-		if optKey is "idscrl" then return "One identify scroll"
 		if optKey is "noaskquit" or optKey is "askquit" then return "Quit confirmation"
 		if optKey is "noskull" then return "Skull on death"
 		if optKey is "map" then return "Map colors"
@@ -2818,7 +2755,6 @@ on allOptionsLabelForKey(optKey)
 		if optKey is "passgo" then return "通路の角を自動で曲がる"
 		if optKey is "tombstone" then return "死亡時の墓標表示"
 		if optKey is "inven" then return "持ち物の表示方式"
-		if optKey is "idscrl" then return "識別の巻物を１種類にする"
 		if optKey is "noaskquit" or optKey is "askquit" then return "終了時の確認"
 		if optKey is "noskull" then return "死亡時の骸骨表示"
 		if optKey is "map" then return "マップの配色"
@@ -2872,10 +2808,6 @@ on allOptionsChoiceTitle(optKey, choiceValue)
 		if choiceValue is "on" then return my labelText("カラー", "Color")
 		return my labelText("モノクロ", "Monochrome")
 	end if
-	if optKey is "idscrl" then
-		if choiceValue is "on" then return my labelText("１種類", "1 kind")
-		return my labelText("５種類", "5 kinds")
-	end if
 	if optKey is "terse" then
 		if choiceValue is "on" then return my labelText("短くする", "Short")
 		return my labelText("ふつう", "Normal")
@@ -2926,8 +2858,6 @@ on allOptionsSharedMode(optKey)
 	end if
 	if optKey is "color" then
 		if mycolor is "カラー" then return "on"
-	else if optKey is "idscrl" then
-		if myidscrl is "１種類" then return "on"
 	else if optKey is "terse" then
 		if myterse is "短くする" then return "on"
 	else if optKey is "passgo" then
@@ -3358,12 +3288,6 @@ on allOptionsSetSharedMode(optionName, newMode)
 		else
 			set mycolor to "モノクロ"
 		end if
-	else if optionName is "idscrl" then
-		if newMode is "on" then
-			set myidscrl to "１種類"
-		else
-			set myidscrl to "５種類"
-		end if
 	else if optionName is "terse" then
 		if newMode is "on" then
 			set myterse to "短くする"
@@ -3503,7 +3427,7 @@ end allOptionsOKClicked:
 
 on cuiAdditionalOptionNamesForVersion()
 	if mygameversion is "5.4" then
-		return {"cursor", "seefloor", "flush", "jump", "tombstone", "inven", "file"}
+		return {"cursor", "seefloor", "flush", "tombstone", "inven", "file"}
 	else if mygameversion is "Clone III" then
 		return {"cursor", "noaskquit", "noskull", "file"}
 	else if mygameversion is "DOS Tribute" then
@@ -3643,7 +3567,8 @@ on isLauncherManagedExternalOption(optName)
 	if optName is "file" or optName is "name" or optName is "fruit" or optName is "language" then return true
 	if optName is "cursor" and my versionHasColor() then return true
 	if optName is "color" and my versionHasColor() then return true
-	if optName is "idscrl" and my versionHasIdscrl() then return true
+	-- 5.4 no longer accepts idscrl/noidscrl; do not forward old shell tokens.
+	if optName is "idscrl" and mygameversion is "5.4" then return true
 	if optName is "terse" and my versionHasTerse() then return true
 	if optName is "passgo" and my versionHasPassgo() then return true
 	if optName is "jump" and my versionHasJump() then return true
@@ -3722,12 +3647,6 @@ on buildRogueOpts()
 		end if
 	end if
 	
-	if myidscrl is "１種類" then
-		set opidscrl to "idscrl"
-	else
-		set opidscrl to "noidscrl"
-	end if
-	
 	if myterse is "短くする" then
 		set opterse to "terse"
 	else
@@ -3778,6 +3697,12 @@ on buildRogueOpts()
 		else
 			set opjump to ""
 		end if
+	else if mygameversion is "5.4" then
+		if myjump is "True" then
+			set opjump to "jump,"
+		else
+			set opjump to "nojump,"
+		end if
 	else if mygameversion is "Clone III" or mygameversion is "3.6" or mygameversion is "3.4" or mygameversion is "クローン２" then
 		if myjump is "True" then
 			set opjump to "jump,"
@@ -3816,7 +3741,7 @@ on buildRogueOpts()
 	else if mygameversion is "クローン２" then
 		return my rogueOptsEnv(opcolor & "," & oppassgo & "," & opjump & "fruit=" & myfruit & ",name=" & myname)
 	else
-		return my rogueOptsEnv(opcolor & "," & opidscrl & "," & opterse & "," & oppassgo & ",fruit=" & myfruit & ",name=" & myname)
+		return my rogueOptsEnv(opcolor & "," & opjump & opterse & "," & oppassgo & ",fruit=" & myfruit & ",name=" & myname)
 	end if
 end buildRogueOpts
 
@@ -4083,14 +4008,6 @@ on internalTerminalDisplay(v)
 	return "normal"
 end internalTerminalDisplay
 
-on localizedIdscrlItems()
-	if mylanguage is "English" then
-		return {"1 kind", "5 kinds"}
-	else
-		return {"１種類", "５種類"}
-	end if
-end localizedIdscrlItems
-
 on localizedTerseItems()
 	if mylanguage is "English" then
 		return {"Short", "Normal"}
@@ -4192,28 +4109,6 @@ on internalColor(v)
 		return v
 	end if
 end internalColor
-
-on displayIdscrl(v)
-	if mylanguage is "English" then
-		if v is "１種類" then
-			return "1 kind"
-		else
-			return "5 kinds"
-		end if
-	else
-		return v
-	end if
-end displayIdscrl
-
-on internalIdscrl(v)
-	if v is "1 kind" then
-		return "１種類"
-	else if v is "5 kinds" then
-		return "５種類"
-	else
-		return v
-	end if
-end internalIdscrl
 
 on displayTerse(v)
 	if mylanguage is "English" then
