@@ -1,9 +1,9 @@
 class Rogue54Wizard < Formula
   desc "Rogue 5.4.5 with wizard mode, color, and macOS fixes"
   homepage "https://leopard-gecko.github.io/jrogue/"
-  url "https://github.com/leopard-gecko/rogue_5.4.5_jec/releases/download/v57/rogue-5.4.5jec.057-src.tar.gz"
-  version "5.4.5jec.057"
-  sha256 "d258f38c976f8a72a0323c1e9369d72df8e267a6087d11ce50a8b6fc45667c91"
+  url "https://github.com/leopard-gecko/rogue_5.4.5_jec/releases/download/v058/rogue-5.4.5jec.058-src.tar.gz"
+  version "5.4.5jec.058"
+  sha256 "07530ad87df1f0e90134a808a1e49e0b95e49a53bc12812d0ace8485b6e3ad3f"
 
   def install
     args = %W[
