@@ -1,0 +1,152 @@
+#!/usr/bin/env bash
+# Build the 9 Rogue editions (10 executables) for the CURRENT macOS CPU.
+# Each source is checked out at a pinned SHA from sources.json.
+# Usage: bash gui/build/build-rogues.sh arm64|x86_64 OUTPUT_DIRECTORY
+set -euo pipefail
+
+script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+manifest="$script_dir/sources.json"
+expected_list="$script_dir/binaries.txt"
+arch="${1:?Specify arm64 or x86_64}"
+output="${2:?Specify an output directory}"
+
+case "$arch" in arm64|x86_64) ;; *) echo "Unsupported architecture: $arch" >&2; exit 2 ;; esac
+[[ "$(uname -s)" == Darwin ]] || { echo 'This builder must run on macOS.' >&2; exit 2; }
+[[ "$(uname -m)" == "$arch" ]] || {
+  echo "Runner CPU $(uname -m) differs from requested $arch" >&2; exit 2;
+}
+# TARGET_ARCH is a reserved GNU make implicit-rule variable.  If exported as
+# "arm64" or "x86_64", make appends it *without -arch* to CC commands, and
+# clang attempts to read it as an input filename.  The runner architecture is
+# already validated above, so do not leak TARGET_ARCH into any nested make.
+unset TARGET_ARCH
+for tool in git make cc file lipo nm otool python3; do
+  command -v "$tool" >/dev/null || { echo "Missing command: $tool" >&2; exit 2; }
+done
+
+mkdir -p "$output"
+output="$(cd "$output" && pwd)"
+# Disallow stale output from a previous run.
+if [[ -n "$(find "$output" -mindepth 1 -maxdepth 1 -print -quit)" ]]; then
+  echo "Output directory must be empty: $output" >&2; exit 2
+fi
+
+work_root="$(mktemp -d "${RUNNER_TEMP:-${TMPDIR:-/tmp}}/rogue-macos-${arch}.XXXXXXXX")"
+trap 'rm -rf "$work_root"' EXIT
+
+manifest_lookup() {
+  python3 - "$manifest" "$1" <<'PY'
+import json, re, sys
+with open(sys.argv[1], encoding='utf-8') as f:
+    manifest = json.load(f)
+assert manifest['schema'] == 1
+item = manifest['sources'][sys.argv[2]]
+repo, sha = item['repository'], item['commit']
+if not re.fullmatch(r'leopard-gecko/[A-Za-z0-9_.-]+', repo):
+    raise SystemExit('Invalid repository: ' + repo)
+if not re.fullmatch(r'[a-f0-9]{40}', sha):
+    raise SystemExit('Invalid commit SHA: ' + sha)
+print(repo, sha)
+PY
+}
+
+# Source paths are emitted on stdout; diagnostics go to stderr.
+source_dir() {
+  local key="$1" metadata repo sha directory actual
+  metadata="$(manifest_lookup "$key")"
+  read -r repo sha <<< "$metadata"
+  directory="$work_root/$key"
+  printf '\n=== %s @ %s ===\n' "$repo" "$sha" >&2
+  git clone --quiet "https://github.com/${repo}.git" "$directory"
+  git -C "$directory" checkout --quiet --detach "$sha"
+  actual="$(git -C "$directory" rev-parse HEAD)"
+  [[ "$actual" == "$sha" ]] || { echo "SHA mismatch for $repo" >&2; exit 1; }
+  printf '%s\t%s\t%s\n' "$key" "$repo" "$sha" >> "$output/source-commits.tsv"
+  printf '%s\n' "$directory"
+}
+
+copy_exe() {
+  local path="$1" name="$2"
+  [[ -f "$path" ]] || { echo "Binary not found: $path" >&2; exit 1; }
+  cp "$path" "$output/$name"
+  chmod 755 "$output/$name"
+  file "$output/$name" | grep -q 'Mach-O' || {
+    echo "Not a Mach-O executable: $name" >&2; exit 1
+  }
+  local slice
+  slice="$(lipo -archs "$output/$name")"
+  [[ "$slice" == "$arch" ]] || {
+    echo "Wrong architecture ($slice, expected $arch): $name" >&2; exit 1
+  }
+  # The released .app must not depend on a Homebrew installation.
+  if otool -L "$output/$name" | grep -E '/opt/homebrew/|/usr/local/(Cellar|opt|lib)/'; then
+    echo "Homebrew runtime dependency in $name" >&2; exit 1
+  fi
+  echo "OK: $name ($arch)"
+}
+
+# Rogue 5.4.5: two different builds, identical save/score file names.
+# make wizard runs make clean internally, so copy the ordinary binary FIRST.
+source="$(source_dir 54)"
+(
+  cd "$source"
+  make -j2 PROGRAM=rogue SAVEFILE=rogue.save SCOREFILE=rogue.scr
+)
+copy_exe "$source/rogue" rogue
+(
+  cd "$source"
+  make wizard PROGRAM=rogue54 SAVEFILE=rogue.save SCOREFILE=rogue.scr
+)
+copy_exe "$source/rogue54" rogue54
+# A distinct compiled-in command confirms that we did not accidentally
+# package two copies of the same variant. The wizard entry is _passwd.
+if nm -g "$output/rogue" | grep -Eq ' [Tt] _passwd$'; then
+  echo 'Normal rogue unexpectedly contains the wizard password handler.' >&2; exit 1
+fi
+if ! nm -g "$output/rogue54" | grep -Eq ' [Tt] _passwd$'; then
+  echo 'Wizard rogue54 lacks the wizard password handler.' >&2; exit 1
+fi
+
+source="$(source_dir c3)"
+(cd "$source" && make -j2 PROGRAM=rogue-c3)
+copy_exe "$source/rogue-c3" rogue-c3
+
+source="$(source_dir dos)"
+(cd "$source" && make -j2 PROGRAM=rogue-dos)
+copy_exe "$source/rogue-dos" rogue-dos
+
+source="$(source_dir 52)"
+(cd "$source" && make wizard PROG=rogue52)
+copy_exe "$source/rogue52" rogue52
+
+source="$(source_dir 36)"
+(cd "$source" && make -j2 PROG=rogue36)
+copy_exe "$source/rogue36" rogue36
+
+source="$(source_dir 34)"
+(cd "$source" && make -j2 -C src PROGRAM=rogue34)
+copy_exe "$source/src/rogue34" rogue34
+
+source="$(source_dir c2)"
+(cd "$source" && make -j2 PROG=rogue-c2)
+copy_exe "$source/rogue-c2" rogue-c2
+
+source="$(source_dir c2j)"
+(cd "$source" && make -j2 PROGRAM=roguec2j)
+copy_exe "$source/roguec2j" roguec2j
+
+source="$(source_dir he)"
+(cd "$source" && make -j2 PROG=roguehe)
+copy_exe "$source/roguehe" roguehe
+
+# Verify that every declared executable was produced exactly once.
+while IFS= read -r name; do
+  [[ -z "$name" || "$name" == \#* ]] && continue
+  [[ -x "$output/$name" ]] || { echo "Missing executable: $name" >&2; exit 1; }
+done < "$expected_list"
+actual_count="$(find "$output" -maxdepth 1 -type f ! -name 'source-commits.tsv' | wc -l | tr -d ' ')"
+expected_count="$(grep -cE '^[^#[:space:]]' "$expected_list")"
+[[ "$actual_count" == "$expected_count" ]] || {
+  echo "Binary count mismatch ($actual_count / $expected_count)" >&2; exit 1;
+}
+printf '\nAll %s native macOS binaries built successfully for %s.\n' "$expected_count" "$arch"

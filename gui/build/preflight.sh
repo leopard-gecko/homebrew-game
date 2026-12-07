@@ -1,0 +1,56 @@
+#!/usr/bin/env bash
+# Check every required source, script, and GUI asset before two macOS builds.
+# This prevents a partial gui/build/ upload from wasting native runners.
+set -euo pipefail
+repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
+cd "$repo_root"
+
+files=(
+  '.github/workflows/build-gui-universal.yml'
+  'gui/Rogue_for_macOS.applescript'
+  'gui/README.md'
+  'gui/Info.plist'
+  'gui/Assets.car'
+  'gui/image_dark.png'
+  'gui/image_light.png'
+  'gui/build/build-rogues.sh'
+  'gui/build/merge-universal.sh'
+  'gui/build/package-app.sh'
+  'gui/build/verify-app.sh'
+  'gui/build/verify-universal-input.sh'
+  'gui/build/sources.json'
+  'gui/build/binaries.txt'
+  'gui/build/README.md'
+)
+missing=0
+for f in "${files[@]}"; do
+  if [[ ! -s "$f" ]]; then
+    printf '::error file=%s::Required build input is missing or empty. Restore the full GUI source package.\n' "$f" >&2
+    missing=1
+  fi
+done
+(( missing == 0 )) || exit 1
+
+for f in gui/build/*.sh; do
+  bash -n "$f"
+done
+python3 - <<'PY_CHECK'
+from pathlib import Path
+import json, plistlib, re
+root=Path('.')
+expected=['rogue','rogue54','rogue-c3','rogue-dos','rogue52','rogue36','rogue34','rogue-c2','roguec2j','roguehe']
+names=[x.strip() for x in (root/'gui/build/binaries.txt').read_text(encoding='utf-8').splitlines() if x.strip() and not x.startswith('#')]
+assert names==expected, f'Unexpected binaries list: {names}'
+sources=json.loads((root/'gui/build/sources.json').read_text(encoding='utf-8'))
+assert sources['schema']==1
+assert set(sources['sources'])=={'54','c3','dos','52','36','34','c2','c2j','he'}
+for key,item in sources['sources'].items():
+    assert re.fullmatch(r'leopard-gecko/[A-Za-z0-9_.-]+',item['repository']),key
+    assert re.fullmatch(r'[0-9a-f]{40}',item['commit']),key
+info=plistlib.loads((root/'gui/Info.plist').read_bytes())
+assert info.get('CFBundleIdentifier'), 'Info.plist needs a bundle identifier'
+script=(root/'gui/Rogue_for_macOS.applescript').read_text(encoding='utf-8')
+for token in ['set execName to "rogue"','set execName to "rogue54"','Contents/MacOS/bin','Contents/Resources/']:
+    assert token in script, f'GUI AppleScript expected token is missing: {token}'
+print('Preflight OK: complete source set, 9 pinned repositories, 10 binaries, valid Info.plist and GUI paths.')
+PY_CHECK

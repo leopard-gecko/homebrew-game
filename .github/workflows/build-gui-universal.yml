@@ -13,8 +13,23 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  preflight:
+    name: Verify complete GUI source package
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Check out the repository
+        uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      - name: Verify all build scripts and GUI assets are present
+        shell: bash
+        run: bash gui/build/preflight.sh
+
   build-native:
     name: Build ${{ matrix.arch }} (10 binaries)
+    needs: preflight
     runs-on: ${{ matrix.runner }}
     timeout-minutes: 60
     strategy:

@@ -8,9 +8,10 @@
 
 1. この一式を `leopard-gecko/homebrew-game` に、ディレクトリ構成を維持して登録します。
 2. GitHub の **Actions** → **Build Rogue for macOS Universal GUI** → **Run workflow** を選択します。
-3. `build-native` の `arm64` と `x86_64` の両ジョブが成功すると `merge-universal` が10本を統合します。
-4. `package-gui` が `osacompile` でGUIアプリを生成し、10本のUniversal Binaryと素材を組み込みます。
-5. 成功した実行結果の **Artifacts** にある `Rogue-for-macOS-Universal-App` を取得します。これは **`Rogue_for_macOS_Universal.zip` をそのまま直接ダウンロードできる形式**です（ZIPの二重包装なし）。従来の `Rogue-for-macOS-Universal-Binaries` も残します。
+3. `preflight` ジョブが必要なビルドスクリプト・素材を確認します。ファイルが不足していればここで停止します。
+4. `build-native` の `arm64` と `x86_64` の両ジョブが成功すると `merge-universal` が10本を統合します。
+5. `package-gui` が `osacompile` でGUIアプリを生成し、10本のUniversal Binaryと素材を組み込みます。
+6. 成功した実行結果の **Artifacts** にある `Rogue-for-macOS-Universal-App` を取得します。これは **`Rogue_for_macOS_Universal.zip` をそのまま直接ダウンロードできる形式**です（ZIPの二重包装なし）。従来の `Rogue-for-macOS-Universal-Binaries` も残します。
 
 利用するmacOSランナーは `macos-15`（Apple Silicon）と `macos-15-intel`（Intel）です。ジョブは相互に独立し、両方が成功しなければUniversal版を生成しません。
 
@@ -33,6 +34,7 @@
 
 ## ファイルの役割
 
+- `preflight.sh`: 旧ビルドファイルの消失などをビルド前に検出し、PythonでマニフェストとInfo.plistを検査。
 - `sources.json`: 各Rogueリポジトリと、ビルドに用いる**固定コミットSHA**。毎回`main`の最新版を暗黙に使う方式ではありません。
 - `binaries.txt`: 最終成果物に含める10本の名前。
 - `build-rogues.sh`: 現在のmacOS CPUに対応する10本をビルドし、`file`・`lipo`・`otool` で検査。
@@ -70,3 +72,11 @@ CUI版はこれまでどおりHomebrewの`rogue54`を使用し、変更してい
 **制限**: ビルドは未署名・未公証です。マウス操作・Terminal制御・保存再開・アイコンの視覚的反映・対応する最古のmacOSは、両CPUでの実機検証が必要です。
 
 ビルドが失敗した場合は、Actionsの失敗したジョブを開き、該当Rogueのコンパイルログまたは動的ライブラリ検査の結果を確認してください。ソースのコミットを更新する場合は、`sources.json` にGitHub上で確認した40文字のSHAを記載してください。
+
+## 2026-12-07 復旧について
+
+前回の第3・第4段階の差分ZIPをアップロードした際、`gui/build/` が差分ファイルだけに置き換わり、
+成功済みの第1・第2段階の4ファイルが消えてしまいました。
+本配布セットは第1〜第4段階の全ファイルとGUI素材（PNG/WebP、`Assets.car`、`Info.plist`）を含む**完全版**です。
+すべてのフォルダを展開した状態で同名ファイルを上書きしてください。
+既存のCUIランチャー、各Rogue用Homebrew Formula、他のリポジトリは変更しません。
