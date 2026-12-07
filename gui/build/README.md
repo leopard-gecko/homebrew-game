@@ -155,3 +155,13 @@ open "$APP"
 - GitHub ActionsでのRelease作成には `contents: write` 権限を使います。もし403エラーになったら、リポジトリや組織のActions権限設定をご確認ください。
 - **Homebrew Formulaは自動コミットしません。** 公開が完了してダウンロード可能になってから、添付された新しい `rogue-mac.rb` でルートのFormulaを更新してください。
 - AppleのDeveloper ID署名や公証は導入しません。GUIの従来の外観を維持するためアプリ生成環境は `macos-26` のままです。
+
+## Release下書き用Artifact名の一致検査（修正）
+
+`actions/upload-artifact@v7` の `archive: false` では、単一ファイルの**ファイル名**が実際のArtifact名になります。
+そのためGUI成果物をRelease準備ジョブで取得するときは、必ず `Rogue_for_macOS_Universal.zip` を指定してください。
+過去に `Rogue-for-macOS-Universal-App` という表示用の別名で取得しようとして、Release準備のみ失敗したことがあります。
+`preflight.sh` はGUIアップロード／Releaseダウンロードの両ステップで同名が使われていることを検査します。
+
+すでに生成されたGUI/CUIのバイナリ自体に問題はなく、今回変更したのはワークフローの取得名と事前検査・説明だけです。
+ZIP登録後は**新しいワークフロー実行**で検証してください。以前の失敗した実行をそのまま再実行しても、以前のコミットにある古いワークフローで実行される場合があります。

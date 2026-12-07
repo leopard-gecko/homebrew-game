@@ -217,7 +217,9 @@ jobs:
       - name: Upload ready-to-test app ZIP (without double wrapping)
         uses: actions/upload-artifact@v7
         with:
-          name: Rogue-for-macOS-Universal-App
+          # With archive: false the actual artifact name is the filename.
+          # Match the Release preparation download below exactly.
+          name: Rogue_for_macOS_Universal.zip
           path: dist/Rogue_for_macOS_Universal.zip
           archive: false
           if-no-files-found: error
@@ -240,7 +242,7 @@ jobs:
       - name: Download GUI ZIP from this workflow run
         uses: actions/download-artifact@v8
         with:
-          name: Rogue-for-macOS-Universal-App
+          name: Rogue_for_macOS_Universal.zip
           path: release-input/gui
 
       - name: Download CUI tar.gz from this workflow run

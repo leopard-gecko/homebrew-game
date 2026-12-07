@@ -66,6 +66,19 @@ info=plistlib.loads((root/'gui/Info.plist').read_bytes())
 assert info.get('CFBundleIdentifier'), 'Info.plist needs a bundle identifier'
 assert re.fullmatch(r'(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)(?:\.(?:0|[1-9][0-9]*))?', info.get('CFBundleShortVersionString','')), 'Invalid project version'
 assert info.get('CFBundleName') == 'Rogue for macOS', 'Expected shared project name'
+# actions/upload-artifact@v7 with archive:false stores the source filename as
+# the artifact name, even when the upload action specifies a different name.
+# Keep the GUI upload and Release download names aligned to that filename.
+workflow = (root/'.github/workflows/build-gui-universal.yml').read_text(encoding='utf-8')
+expected_gui_artifact_name = 'Rogue_for_macOS_Universal.zip'
+for step in ('Upload ready-to-test app ZIP (without double wrapping)',
+             'Download GUI ZIP from this workflow run'):
+    marker = '      - name: ' + step + '\n'
+    assert workflow.count(marker) == 1, f'Expected one workflow step: {step}'
+    step_body = workflow.split(marker, 1)[1].split('      - name:', 1)[0]
+    found = re.findall(r'^ {10}name:[ \t]*([^\n]*)$', step_body, re.MULTILINE)
+    if found != [expected_gui_artifact_name]:
+        raise SystemExit(f'GUI Artifact name mismatch in {step}: {found}; expected {expected_gui_artifact_name}')
 assert '# ROGUE_FOR_MACOS_VERSION_BEGIN' in (root/'rogue-mac').read_text(encoding='utf-8'), 'CUI version marker absent'
 script=(root/'gui/Rogue_for_macOS.applescript').read_text(encoding='utf-8')
 for token in ['set execName to "rogue"','set execName to "rogue54"','Contents/MacOS/bin','Contents/Resources/']:
