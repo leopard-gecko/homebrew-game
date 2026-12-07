@@ -40,21 +40,19 @@ jobs:
 
       - name: Build all 9 Rogue editions from pinned sources
         shell: bash
-        env:
-          TARGET_ARCH: ${{ matrix.arch }}
         run: |
           set -euo pipefail
-          bash gui/build/build-rogues.sh "$TARGET_ARCH" "$RUNNER_TEMP/native-binaries"
+          # TARGET_ARCH conflicts with GNU make's built-in compilation rules.
+          # Pass the matrix architecture as an argument, not as that environment variable.
+          bash gui/build/build-rogues.sh "${{ matrix.arch }}" "$RUNNER_TEMP/native-binaries"
 
       - name: Package native binaries with executable permissions
         shell: bash
-        env:
-          TARGET_ARCH: ${{ matrix.arch }}
         run: |
           set -euo pipefail
-          tar -czf "$RUNNER_TEMP/rogue-macos-${TARGET_ARCH}.tar.gz" \
-            -C "$RUNNER_TEMP/native-binaries" .
-          tar -tzf "$RUNNER_TEMP/rogue-macos-${TARGET_ARCH}.tar.gz"
+          archive="$RUNNER_TEMP/rogue-macos-${{ matrix.arch }}.tar.gz"
+          tar -czf "$archive" -C "$RUNNER_TEMP/native-binaries" .
+          tar -tzf "$archive"
 
       - name: Upload native binary archive
         uses: actions/upload-artifact@v6

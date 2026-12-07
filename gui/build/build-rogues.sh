@@ -15,6 +15,11 @@ case "$arch" in arm64|x86_64) ;; *) echo "Unsupported architecture: $arch" >&2; 
 [[ "$(uname -m)" == "$arch" ]] || {
   echo "Runner CPU $(uname -m) differs from requested $arch" >&2; exit 2;
 }
+# TARGET_ARCH is a reserved GNU make implicit-rule variable.  If exported as
+# "arm64" or "x86_64", make appends it *without -arch* to CC commands, and
+# clang attempts to read it as an input filename.  The runner architecture is
+# already validated above, so do not leak TARGET_ARCH into any nested make.
+unset TARGET_ARCH
 for tool in git make cc file lipo nm otool python3; do
   command -v "$tool" >/dev/null || { echo "Missing command: $tool" >&2; exit 2; }
 done
