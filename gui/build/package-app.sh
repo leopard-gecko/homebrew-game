@@ -67,10 +67,16 @@ generated.pop('LSMinimumSystemVersionByArchitecture', None)
 # Apple Silicon macOS starts at 11; this is a stated MINIMUM, not a claim
 # of testing on every OS from 11 onward.
 generated['LSMinimumSystemVersion'] = '11.0'
-raw_version = str(source.get('CFBundleShortVersionString', '0.64'))
-match = re.search(r'\d+(?:\.\d+){0,2}', raw_version)
-generated['CFBundleShortVersionString'] = match.group(0) if match else '0.64'
-generated['CFBundleVersion'] = '64'
+# The only app version setting is CFBundleShortVersionString in gui/Info.plist.
+# Reject missing/invalid values instead of silently using a fallback version.
+version = source.get('CFBundleShortVersionString')
+if not isinstance(version, str) or re.fullmatch(r'(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)(?:\.(?:0|[1-9][0-9]*))?', version) is None:
+    raise SystemExit('Set gui/Info.plist CFBundleShortVersionString to a numeric version such as 0.66')
+generated['CFBundleShortVersionString'] = version
+# Keep the existing build-number convention: 0.66 -> 66, 0.67 -> 67.
+# Other version structures use the numeric dotted version as their build string.
+parts = version.split('.')
+generated['CFBundleVersion'] = str(int(parts[1])) if len(parts) == 2 and parts[0] == '0' else version
 generated['OSAAppletShowStartupScreen'] = False
 generated['OSAAppletStayOpen'] = True
 # These reflect permissions that this app is not known to require.

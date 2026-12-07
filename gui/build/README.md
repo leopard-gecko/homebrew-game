@@ -4,6 +4,22 @@
 
 **この段階でGUIの `.app` まで作成します。** CUIランチャー、Homebrew Formula、GitHub Release公開、コード署名・公証は変更しません。
 
+## アプリのバージョン指定（1か所のみ）
+
+アプリの表示バージョンは **`gui/Info.plist` の `CFBundleShortVersionString` だけ**で指定します。
+現在の指定は次のとおりです。
+
+```xml
+<key>CFBundleShortVersionString</key>
+<string>0.66</string>
+```
+
+今後 `0.67` に更新するときは、この `0.66` を `0.67` に変更してGitHub Actionsを新規実行してください。
+`package-app.sh` が完成アプリの `CFBundleShortVersionString` と `CFBundleVersion` を自動設定します。
+0.xx 形式では `0.66` → ビルド番号 `66`、`0.67` → `67` となります。
+アプリを生成する `package-gui` ジョブは macOS 26 を使用し、デザインを維持します。
+Rogue本体のビルド方法・実行ファイル名・アドホック署名には変更はありません。
+
 ## GitHubでの実行方法
 
 1. この一式を `leopard-gecko/homebrew-game` に、ディレクトリ構成を維持して登録します。
