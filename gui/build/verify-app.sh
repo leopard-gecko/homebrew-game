@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Structure + both CPU slices of the GUI applet and all bundled games.
 set -euo pipefail
+command -v codesign >/dev/null || { echo 'codesign is required to verify app signatures.' >&2; exit 2; }
 script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 app="${1:?Rogue.app path is required}"
 [[ -d "$app/Contents" ]] || { echo 'Not an app bundle.' >&2; exit 1; }
@@ -15,7 +16,7 @@ plutil -lint "$plist"
 for f in image_dark.png image_light.png Assets.car; do
   [[ -s "$res/$f" ]] || { echo "Missing resource $f" >&2; exit 1; }
 done
-[[ -s "$res/BuildInfo/SHA256SUMS" && -s "$res/BuildInfo/source-commits.tsv" ]] || {
+[[ -s "$res/BuildInfo/SHA256SUMS" && -s "$res/BuildInfo/SHA256SUMS.before-signing" && -s "$res/BuildInfo/source-commits.tsv" ]] || {
   echo 'Missing game source provenance/checksums.' >&2; exit 1;
 }
 python3 - "$plist" <<'PY2'
@@ -44,6 +45,9 @@ count=0
 while IFS= read -r name; do
   [[ -z "$name" || "$name" == \#* ]] && continue
   verify_archs "$macos/bin/$name" "$name"
+  codesign --verify --strict --verbose=2 "$macos/bin/$name" || {
+    echo "Invalid signature on embedded game $name" >&2; exit 1;
+  }
   count=$((count+1))
 done < "$script_dir/binaries.txt"
 [[ "$count" -eq 10 ]] || { echo "Expected 10 games, found $count" >&2; exit 1; }
@@ -52,4 +56,10 @@ done < "$script_dir/binaries.txt"
 actual_count="$(find "$macos/bin" -maxdepth 1 -type f | wc -l | tr -d ' ')"
 [[ "$actual_count" -eq "$count" ]] || { echo 'Unexpected additional game binaries.' >&2; exit 1; }
 
-echo 'Rogue.app passes structural, checksum and Universal architecture checks.'
+# This must run after ALL app resources have been added and after ZIP
+# roundtrip extraction.  A stale signature from osacompile is not acceptable.
+echo 'Verifying complete Rogue.app code signature (deep and strict)...'
+codesign --verify --deep --strict --verbose=2 "$app" || {
+  echo 'Invalid Rogue.app code signature.  Do not distribute this ZIP.' >&2; exit 1;
+}
+echo 'Rogue.app passes structure, checksums, Universal slices and code-signature verification.' 

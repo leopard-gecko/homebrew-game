@@ -8,7 +8,7 @@ input="${1:?Input Universal binaries directory required}"
 output="${2:?Output directory required}"
 
 [[ "$(uname -s)" == Darwin ]] || { echo 'Packaging requires macOS.' >&2; exit 2; }
-for command in osacompile lipo ditto plutil shasum python3; do
+for command in osacompile lipo ditto plutil shasum python3 codesign; do
   command -v "$command" >/dev/null || { echo "Missing command: $command" >&2; exit 2; }
 done
 for src in Rogue_for_macOS.applescript Info.plist Assets.car image_light.png image_dark.png; do
@@ -36,7 +36,11 @@ while IFS= read -r name; do
   chmod 755 "$app/Contents/MacOS/bin/$name"
 done < "$script_dir/binaries.txt"
 cp "$gui_dir/image_dark.png" "$gui_dir/image_light.png" "$gui_dir/Assets.car" "$app/Contents/Resources/"
-cp "$input/source-commits.tsv" "$input/SHA256SUMS" "$app/Contents/Resources/BuildInfo/"
+# Preserve both provenance and the hashes of the *input* Universal binaries.
+# Mach-O signatures modify their bytes, so the installed binaries will get
+# fresh checksums after signing.  Do not mix pre-sign and post-sign checksums.
+cp "$input/source-commits.tsv" "$app/Contents/Resources/BuildInfo/"
+cp "$input/SHA256SUMS" "$app/Contents/Resources/BuildInfo/SHA256SUMS.before-signing"
 
 # Retain all applet-specific keys produced by osacompile. Overlay only
 # the meaningful identity, icon and Apple Events settings from user Info.plist.
@@ -80,7 +84,32 @@ path.write_bytes(plistlib.dumps(generated, sort_keys=False))
 PY2
 plutil -lint "$app/Contents/Info.plist"
 
+# IMPORTANT: osacompile creates a signed applet.  Editing Info.plist and
+# adding games and images AFTER osacompile invalidates the original signature.
+# Sign all embedded Mach-O files first, rehash them, and sign the complete
+# bundle LAST.  No bundle content may change after the final codesign call.
+#
+# Ad hoc signature is ONLY for development/testing.  It is NOT Developer ID
+# signing or Apple notarization.  Distribution signing must be a separate step.
+echo 'Ad hoc signing the ten embedded Universal Rogue executables...'
+: > "$app/Contents/Resources/BuildInfo/SHA256SUMS"
+while IFS= read -r name; do
+  [[ -z "$name" || "$name" == \#* ]] && continue
+  codesign --force --sign - --timestamp=none "$app/Contents/MacOS/bin/$name"
+  # Signing a Mach-O file can change its hash.  Store POST-SIGN checksums.
+  (cd "$app/Contents/MacOS/bin" && shasum -a 256 "$name") \
+    >> "$app/Contents/Resources/BuildInfo/SHA256SUMS"
+done < "$script_dir/binaries.txt"
+
+echo 'Ad hoc signing the completed Rogue.app (after all resource changes)...'
+codesign --force --sign - --timestamp=none "$app"
+echo 'Verifying the complete bundle code signature...'
+codesign --verify --deep --strict --verbose=2 "$app"
+
 bash "$script_dir/verify-app.sh" "$app"
 # `ditto` preserves executable bits, bundle structure and macOS metadata.
 ditto -c -k --keepParent "$app" "$output/Rogue_for_macOS_Universal.zip"
 echo "Created $output/Rogue_for_macOS_Universal.zip"
+echo 'NOTE: This build is ad hoc signed, NOT Developer ID signed or notarized.'
+echo 'Gatekeeper may prevent opening a downloaded development app until its'
+echo 'quarantine is removed by the owner after verifying the build source.' 

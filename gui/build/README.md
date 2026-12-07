@@ -40,8 +40,8 @@
 - `build-rogues.sh`: 現在のmacOS CPUに対応する10本をビルドし、`file`・`lipo`・`otool` で検査。
 - `merge-universal.sh`: 2つのアーキテクチャのバイナリを1本ずつ`lipo -create`で結合し、再検査。
 - `verify-universal-input.sh`: 10本のUniversal Binaryとチェックサムを再検査。
-- `package-app.sh`: `osacompile`でアプリを生成し、実行ファイルと画像・アイコン・Info.plistを組み込み、`ditto`でZIPにする。
-- `verify-app.sh`: アプリバンドル構造・`applet`と10本のCPU構成・全ゲームのチェックサムを検証。
+- `package-app.sh`: `osacompile`でアプリを生成し、実行ファイルと画像・アイコン・Info.plistを組み込む。その後、10本→アプリ全体の順にアドホック署名してから`ditto`でZIPにする。
+- `verify-app.sh`: アプリバンドル構造・`applet`と10本のCPU構成・署名後の全ゲームのチェックサム、および`codesign --verify --deep --strict`でアプリ署名を検証。
 
 Universal版のtar.gzには、10本の実行ファイルと `source-commits.tsv`、`SHA256SUMS`、`README.txt` が入ります。
 
@@ -67,9 +67,9 @@ CUI版はこれまでどおりHomebrewの`rogue54`を使用し、変更してい
 
 `Rogue.app/Contents/MacOS/bin/` に10本のUniversal Binary、`Contents/Resources/` に2枚のPNGと `Assets.car` を配置します。ゲーム起動時の実行ファイルパスと「アプリに戻る」時のバンドルパスはAppleScript内で別管理します。`Info.plist` は `osacompile` が生成した内容を土台に、ユーザー提供のアプリ識別子などを反映します。
 
-`Contents/Resources/BuildInfo` に各Rogueの固定コミットとチェックサムを格納します。アプリのZIP化と展開後の検査を両方行います。
+`Contents/Resources/BuildInfo` に各Rogueの固定コミット、署名前のチェックサム（`SHA256SUMS.before-signing`）および署名後のチェックサム（`SHA256SUMS`）を格納します。アプリのZIP化と展開後の検査を両方行います。
 
-**制限**: ビルドは未署名・未公証です。マウス操作・Terminal制御・保存再開・アイコンの視覚的反映・対応する最古のmacOSは、両CPUでの実機検証が必要です。
+**制限**: ビルドは**アドホック署名済みですが、Developer ID未署名・未公証**です。マウス操作・Terminal制御・保存再開・アイコンの視覚的反映・対応する最古のmacOSは、両CPUでの実機検証が必要です。
 
 ビルドが失敗した場合は、Actionsの失敗したジョブを開き、該当Rogueのコンパイルログまたは動的ライブラリ検査の結果を確認してください。ソースのコミットを更新する場合は、`sources.json` にGitHub上で確認した40文字のSHAを記載してください。
 
@@ -80,3 +80,19 @@ CUI版はこれまでどおりHomebrewの`rogue54`を使用し、変更してい
 本配布セットは第1〜第4段階の全ファイルとGUI素材（PNG/WebP、`Assets.car`、`Info.plist`）を含む**完全版**です。
 すべてのフォルダを展開した状態で同名ファイルを上書きしてください。
 既存のCUIランチャー、各Rogue用Homebrew Formula、他のリポジトリは変更しません。
+
+## macOSの「壊れているため開けません」への対策
+
+初期の自動生成版では、`osacompile` の署名がある状態でゲーム・画像・`Info.plist` を後から変更したため、署名が無効になっていました。アプリの全ファイルを配置した後に再署名し、`codesign --verify --deep --strict --verbose=2` で検査する処理を追加しました。ZIPを展開した後のアプリに対しても同じ検査を実行します。
+
+なお、アドホック署名は **Gatekeeperの一般配布審査を通す署名ではありません**。自分が生成した信頼できるテスト版を開く場合、Finderからのダウンロードによって付いた隔離属性（quarantine）を取り除く必要があることがあります。
+
+```bash
+# 例: ダウンロードしたZIPを展開した Rogue.app を、信頼できると確認した場合だけ
+APP="$HOME/Downloads/Rogue.app"
+codesign --verify --deep --strict --verbose=2 "$APP"
+xattr -dr com.apple.quarantine "$APP"
+open "$APP"
+```
+
+**一般向け配布**には、この後の段階でDeveloper IDによる署名とAppleの公証を導入してください。アドホック署名済みでも、開発版に付いた隔離属性を配布者側から解除することはできません。自分の生成物であることを確認せず、未知のアプリに隔離属性解除を実行しないでください。
