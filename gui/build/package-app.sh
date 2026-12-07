@@ -56,7 +56,7 @@ for key in ('CFBundleIdentifier', 'CFBundleName', 'CFBundleDevelopmentRegion',
             'CFBundleAllowMixedLocalizations', 'NSAppleEventsUsageDescription'):
     if key in source:
         generated[key] = source[key]
-generated['CFBundleDisplayName'] = 'Rogue'
+generated['CFBundleDisplayName'] = source.get('CFBundleName', 'Rogue for macOS')
 generated['CFBundleExecutable'] = 'applet'
 generated['CFBundleIconName'] = 'AppIcon'
 # `Assets.car` has an AppIcon asset but no AppIcon.icns; a stale IconFile

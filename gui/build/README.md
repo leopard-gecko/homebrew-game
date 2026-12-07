@@ -1,29 +1,29 @@
-# Rogue for macOS — Universal Binary 自動ビルド（第1〜第4段階）
+# Rogue for macOS — GUI・CUI統合ビルド（第1・第2段階）
 
 このディレクトリと `.github/workflows/build-gui-universal.yml` では、9種類のRogueをmacOSの2種類のCPU向けにコンパイルして**10本のUniversal Binary**に結合し、さらにGUI版AppleScriptアプリを自動生成します。
 
-**この段階でGUIの `.app` まで作成します。** CUIランチャー、Homebrew Formula、GitHub Release公開、コード署名・公証は変更しません。
+**この段階でGUIの `.app` とCUIの配布tar.gzを同時に生成します。** CUIのゲーム実行方式、Homebrew Formula、GitHub Release公開、アドホック署名の方式は変更しません。
 
 ## アプリのバージョン指定（1か所のみ）
 
 アプリの表示バージョンは **`gui/Info.plist` の `CFBundleShortVersionString` だけ**で指定します。
-現在の指定は次のとおりです。
+現在の指定は次のとおりです。GUIだけでなく、CUIの配布版数もこれを参照します。
 
 ```xml
 <key>CFBundleShortVersionString</key>
-<string>0.66</string>
+<string>0.67</string>
 ```
 
-今後 `0.67` に更新するときは、この `0.66` を `0.67` に変更してGitHub Actionsを新規実行してください。
+今後 `0.68` に更新するときは、この `0.67` を `0.68` に変更してGitHub Actionsを新規実行してください。
 `package-app.sh` が完成アプリの `CFBundleShortVersionString` と `CFBundleVersion` を自動設定します。
-0.xx 形式では `0.66` → ビルド番号 `66`、`0.67` → `67` となります。
+0.xx 形式では `0.67` → ビルド番号 `67`、`0.68` → `68` となります。
 アプリを生成する `package-gui` ジョブは macOS 26 を使用し、デザインを維持します。
 Rogue本体のビルド方法・実行ファイル名・アドホック署名には変更はありません。
 
 ## GitHubでの実行方法
 
 1. この一式を `leopard-gecko/homebrew-game` に、ディレクトリ構成を維持して登録します。
-2. GitHub の **Actions** → **Build Rogue for macOS Universal GUI** → **Run workflow** を選択します。
+2. GitHub の **Actions** → **Build Rogue for macOS (GUI and CUI)** → **Run workflow** を選択します。
 3. `preflight` ジョブが必要なビルドスクリプト・素材を確認します。ファイルが不足していればここで停止します。
 4. `build-native` の `arm64` と `x86_64` の両ジョブが成功すると `merge-universal` が10本を統合します。
 5. `package-gui` が `osacompile` でGUIアプリを生成し、10本のUniversal Binaryと素材を組み込みます。
@@ -112,3 +112,13 @@ open "$APP"
 ```
 
 **一般向け配布**には、この後の段階でDeveloper IDによる署名とAppleの公証を導入してください。アドホック署名済みでも、開発版に付いた隔離属性を配布者側から解除することはできません。自分の生成物であることを確認せず、未知のアプリに隔離属性解除を実行しないでください。
+
+## 統合版の追加事項（0.67）
+
+- 正式名称は **Rogue for macOS** で統一します。
+- 唯一のバージョン指定は `gui/Info.plist`。`package-cui.sh` はCUIの `VERSION` を自動的に埋め込みます。
+- `preflight` → `build-native`（arm64/x86_64）／`build-cui`（Ubuntuで並列）→ `merge-universal` → `package-gui` の順で実行します。
+- `build-cui` はCUI 4ファイルをtar.gz化して単独のArtifactにします。`package-gui` はこれを取得し、GUIとCUIのバージョンを照合します。
+- 成果物は `Rogue_for_macOS_Universal.zip` と `rogue-mac-0.67.tar.gz` の2種類。後者のファイル名は版数に応じて変更されます。従来のUniversal Binary単体アーカイブも残します。
+- Homebrew Formulaの旧版と公式GitHub Releasesは変更していません。共通Releaseタグと配布URLの切り替えは次の公開段階で行います。
+- GUIアプリの配色、AppleScript操作、CRT表示、アドホック署名は現在の成功済み仕様を維持します。

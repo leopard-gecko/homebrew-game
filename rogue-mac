@@ -1,8 +1,17 @@
 #!/bin/sh
-# Rogue for macOS - terminal launcher (0.3.56)
+# Rogue for macOS - terminal launcher (shared project version)
 # Shell-only interface; game files stay in the same directories as the GUI launcher.
 
-VERSION=0.3.56
+# ROGUE_FOR_MACOS_VERSION_BEGIN
+# In the GitHub source checkout, use the version shared with the GUI.
+# The CUI release builder replaces this entire block with VERSION=<release>.
+VERSION=development
+_version_plist="$(dirname "$0")/gui/Info.plist"
+if [ -r "$_version_plist" ] && [ -x /usr/libexec/PlistBuddy ]; then
+    VERSION=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$_version_plist" 2>/dev/null) || VERSION=development
+fi
+unset _version_plist
+# ROGUE_FOR_MACOS_VERSION_END
 BASE_DIR="${HOME:?HOME must be set}/Library/Application Support/Rogue"
 # Both the AppleScript GUI and this launcher use NSUserDefaults suite
 # "com.leopard.rogue". The defaults utility shares its preference domain.
@@ -2828,7 +2837,7 @@ migrate_clone_files() {
 
 # Find the CRT helper in a Homebrew installation or a standalone ZIP checkout.
 # The 052 ZIP kept the helper only in homebrew-game/; running the standalone
-# rogue-mac-052 file directly therefore silently fell back to normal colors.
+# old standalone copies directly therefore silently fell back to normal colors.
 # Resolve the script path first so launching via a symlink works as well.
 find_crt_helper() {
     [ -n "$CRT_HELPER" ] && [ -r "$CRT_HELPER" ] && return 0

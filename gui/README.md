@@ -1,6 +1,6 @@
 # Rogue for macOS — GUI版ランチャー
 
-このディレクトリはGUI版AppleScriptObjCソースと、アプリ作成用の画像・アイコン・メタデータを管理します。一般向けの配布サイトは [Rogue for macOS](https://leopard-gecko.github.io/jrogue/) です。
+このディレクトリは**Rogue for macOS**のGUI版AppleScriptObjCソースと、アプリ作成用の画像・アイコン・メタデータを管理します。一般向けの配布サイトは [Rogue for macOS](https://leopard-gecko.github.io/jrogue/) です。
 
 ## 含まれるファイル
 
@@ -23,10 +23,11 @@ GUIと[CUIランチャー `rogue-mac`](../README.md) は、設定およびセー
 
 ## Universal GUIアプリをGitHub Actionsから作成する
 
-1. GitHubの **Actions** → **Build Rogue for macOS Universal GUI** → **Run workflow** を選択します。
+1. GitHubの **Actions** → **Build Rogue for macOS (GUI and CUI)** → **Run workflow** を選択します。
 2. `build-native` がarm64とx86_64それぞれ10本をビルドします。`merge-universal` がCPU別バイナリを結合します。
 3. `package-gui` がAppleScriptを `osacompile` でアプリ化し、アイコン・画像・Universal Binaryを組み込んで検証します。
-4. 成功した実行のArtifactsから **`Rogue_for_macOS_Universal.zip`** を直接ダウンロードします。ZIPの二重包装はありません。
+4. `build-cui` は同じバージョンでCUIの配布用tar.gzを生成し、GUIとの版数一致を検査します。
+5. 成功した実行のArtifactsから **`Rogue_for_macOS_Universal.zip`** と **`rogue-mac-0.67.tar.gz`** を直接ダウンロードします（後者の番号は自動更新）。ZIPの二重包装はありません。
 
 現在のアプリ内部構造は次のとおりです。
 
@@ -51,10 +52,16 @@ Rogue.app/
 
 ## 検証と配布に関する注意
 
-この段階のアプリは**未署名・未公証**です。Terminal操作の初回許可、Finderでの起動、日本語／英語、セーブ再開、ゲーム内ウィザード、スコア・墓標表示、アイコンの見え方などは、Apple SiliconとIntel Macそれぞれで実機確認が必要です。ソースの固定コミットやビルド方式の詳細は [`build/README.md`](build/README.md) をご覧ください。
+このアプリは**アドホック署名済み・未公証**です。Terminal操作の初回許可、Finderでの起動、日本語／英語、セーブ再開、ゲーム内ウィザード、スコア・墓標表示、アイコンの見え方などは、Apple SiliconとIntel Macそれぞれで実機確認が必要です。ソースの固定コミットやビルド方式の詳細は [`build/README.md`](build/README.md) をご覧ください。
 
 ## 自動生成版アプリの署名について
 
 `gui/build/package-app.sh` は完成したアプリに**開発・動作確認用のアドホック署名**を施し、署名を検証してからZIPを生成します。`osacompile` 生成後に画像・Rogue実行ファイル・`Info.plist` を追加すると当初の署名が無効になるため、署名は全ファイルの配置が終わってから行います。
 
 アドホック署名だけでは、インターネットからダウンロードしたアプリをmacOS Gatekeeperが一般配布物として承認するわけではありません。テスト時の手順とDeveloper ID署名・公証の注意点は [`build/README.md`](build/README.md) を参照してください。
+
+## GUI・CUIの同時ビルド
+
+共通バージョンは `gui/Info.plist` の `CFBundleShortVersionString` で1か所管理します。CUI版のバージョンはビルド時に自動生成され、同じGitHub Actions内でGUI版と照合されます。`build-cui` はHomebrew互換の `rogue-mac-<version>.tar.gz` を作成し、`package-gui` がこの配布物とGUIのバージョン一致を検査します。
+
+本段階では、完成したGUIアプリとCUI tar.gzを **Artifacts** として同時に取得できます。GitHub Releaseへの添付および `rogue-mac.rb` の更新は、次の公開段階で実装します。CUIは従来どおりHomebrewのゲーム実行ファイルを利用し、GUIは10本を同梱します。

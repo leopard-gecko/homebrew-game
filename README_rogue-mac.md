@@ -165,7 +165,7 @@ The setting is shared between the GUI and CUI launchers and saved separately for
 
 The standard files are `rogue-c3.save` and `rogue-c3.scores`. On first launch, legacy `rogue-clone.save` / `rogue-clone.scores` files are copied without deleting the originals. Existing conflicting files are never overwritten.
 
-CRT-like green and amber settings apply to the **game screen**, not the launcher menu. When running the standalone script from the ZIP, keep `rogue-crt-tab.applescript` next to `rogue-mac-056`. Terminal.app automation permission may be required; failures are displayed before launching the game.
+CRT-like green and amber settings apply to the **game screen**, not the launcher menu. When running the standalone script from the ZIP, keep `rogue-crt-tab.applescript` next to `rogue-mac`. Terminal.app automation permission may be required; failures are displayed before launching the game.
 
 The post-game replay heading starts on row 1, with one blank row between the title and choices and another before the selection prompt.
 

@@ -21,6 +21,12 @@ files=(
   'gui/build/sources.json'
   'gui/build/binaries.txt'
   'gui/build/README.md'
+  'gui/build/package-cui.sh'
+  'gui/build/verify-version-pair.sh'
+  'rogue-mac'
+  'rogue-crt-tab.applescript'
+  'README_rogue-mac.md'
+  'README_rogue-mac_ja.md'
 )
 missing=0
 for f in "${files[@]}"; do
@@ -34,6 +40,7 @@ done
 for f in gui/build/*.sh; do
   bash -n "$f"
 done
+sh -n rogue-mac
 python3 - <<'PY_CHECK'
 from pathlib import Path
 import json, plistlib, re
@@ -49,8 +56,11 @@ for key,item in sources['sources'].items():
     assert re.fullmatch(r'[0-9a-f]{40}',item['commit']),key
 info=plistlib.loads((root/'gui/Info.plist').read_bytes())
 assert info.get('CFBundleIdentifier'), 'Info.plist needs a bundle identifier'
+assert re.fullmatch(r'(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)(?:\.(?:0|[1-9][0-9]*))?', info.get('CFBundleShortVersionString','')), 'Invalid project version'
+assert info.get('CFBundleName') == 'Rogue for macOS', 'Expected shared project name'
+assert '# ROGUE_FOR_MACOS_VERSION_BEGIN' in (root/'rogue-mac').read_text(encoding='utf-8'), 'CUI version marker absent'
 script=(root/'gui/Rogue_for_macOS.applescript').read_text(encoding='utf-8')
 for token in ['set execName to "rogue"','set execName to "rogue54"','Contents/MacOS/bin','Contents/Resources/']:
     assert token in script, f'GUI AppleScript expected token is missing: {token}'
-print('Preflight OK: complete source set, 9 pinned repositories, 10 binaries, valid Info.plist and GUI paths.')
+print('Preflight OK: GUI + CUI, one version, 9 pinned games, 10 binaries, complete assets and scripts.')
 PY_CHECK

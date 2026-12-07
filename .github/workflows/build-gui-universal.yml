@@ -1,6 +1,6 @@
-name: Build Rogue for macOS Universal GUI
+name: Build Rogue for macOS (GUI and CUI)
 
-# Stages 1-4: build Universal games, compile the AppleScript GUI, package the app.
+# Build and verify BOTH GUI and CUI together, with one version from gui/Info.plist.
 # Signing, notarization and Releases remain disabled.
 on:
   workflow_dispatch:
@@ -26,6 +26,39 @@ jobs:
       - name: Verify all build scripts and GUI assets are present
         shell: bash
         run: bash gui/build/preflight.sh
+
+  build-cui:
+    name: Package and verify CUI launcher
+    needs: preflight
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    outputs:
+      archive_name: ${{ steps.package.outputs.archive_name }}
+    steps:
+      - name: Check out the shared Rogue for macOS source
+        uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      - name: Create CUI tar.gz from the shared version
+        id: package
+        shell: bash
+        run: |
+          set -euo pipefail
+          bash gui/build/package-cui.sh dist-cui
+          archive="$(find dist-cui -maxdepth 1 -name 'rogue-mac-*.tar.gz' -type f -print)"
+          [[ -n "$archive" && "$(printf '%s\n' "$archive" | wc -l | tr -d ' ')" == 1 ]] || exit 1
+          printf 'archive_name=%s\n' "$(basename "$archive")" >> "$GITHUB_OUTPUT"
+          shasum -a 256 "$archive"
+
+      - name: Upload CUI release archive (no outer ZIP)
+        uses: actions/upload-artifact@v7
+        with:
+          name: ${{ steps.package.outputs.archive_name }}
+          path: dist-cui/${{ steps.package.outputs.archive_name }}
+          archive: false
+          if-no-files-found: error
+          retention-days: 30
 
   build-native:
     name: Build ${{ matrix.arch }} (10 binaries)
@@ -123,7 +156,7 @@ jobs:
 
   package-gui:
     name: Build and verify Universal Rogue.app
-    needs: merge-universal
+    needs: [merge-universal, build-cui]
     runs-on: macos-26
     timeout-minutes: 25
     steps:
@@ -160,6 +193,19 @@ jobs:
           ditto -x -k dist/Rogue_for_macOS_Universal.zip zip-check
           bash gui/build/verify-app.sh zip-check/Rogue.app
           shasum -a 256 dist/Rogue_for_macOS_Universal.zip
+
+      - name: Download CUI artifact built from the same checkout
+        uses: actions/download-artifact@v8
+        with:
+          name: ${{ needs.build-cui.outputs.archive_name }}
+          path: input-cui
+
+      - name: Check GUI and CUI share the same version and project name
+        shell: bash
+        run: |
+          set -euo pipefail
+          bash gui/build/verify-version-pair.sh \
+            dist/Rogue.app "input-cui/${{ needs.build-cui.outputs.archive_name }}"
 
       - name: Upload ready-to-test app ZIP (without double wrapping)
         uses: actions/upload-artifact@v7
