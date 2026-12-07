@@ -58,8 +58,10 @@ def main() -> None:
         fail("usage: prepare-release.py GUI_ZIP CUI_TAR_GZ OUTPUT_DIRECTORY")
 
     gui_zip, cui_tar, output = map(Path, sys.argv[1:])
-    if not gui_zip.is_file() or not cui_tar.is_file():
-        fail("both GUI ZIP and CUI tar.gz must already exist")
+    if not gui_zip.is_file():
+        fail(f"GUI ZIP not found: {gui_zip}. Download it without auto-extraction using skip-decompress: true")
+    if not cui_tar.is_file():
+        fail(f"CUI tar.gz not found: {cui_tar}")
     if not output.exists():
         output.mkdir(parents=True)
     if any(output.iterdir()):

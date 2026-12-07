@@ -244,6 +244,9 @@ jobs:
         with:
           name: Rogue_for_macOS_Universal.zip
           path: release-input/gui
+          # A direct-upload ZIP is a valid ZIP itself. The v8 downloader
+          # otherwise extracts Rogue.app and removes the original ZIP path.
+          skip-decompress: true
 
       - name: Download CUI tar.gz from this workflow run
         uses: actions/download-artifact@v8

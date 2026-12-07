@@ -79,6 +79,12 @@ for step in ('Upload ready-to-test app ZIP (without double wrapping)',
     found = re.findall(r'^ {10}name:[ \t]*([^\n]*)$', step_body, re.MULTILINE)
     if found != [expected_gui_artifact_name]:
         raise SystemExit(f'GUI Artifact name mismatch in {step}: {found}; expected {expected_gui_artifact_name}')
+    if step == 'Download GUI ZIP from this workflow run':
+        # download-artifact@v8 otherwise auto-extracts a ZIP uploaded with
+        # archive:false, leaving no Rogue_for_macOS_Universal.zip for release.
+        skip = re.findall(r'^ {10}skip-decompress:[ \t]*([^\n#]*)', step_body, re.MULTILINE)
+        if [value.strip() for value in skip] != ['true']:
+            raise SystemExit('Release GUI ZIP must be downloaded with skip-decompress: true')
 assert '# ROGUE_FOR_MACOS_VERSION_BEGIN' in (root/'rogue-mac').read_text(encoding='utf-8'), 'CUI version marker absent'
 script=(root/'gui/Rogue_for_macOS.applescript').read_text(encoding='utf-8')
 for token in ['set execName to "rogue"','set execName to "rogue54"','Contents/MacOS/bin','Contents/Resources/']:

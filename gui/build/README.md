@@ -165,3 +165,25 @@ open "$APP"
 
 すでに生成されたGUI/CUIのバイナリ自体に問題はなく、今回変更したのはワークフローの取得名と事前検査・説明だけです。
 ZIP登録後は**新しいワークフロー実行**で検証してください。以前の失敗した実行をそのまま再実行しても、以前のコミットにある古いワークフローで実行される場合があります。
+
+## 2026-12-08：Release用GUI ZIPのダウンロード修正
+
+GitHub Actions Run #47921918019 では、GUI/CUIのビルドとArtifactアップロード、
+両者のバージョン一致確認は成功しました。しかし `prepare-release` で
+`Release preparation failed: both GUI ZIP and CUI tar.gz must already exist`
+となり停止しました。
+
+原因は `actions/download-artifact@v8` が、`archive: false` で直接アップロードされた
+GUI用ZIPを自動展開し、`release-input/gui/Rogue_for_macOS_Universal.zip` を残さなかったことです。
+CUI tar.gzは正常にダウンロードされていました。
+
+`Download GUI ZIP from this workflow run` に `skip-decompress: true` を指定し、
+GUI用ZIPのままRelease準備処理へ渡すよう修正しました。
+また `preflight.sh` でこの指定を必須とし、再発時には最初のLinuxジョブで停止します。
+ファイルが見つからない場合のエラーメッセージも改善しました。
+
+修正後は **新しいコミットから新規にワークフローを実行**してください。
+成功したArtifactsの作成とRelease下書きの準備は別工程です。
+公開操作は引き続き手動で行い、GitHub Releaseは自動公開しません。
+GUIのデザイン、AppleScript、ゲームのビルド条件、アドホック署名方式、
+Homebrew Formulaには変更を加えていません。
