@@ -1,0 +1,108 @@
+name: Build Rogue for macOS Universal binaries
+
+# Stages 1 and 2 only: no GUI app compilation, signing, or release publishing.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: rogue-gui-universal-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build-native:
+    name: Build ${{ matrix.arch }} (10 binaries)
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { arch: arm64, runner: macos-15 }
+          - { arch: x86_64, runner: macos-15-intel }
+    steps:
+      - name: Check out the launcher repository
+        uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      - name: Print build environment
+        shell: bash
+        run: |
+          set -euo pipefail
+          uname -a
+          xcodebuild -version
+          clang --version
+          python3 --version
+          git --version
+
+      - name: Build all 9 Rogue editions from pinned sources
+        shell: bash
+        env:
+          TARGET_ARCH: ${{ matrix.arch }}
+        run: |
+          set -euo pipefail
+          bash gui/build/build-rogues.sh "$TARGET_ARCH" "$RUNNER_TEMP/native-binaries"
+
+      - name: Package native binaries with executable permissions
+        shell: bash
+        env:
+          TARGET_ARCH: ${{ matrix.arch }}
+        run: |
+          set -euo pipefail
+          tar -czf "$RUNNER_TEMP/rogue-macos-${TARGET_ARCH}.tar.gz" \
+            -C "$RUNNER_TEMP/native-binaries" .
+          tar -tzf "$RUNNER_TEMP/rogue-macos-${TARGET_ARCH}.tar.gz"
+
+      - name: Upload native binary archive
+        uses: actions/upload-artifact@v6
+        with:
+          name: rogue-macos-${{ matrix.arch }}-native
+          path: ${{ runner.temp }}/rogue-macos-${{ matrix.arch }}.tar.gz
+          if-no-files-found: error
+          retention-days: 14
+
+  merge-universal:
+    name: Merge and verify 10 Universal binaries
+    needs: build-native
+    runs-on: macos-15
+    timeout-minutes: 20
+    steps:
+      - name: Check out the launcher repository
+        uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      - name: Download arm64 binary archive
+        uses: actions/download-artifact@v6
+        with:
+          name: rogue-macos-arm64-native
+          path: native-archives/arm64
+
+      - name: Download Intel binary archive
+        uses: actions/download-artifact@v6
+        with:
+          name: rogue-macos-x86_64-native
+          path: native-archives/x86_64
+
+      - name: Extract and merge
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p native/arm64 native/x86_64 out/universal
+          tar -xzf native-archives/arm64/rogue-macos-arm64.tar.gz -C native/arm64
+          tar -xzf native-archives/x86_64/rogue-macos-x86_64.tar.gz -C native/x86_64
+          bash gui/build/merge-universal.sh native/arm64 native/x86_64 out/universal
+          tar -czf out/Rogue_for_macOS_Universal_Binaries.tar.gz -C out/universal .
+          tar -tzf out/Rogue_for_macOS_Universal_Binaries.tar.gz
+          shasum -a 256 out/Rogue_for_macOS_Universal_Binaries.tar.gz
+
+      - name: Upload Universal binary archive
+        uses: actions/upload-artifact@v6
+        with:
+          name: Rogue-for-macOS-Universal-Binaries
+          path: out/Rogue_for_macOS_Universal_Binaries.tar.gz
+          if-no-files-found: error
+          retention-days: 30
