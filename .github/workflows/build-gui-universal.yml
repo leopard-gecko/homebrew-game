@@ -1,6 +1,7 @@
-name: Build Rogue for macOS Universal binaries
+name: Build Rogue for macOS Universal GUI
 
-# Stages 1 and 2 only: no GUI app compilation, signing, or release publishing.
+# Stages 1-4: build Universal games, compile the AppleScript GUI, package the app.
+# Signing, notarization and Releases remain disabled.
 on:
   workflow_dispatch:
 
@@ -102,5 +103,54 @@ jobs:
         with:
           name: Rogue-for-macOS-Universal-Binaries
           path: out/Rogue_for_macOS_Universal_Binaries.tar.gz
+          if-no-files-found: error
+          retention-days: 30
+
+  package-gui:
+    name: Build and verify Universal Rogue.app
+    needs: merge-universal
+    runs-on: macos-15
+    timeout-minutes: 25
+    steps:
+      - name: Check out launcher and GUI assets
+        uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      - name: Download verified Universal Rogue binaries
+        uses: actions/download-artifact@v6
+        with:
+          name: Rogue-for-macOS-Universal-Binaries
+          path: input-archive
+
+      - name: Unpack verified binaries
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p input-binaries
+          tar -xzf input-archive/Rogue_for_macOS_Universal_Binaries.tar.gz -C input-binaries
+          bash gui/build/verify-universal-input.sh input-binaries
+
+      - name: Compile AppleScript and package standard macOS app bundle
+        shell: bash
+        run: |
+          set -euo pipefail
+          bash gui/build/package-app.sh input-binaries dist
+
+      - name: Inspect finished ZIP after a round-trip extraction
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p zip-check
+          ditto -x -k dist/Rogue_for_macOS_Universal.zip zip-check
+          bash gui/build/verify-app.sh zip-check/Rogue.app
+          shasum -a 256 dist/Rogue_for_macOS_Universal.zip
+
+      - name: Upload ready-to-test app ZIP (without double wrapping)
+        uses: actions/upload-artifact@v7
+        with:
+          name: Rogue-for-macOS-Universal-App
+          path: dist/Rogue_for_macOS_Universal.zip
+          archive: false
           if-no-files-found: error
           retention-days: 30

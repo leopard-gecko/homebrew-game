@@ -1,44 +1,54 @@
 # Rogue for macOS — GUI版ランチャー
 
-このディレクトリは **Rogue for macOS（GUI版）** のAppleScriptObjCソースコードと画像・アイコン素材を管理する場所です。GUI版の配布は [Rogue for macOS](https://leopard-gecko.github.io/jrogue/) で行っています。
+このディレクトリはGUI版AppleScriptObjCソースと、アプリ作成用の画像・アイコン・メタデータを管理します。一般向けの配布サイトは [Rogue for macOS](https://leopard-gecko.github.io/jrogue/) です。
 
-## 内容
+## 含まれるファイル
 
-| ファイル | 役割 |
+| ファイル | 内容 |
 | --- | --- |
-| `Rogue_for_macOS.applescript` | GUI版ランチャーの編集可能なAppleScript全文。5.4の識別巻き物オプション廃止・ジャンプ設定対応済み |
-| `image_dark.png` | ダークモード用画面画像。AppleScriptが実際に読み込むファイル |
-| `image_light.png` | ライトモード用画面画像。AppleScriptが実際に読み込むファイル |
-| `image_dark.webp` / `image_light.webp` | 提供された元画像。アプリの直接実行には不要 |
-| `Assets.car` | AppIcon／jrogueを含むコンパイル済みアセットカタログ。アプリアイコン用の参考・組込み素材 |
-| `Info.plist` | 提供されたアプリのバンドル設定。表示名、識別子、アイコン、Apple Eventsの使用説明などを含む |
-
-2枚のPNGは、元のWebP（1672×941ピクセル）を画像サイズを変えずに変換したものです。ソースコード上の画像名は **`.png`** のままです。
+| `Rogue_for_macOS.applescript` | GUI版AppleScript全文。5.4の識別巻き物オプション廃止、ジャンプ設定、通常版／ウィザード版の切替に対応 |
+| `image_dark.png` / `image_light.png` | 実行時の背景画像。`.app/Contents/Resources/` に配置 |
+| `image_dark.webp` / `image_light.webp` | 元画像。実行時には使用しない |
+| `Assets.car` | `AppIcon`・`jrogue` を含むコンパイル済みアイコン素材 |
+| `Info.plist` | アプリの識別子・表示名・権限説明などの元データ |
+| `build/` | Universal Binaryビルド・結合・アプリ生成・検査のスクリプト |
 
 ## 対応するRogue
 
-- `rogue54` — Rogue 5.4.5 JEC
-- `rogue-c3` — Rogue Clone III JEC
-- `rogue-dos` — Rogue DOS Tribute
-- `rogue52` — Rogue 5.2 JEC
-- `rogue36` — Rogue 3.6 JEC
-- `rogue34` — Rogue 3.4 JEC
-- `rogue-c2` — Rogue Clone II JEC（追加モード）
-- `roguec2j` — ローグ・クローン２ 日本語版1.3（追加モード）
-- `roguehe` — Rogue Hybrid Edition（追加モード）
+Rogue 5.4.5 JEC（通常 `rogue`／隠しモード `rogue54`）、Rogue Clone III (`rogue-c3`)、Rogue DOS Tribute (`rogue-dos`)、Rogue 5.2 (`rogue52`)、Rogue 3.6 (`rogue36`)、Rogue 3.4 (`rogue34`)、Rogue Clone II (`rogue-c2`)、ローグ・クローン２ 日本語版1.3 (`roguec2j`)、Rogue Hybrid Edition (`roguehe`) の9種類に対応します。
 
-GUI版と[CUI版 `rogue-mac`](../README.md) は、プレイヤー情報、ゲーム設定、セーブ・スコアファイルを共有します。対応バージョンに応じて日本語／英語を切り替えられます。
+5.4は2種類のバイナリを収録するため、**ゲーム9種類・実行ファイル10本**です。2つの5.4実行ファイルは同じ `rogue.save` と `rogue.scr` を使用します。ゲーム内部のウィザード認証は変更しません。
 
-## macOSアプリの作成について
+GUIと[CUIランチャー `rogue-mac`](../README.md) は、設定およびセーブ・スコア保存先を共有します。ただし、CUI版が起動するHomebrewの `rogue54` とFormulaは、このGUI自動化の対象外です。
 
-このフォルダは**アプリ作成用の素材一式**であり、macOSの `.app` が完成した状態ではありません。
+## Universal GUIアプリをGitHub Actionsから作成する
 
-1. macOSの「スクリプトエディタ」で `Rogue_for_macOS.applescript` を開き、コンパイル・**アプリケーション形式で書き出し**ます。アプリ化にはmacOS上での操作が必要です。
-2. 現在のスクリプトは `path to me` からアプリバンドルのルートを参照するため、書き出した `.app` の **直下**に `image_light.png`、`image_dark.png` を配置する構造を前提にしています。同じく各Rogue実行ファイルも `.app` 直下を参照します。スクリプトを修正して `Contents/Resources`・`Contents/MacOS` へ配置する場合は、それに合わせてパスの実装を変更してください。GitHubの `gui/` に配置するだけではアプリ内に自動で組み込まれません。
-3. 各実行ファイルが対象Mac（Apple Silicon／Intel）のアーキテクチャに対応し、実行権限（`chmod +x`）があり、必要な動的ライブラリを利用できるか確認します。
-4. 添付された `Info.plist` は元の内容を変えずに収録しています。アプリケーション形式で書き出すと `.app/Contents/Info.plist` が生成されるため、**自動生成された内容と比較してから**必要な設定を反映してください。`Assets.car` は通常 `.app/Contents/Resources/` に配置します。`Info.plist` の `CFBundleIconFile` は `AppIcon`、`CFBundleIconName` は `applet` なので、アイコン名の整合性は実機で確認が必要です。
-5. 配布するアプリでは、コード署名・公証（必要な配布方法の場合）と、起動・言語切替・セーブ再開・Terminal操作の実機確認を行ってください。
+1. GitHubの **Actions** → **Build Rogue for macOS Universal GUI** → **Run workflow** を選択します。
+2. `build-native` がarm64とx86_64それぞれ10本をビルドします。`merge-universal` がCPU別バイナリを結合します。
+3. `package-gui` がAppleScriptを `osacompile` でアプリ化し、アイコン・画像・Universal Binaryを組み込んで検証します。
+4. 成功した実行のArtifactsから **`Rogue_for_macOS_Universal.zip`** を直接ダウンロードします。ZIPの二重包装はありません。
 
-**備考:** 現行AppleScriptはアプリバンドル内にゲーム実行ファイルとPNG画像を置くことを前提としています。完成した `.app` を配布する際は、標準的なバンドル構造（`Contents/Resources` など）に整理することも検討してください。
+現在のアプリ内部構造は次のとおりです。
 
-ソースの更新履歴はGitHubのコミット履歴を参照してください。
+```text
+Rogue.app/
+└── Contents/
+    ├── Info.plist
+    ├── MacOS/
+    │   ├── applet
+    │   └── bin/          ← 10本のUniversalゲーム
+    └── Resources/
+        ├── Scripts/main.scpt
+        ├── image_dark.png
+        ├── image_light.png
+        ├── Assets.car
+        └── BuildInfo/    ← 固定ソースコミットとチェックサム
+```
+
+実行ファイル名はランチャー内部で使う名前と一致させています。`path to me` を基準に `Contents/MacOS/bin` と `Contents/Resources` を参照するため、**旧方式のように `.app` の直下へゲーム・画像を手動で配置する必要はありません。** 「アプリに戻る」は `.app` のルートを開きます。
+
+`Info.plist` は `osacompile` の生成物をベースに、提供された元データの必要な項目をマージします。古いCarbon必須指定や不適切なOSバージョン指定を引き継がず、`CFBundleIconName` は `AppIcon` に統一します。アプリの最低対応OSは暫定的に11.0と記載しますが、11.0以降の全OSで動作検証済みという意味ではありません。
+
+## 検証と配布に関する注意
+
+この段階のアプリは**未署名・未公証**です。Terminal操作の初回許可、Finderでの起動、日本語／英語、セーブ再開、ゲーム内ウィザード、スコア・墓標表示、アイコンの見え方などは、Apple SiliconとIntel Macそれぞれで実機確認が必要です。ソースの固定コミットやビルド方式の詳細は [`build/README.md`](build/README.md) をご覧ください。

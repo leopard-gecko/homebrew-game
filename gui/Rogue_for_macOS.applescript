@@ -7,6 +7,7 @@ property lightImageName : "image_light.png"
 property darkImageName : "image_dark.png"
 
 property roguepath : ""
+property appBundlePath : ""
 property rogueopts : ""
 -- ログインシェルから取得する外部ROGUEOPTS。起動時はGUI初期値に反映し、ゲーム開始直前は未対応項目だけ更新する。
 property externalRogueOpts : ""
@@ -91,7 +92,11 @@ on run
 	-- name / fruitは全バージョン共通なので初回のみ取り込む。
 	my applyExternalSharedRogueOpts()
 	
-	set roguepath to quoted form of (POSIX path of ((path to me) as text))
+	-- The application bundle is distinct from the directory containing the games.
+	-- Keep both paths shell-quoted because the application can be installed in a path with spaces.
+	set bundleRoot to POSIX path of (path to me)
+	set appBundlePath to quoted form of bundleRoot
+	set roguepath to quoted form of (bundleRoot & "Contents/MacOS/bin")
 	if myname is "" then
 		set myname to do shell script "finger $(whoami) | grep Name | awk -F'Name: ' '{print $2}'"
 	end if
@@ -213,9 +218,13 @@ on applyGameVersionSettings()
 		set mylanguage to "日本語"
 	else
 		set mygameversion to "5.4"
-		set execName to "rogue54"
-		-- 5.4は PROGRAM=rogue54 でも SAVEFILE=rogue.save でビルドしているため、
-		-- 標準セーブの判定は rogue.save を使用する。
+		-- 5.4通常版は rogue、ランチャーの隠しモードでは rogue54 を使用する。
+		-- 両バイナリのセーブ／スコア名は同じ rogue.save / rogue.scr。
+		if mywizardmode is "on" then
+			set execName to "rogue54"
+		else
+			set execName to "rogue"
+		end if
 		set saveFileName to "rogue.save"
 	end if
 end applyGameVersionSettings
@@ -390,7 +399,8 @@ on createWindow:dummyObject
 		set selectedImageName to lightImageName
 	end if
 	
-	set MyPath to POSIX path of (path to me)
+	-- Images live in the Resources directory of the standard .app bundle.
+	set MyPath to (POSIX path of (path to me)) & "Contents/Resources/"
 	set fullImagePath to MyPath & selectedImageName
 	set theImage to current application's NSImage's alloc()'s initWithContentsOfFile:fullImagePath
 	
@@ -1965,6 +1975,8 @@ on wizardKeyAction:sender
 		end if
 		if text returned of wizardReply is "cute,huh" or text returned of wizardReply is "bathtub" or text returned of wizardReply is "nandesuka?" or text returned of wizardReply is "snortwuf" then
 			set mywizardmode to "on"
+			-- Immediately switch the 5.4 executable without requiring an app restart.
+			my applyGameVersionSettings()
 			my writeCurrentSettings()
 			if mylanguage is "English" then
 				display dialog "you are suddenly as smart as Ken Arnold before dungeon" buttons {"OK"} default button "OK"
@@ -2347,6 +2359,7 @@ end quitLauncher
 -- スコア表示・墓標表示
 -- ============================================================
 on showScores()
+	my applyGameVersionSettings()
 	if mylanguage is "English" then
 		set returnPrompt to "== Press return =="
 		set backPrompt to "Return to Rogue? ( y or n )"
@@ -2355,12 +2368,13 @@ on showScores()
 		set backPrompt to "アプリに戻りますか？ ( y または n )"
 	end if
 	
-	runTerminalScript("sleep 0.3; " & my rogueOptsEnv("") & my gameDataDirCommand() & "clear ; " & roguepath & "/" & execName & " -s ; read -p \"" & returnPrompt & "\" ; while true; do clear ; echo \"" & backPrompt & "\" ; read -sn 1 input ; if [ \"$input\" = \"y\" ]; then open " & roguepath & ";" & my restartMessage() & quitTerminal & " ; elif [ \"$input\" = \"n\" ]; then " & my goodbyeMessage() & quitTerminal & " ; fi ; done")
+	runTerminalScript("sleep 0.3; " & my rogueOptsEnv("") & my gameDataDirCommand() & "clear ; " & roguepath & "/" & execName & " -s ; read -p \"" & returnPrompt & "\" ; while true; do clear ; echo \"" & backPrompt & "\" ; read -sn 1 input ; if [ \"$input\" = \"y\" ]; then open " & appBundlePath & ";" & my restartMessage() & quitTerminal & " ; elif [ \"$input\" = \"n\" ]; then " & my goodbyeMessage() & quitTerminal & " ; fi ; done")
 	my quitLauncher()
 	error number -128
 end showScores
 
 on showTombstone()
+	my applyGameVersionSettings()
 	if mygameversion is not "5.4" and mygameversion is not "Hybrid" then
 		run me
 		error number -128
@@ -2377,7 +2391,7 @@ on showTombstone()
 		set backPrompt to "アプリに戻りますか？ ( y または n )"
 	end if
 	
-	runTerminalScript("sleep 0.3; " & rogueopts & my gameDataDirCommand() & "clear ; " & roguepath & "/" & execName & " " & myarg & " ; while true; do clear ; echo \"" & againPrompt & "\" ; read -sn 1 input ; if [ \"$input\" = \"y\" ]; then clear; " & rogueopts & roguepath & "/" & execName & " " & myarg & " ; elif [ \"$input\" = \"n\" ]; then while true; do clear ; echo \"" & backPrompt & "\" ; read -sn 1 input ; if [ \"$input\" = \"y\" ]; then open " & roguepath & ";" & my restartMessage() & quitTerminal & " ; elif [ \"$input\" = \"n\" ]; then " & my goodbyeMessage() & quitTerminal & " ; fi ; done ; fi ; done")
+	runTerminalScript("sleep 0.3; " & rogueopts & my gameDataDirCommand() & "clear ; " & roguepath & "/" & execName & " " & myarg & " ; while true; do clear ; echo \"" & againPrompt & "\" ; read -sn 1 input ; if [ \"$input\" = \"y\" ]; then clear; " & rogueopts & roguepath & "/" & execName & " " & myarg & " ; elif [ \"$input\" = \"n\" ]; then while true; do clear ; echo \"" & backPrompt & "\" ; read -sn 1 input ; if [ \"$input\" = \"y\" ]; then open " & appBundlePath & ";" & my restartMessage() & quitTerminal & " ; elif [ \"$input\" = \"n\" ]; then " & my goodbyeMessage() & quitTerminal & " ; fi ; done ; fi ; done")
 	my quitLauncher()
 	error number -128
 end showTombstone
@@ -3746,6 +3760,7 @@ on buildRogueOpts()
 end buildRogueOpts
 
 on startgame(argument, resumeopts)
+	my applyGameVersionSettings()
 	if mylanguage is "English" then
 		set againPrompt to "Play again? ( y or n )"
 	else

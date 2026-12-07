@@ -1,15 +1,16 @@
-# Rogue for macOS — Universal Binary 自動ビルド（第1・第2段階）
+# Rogue for macOS — Universal Binary 自動ビルド（第1〜第4段階）
 
-このディレクトリと `.github/workflows/build-gui-universal.yml` では、9種類のRogueをmacOSの2種類のCPU向けにコンパイルし、**10本のUniversal Binary**に結合します。
+このディレクトリと `.github/workflows/build-gui-universal.yml` では、9種類のRogueをmacOSの2種類のCPU向けにコンパイルして**10本のUniversal Binary**に結合し、さらにGUI版AppleScriptアプリを自動生成します。
 
-**この段階では GUI の `.app` は作成しません。** AppleScriptの変更、CUIランチャーの変更、Homebrew Formulaの変更、GitHub Releaseへの公開、コード署名・公証も行いません。次段階のアプリ生成に使う実行ファイル一式を作成します。
+**この段階でGUIの `.app` まで作成します。** CUIランチャー、Homebrew Formula、GitHub Release公開、コード署名・公証は変更しません。
 
 ## GitHubでの実行方法
 
 1. この一式を `leopard-gecko/homebrew-game` に、ディレクトリ構成を維持して登録します。
-2. GitHub の **Actions** → **Build Rogue for macOS Universal binaries** → **Run workflow** を選択します。
-3. `build-native` の `arm64` と `x86_64` の両ジョブが成功したあと、`merge-universal` が10本を統合します。
-4. 成功した実行結果の **Artifacts** にある `Rogue-for-macOS-Universal-Binaries` を取得します。展開すると `Rogue_for_macOS_Universal_Binaries.tar.gz` が入っています。
+2. GitHub の **Actions** → **Build Rogue for macOS Universal GUI** → **Run workflow** を選択します。
+3. `build-native` の `arm64` と `x86_64` の両ジョブが成功すると `merge-universal` が10本を統合します。
+4. `package-gui` が `osacompile` でGUIアプリを生成し、10本のUniversal Binaryと素材を組み込みます。
+5. 成功した実行結果の **Artifacts** にある `Rogue-for-macOS-Universal-App` を取得します。これは **`Rogue_for_macOS_Universal.zip` をそのまま直接ダウンロードできる形式**です（ZIPの二重包装なし）。従来の `Rogue-for-macOS-Universal-Binaries` も残します。
 
 利用するmacOSランナーは `macos-15`（Apple Silicon）と `macos-15-intel`（Intel）です。ジョブは相互に独立し、両方が成功しなければUniversal版を生成しません。
 
@@ -36,6 +37,9 @@
 - `binaries.txt`: 最終成果物に含める10本の名前。
 - `build-rogues.sh`: 現在のmacOS CPUに対応する10本をビルドし、`file`・`lipo`・`otool` で検査。
 - `merge-universal.sh`: 2つのアーキテクチャのバイナリを1本ずつ`lipo -create`で結合し、再検査。
+- `verify-universal-input.sh`: 10本のUniversal Binaryとチェックサムを再検査。
+- `package-app.sh`: `osacompile`でアプリを生成し、実行ファイルと画像・アイコン・Info.plistを組み込み、`ditto`でZIPにする。
+- `verify-app.sh`: アプリバンドル構造・`applet`と10本のCPU構成・全ゲームのチェックサムを検証。
 
 Universal版のtar.gzには、10本の実行ファイルと `source-commits.tsv`、`SHA256SUMS`、`README.txt` が入ります。
 
@@ -50,11 +54,19 @@ Universal版のtar.gzには、10本の実行ファイルと `source-commits.tsv`
 
 ## 既存ランチャーとの関係
 
-今回の10本をGUIアプリに組み込む段階で、AppleScriptの5.4の実行ファイル切替を次のように変更する予定です。
+今回のGUIアプリでは、5.4の実行ファイル切替を次のように変更しました。
 
 - 通常モード：`rogue`
 - 隠しウィザードモード：`rogue54`
 
-CUI版はこれまでどおりHomebrewの`rogue54`を使用し、変更しません。現行GUI版も、この段階では変更していません。
+CUI版はこれまでどおりHomebrewの`rogue54`を使用し、変更していません。GUI版はアプリ起動中の隠しモード切替でも実行ファイルを再選択し、ゲームのセーブ名は両方 `rogue.save` に統一しています。
+
+## GUIアプリの配置と検証
+
+`Rogue.app/Contents/MacOS/bin/` に10本のUniversal Binary、`Contents/Resources/` に2枚のPNGと `Assets.car` を配置します。ゲーム起動時の実行ファイルパスと「アプリに戻る」時のバンドルパスはAppleScript内で別管理します。`Info.plist` は `osacompile` が生成した内容を土台に、ユーザー提供のアプリ識別子などを反映します。
+
+`Contents/Resources/BuildInfo` に各Rogueの固定コミットとチェックサムを格納します。アプリのZIP化と展開後の検査を両方行います。
+
+**制限**: ビルドは未署名・未公証です。マウス操作・Terminal制御・保存再開・アイコンの視覚的反映・対応する最古のmacOSは、両CPUでの実機検証が必要です。
 
 ビルドが失敗した場合は、Actionsの失敗したジョブを開き、該当Rogueのコンパイルログまたは動的ライブラリ検査の結果を確認してください。ソースのコミットを更新する場合は、`sources.json` にGitHub上で確認した40文字のSHAを記載してください。
