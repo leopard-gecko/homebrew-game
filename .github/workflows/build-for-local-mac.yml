@@ -1,0 +1,144 @@
+name: Build Rogue for macOS (finish on local Mac)
+
+# Only native game binaries + the CUI source archive are prepared on GitHub.
+# Universal merging, osacompile, app signing and release publishing run nowhere
+# in this workflow.  A personal Mac is NOT registered as a GitHub runner.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: rogue-local-mac-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  preflight:
+    name: Verify pinned sources and build scripts
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Verify complete build sources
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -s .github/workflows/build-for-local-mac.yml
+          test -s gui/build/verify-local-handoff.py
+          bash gui/build/preflight.sh
+          python3 -m py_compile gui/build/verify-local-handoff.py
+
+  build-cui:
+    name: Package CUI launcher
+    needs: preflight
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    outputs:
+      archive_name: ${{ steps.package.outputs.archive_name }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Generate CUI tar.gz from gui/Info.plist
+        id: package
+        shell: bash
+        run: |
+          set -euo pipefail
+          bash gui/build/package-cui.sh dist-cui
+          archive="$(find dist-cui -maxdepth 1 -type f -name 'rogue-mac-*.tar.gz' -print)"
+          [[ -n "$archive" && "$(printf '%s\n' "$archive" | wc -l | tr -d ' ')" == 1 ]] || exit 1
+          printf 'archive_name=%s\n' "$(basename "$archive")" >> "$GITHUB_OUTPUT"
+          sha256sum "$archive"
+      - name: Upload CUI input for local packaging
+        # The legacy ZIP wrapper is deliberate: gh run download reliably
+        # extracts it to the expected .tar.gz, including older gh clients.
+        uses: actions/upload-artifact@v6
+        with:
+          name: rogue-cui-source
+          path: dist-cui/${{ steps.package.outputs.archive_name }}
+          if-no-files-found: error
+          retention-days: 30
+
+  build-native:
+    name: Build ${{ matrix.arch }} games (10 binaries)
+    needs: preflight
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { arch: arm64, runner: macos-15 }
+          - { arch: x86_64, runner: macos-15-intel }
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Build all nine pinned Rogue editions for ${{ matrix.arch }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          # Do not export TARGET_ARCH: it conflicts with implicit make rules.
+          bash gui/build/build-rogues.sh "${{ matrix.arch }}" "$RUNNER_TEMP/native-binaries"
+      - name: Create a portable archive preserving executable modes
+        shell: bash
+        run: |
+          set -euo pipefail
+          archive="$RUNNER_TEMP/rogue-macos-${{ matrix.arch }}.tar.gz"
+          tar -czf "$archive" -C "$RUNNER_TEMP/native-binaries" .
+          tar -tzf "$archive"
+          shasum -a 256 "$archive"
+      - name: Upload CPU-specific inputs for the local Mac
+        # Keep the tar.gz INSIDE a GitHub artifact ZIP for gh CLI support.
+        uses: actions/upload-artifact@v6
+        with:
+          name: rogue-native-${{ matrix.arch }}
+          path: ${{ runner.temp }}/rogue-macos-${{ matrix.arch }}.tar.gz
+          if-no-files-found: error
+          retention-days: 30
+
+  handoff:
+    name: Validate and publish local Mac handoff manifest
+    needs: [build-native, build-cui]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - name: Download arm64 game archive
+        uses: actions/download-artifact@v6
+        with:
+          name: rogue-native-arm64
+          path: handoff-input/arm64
+      - name: Download x86_64 game archive
+        uses: actions/download-artifact@v6
+        with:
+          name: rogue-native-x86_64
+          path: handoff-input/x86_64
+      - name: Download CUI source archive
+        uses: actions/download-artifact@v6
+        with:
+          name: rogue-cui-source
+          path: handoff-input/cui
+      - name: Verify matching commits, version and all archives
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 gui/build/verify-local-handoff.py \
+            handoff-input/arm64/rogue-macos-arm64.tar.gz \
+            handoff-input/x86_64/rogue-macos-x86_64.tar.gz \
+            "handoff-input/cui/${{ needs.build-cui.outputs.archive_name }}" \
+            handoff-ready
+          cat handoff-ready/handoff.json
+          (cd handoff-ready && cat SHA256SUMS)
+      - name: Upload validated handoff manifest
+        uses: actions/upload-artifact@v6
+        with:
+          name: rogue-local-handoff
+          path: handoff-ready/
+          if-no-files-found: error
+          retention-days: 30

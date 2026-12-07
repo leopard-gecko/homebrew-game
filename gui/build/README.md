@@ -187,3 +187,16 @@ GUI用ZIPのままRelease準備処理へ渡すよう修正しました。
 公開操作は引き続き手動で行い、GitHub Releaseは自動公開しません。
 GUIのデザイン、AppleScript、ゲームのビルド条件、アドホック署名方式、
 Homebrew Formulaには変更を加えていません。
+
+## 軽量ビルド（GUIを手元のMacで作る方式）
+
+追加ワークフロー `.github/workflows/build-for-local-mac.yml` は
+macOS 15のarm64・IntelランナーでRogue実行ファイルをそれぞれビルドし、
+CUI版はUbuntuで配布用tar.gzを作成します。
+最終のUbuntuジョブで9種類のゲームのソースコミット・10本の構成と
+GUI/CUI共通バージョンを照合し、ハンドオフ用のチェックサムを作成します。
+
+この軽量ワークフローでは `merge-universal.sh`、`package-app.sh` と
+macOS 26の `package-gui` を実行しません。従来の全自動ビルドは変更していません。
+軽量成果物の取得方法とMacでの手動動作確認は
+[`LOCAL_MAC_HANDOFF.md`](LOCAL_MAC_HANDOFF.md) を参照してください。

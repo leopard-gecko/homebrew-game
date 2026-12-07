@@ -51,3 +51,16 @@ GUI版には9種類のゲームを10本のUniversal Binaryとして内蔵しま�
 6. 公開後、添付された `rogue-mac.rb` をルートのFormulaに反映します。各ゲームのFormulaは対象外です。
 
 同じタグの公開済みReleaseがあれば上書きしません。下書きの再実行は同じGitコミットに限って許可します。GUIのアドホック署名は従来どおりであり、Apple公証は行いません。
+
+## GitHub軽量ビルド → 手元のMacで完成させる方式（追加）
+
+GitHub Actionsには従来の **Build Rogue for macOS (GUI and CUI)** に加えて、
+**Build Rogue for macOS (finish on local Mac)** を用意しています。
+こちらはIntel／Apple Silicon向けのゲーム実行ファイルとCUI配布用tar.gz、
+共通版数・ソースコミット・SHA-256の検査情報だけを生成し、
+**Universal Binary結合・GUIアプリ生成・アドホック署名は行いません**。
+GitHub上でmacOS 26ランナーの割り当てを待たずに成果物を取得できます。
+
+使い方と手元のMacでの確認コマンドは
+[`gui/build/LOCAL_MAC_HANDOFF.md`](gui/build/LOCAL_MAC_HANDOFF.md) を参照してください。
+次段階でMac用ワンクリックビルドランチャーを追加します。
