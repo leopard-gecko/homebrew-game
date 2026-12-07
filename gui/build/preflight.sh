@@ -23,6 +23,9 @@ files=(
   'gui/build/README.md'
   'gui/build/package-cui.sh'
   'gui/build/verify-version-pair.sh'
+  'gui/build/prepare-release.py'
+  'gui/build/create-release-draft.sh'
+  'rogue-mac.rb'
   'rogue-mac'
   'rogue-crt-tab.applescript'
   'README_rogue-mac.md'
@@ -41,6 +44,11 @@ for f in gui/build/*.sh; do
   bash -n "$f"
 done
 sh -n rogue-mac
+python3 - <<'PY_RELEASE_SYNTAX'
+import ast
+from pathlib import Path
+ast.parse(Path('gui/build/prepare-release.py').read_text(encoding='utf-8'))
+PY_RELEASE_SYNTAX
 python3 - <<'PY_CHECK'
 from pathlib import Path
 import json, plistlib, re

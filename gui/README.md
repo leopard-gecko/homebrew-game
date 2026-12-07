@@ -65,3 +65,8 @@ Rogue.app/
 共通バージョンは `gui/Info.plist` の `CFBundleShortVersionString` で1か所管理します。CUI版のバージョンはビルド時に自動生成され、同じGitHub Actions内でGUI版と照合されます。`build-cui` はHomebrew互換の `rogue-mac-<version>.tar.gz` を作成し、`package-gui` がこの配布物とGUIのバージョン一致を検査します。
 
 本段階では、完成したGUIアプリとCUI tar.gzを **Artifacts** として同時に取得できます。GitHub Releaseへの添付および `rogue-mac.rb` の更新は、次の公開段階で実装します。CUIは従来どおりHomebrewのゲーム実行ファイルを利用し、GUIは10本を同梱します。
+
+## GUI・CUIの共通Release
+
+GUIとCUIは同じ `gui/Info.plist` のバージョンを利用します。
+**Build Rogue for macOS (GUI and CUI)** の実行時に下書き作成を指定すると、GUI用ZIP、CUI用tar.gz、SHA-256、更新候補のHomebrew Formulaを同じGitHub Release下書きに添付します。公開操作は手動で行います。具体的な手順は [`build/README.md`](build/README.md) を参照してください。

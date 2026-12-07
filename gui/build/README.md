@@ -1,8 +1,8 @@
-# Rogue for macOS — GUI・CUI統合ビルド（第1・第2段階）
+# Rogue for macOS — GUI・CUI統合ビルド（第1〜第3段階）
 
 このディレクトリと `.github/workflows/build-gui-universal.yml` では、9種類のRogueをmacOSの2種類のCPU向けにコンパイルして**10本のUniversal Binary**に結合し、さらにGUI版AppleScriptアプリを自動生成します。
 
-**この段階でGUIの `.app` とCUIの配布tar.gzを同時に生成します。** CUIのゲーム実行方式、Homebrew Formula、GitHub Release公開、アドホック署名の方式は変更しません。
+**GUIの `.app` とCUIのtar.gzを同時に生成し、必要なら同じGitHub Releaseの下書きまで準備します。** 手動での公開操作、CUIのゲーム実行方式、既存のHomebrew Formula、アドホック署名方式は変更しません。
 
 ## アプリのバージョン指定（1か所のみ）
 
@@ -27,7 +27,8 @@ Rogue本体のビルド方法・実行ファイル名・アドホック署名に
 3. `preflight` ジョブが必要なビルドスクリプト・素材を確認します。ファイルが不足していればここで停止します。
 4. `build-native` の `arm64` と `x86_64` の両ジョブが成功すると `merge-universal` が10本を統合します。
 5. `package-gui` が `osacompile` でGUIアプリを生成し、10本のUniversal Binaryと素材を組み込みます。
-6. 成功した実行結果の **Artifacts** にある `Rogue-for-macOS-Universal-App` を取得します。これは **`Rogue_for_macOS_Universal.zip` をそのまま直接ダウンロードできる形式**です（ZIPの二重包装なし）。従来の `Rogue-for-macOS-Universal-Binaries` も残します。
+6. 成功した実行結果の **Artifacts** に、GUIの `Rogue_for_macOS_Universal.zip` とCUIの `rogue-mac-0.67.tar.gz` が作成されます。GUIはZIPの二重包装なしです。
+7. **Prepare a draft Release** をオンにしていた場合、`prepare-release` ジョブが両Artifactsを照合して、**非公開のGitHub Release下書き**を作ります。公開はGitHubの **Publish release** で手動操作します。
 
 利用するmacOSランナーは `macos-15`（Apple Silicon）と `macos-15-intel`（Intel）です。ジョブは相互に独立し、両方が成功しなければUniversal版を生成しません。
 
@@ -58,6 +59,9 @@ Rogue本体のビルド方法・実行ファイル名・アドホック署名に
 - `verify-universal-input.sh`: 10本のUniversal Binaryとチェックサムを再検査。
 - `package-app.sh`: `osacompile`でアプリを生成し、実行ファイルと画像・アイコン・Info.plistを組み込む。その後、10本→アプリ全体の順にアドホック署名してから`ditto`でZIPにする。
 - `verify-app.sh`: アプリバンドル構造・`applet`と10本のCPU構成・署名後の全ゲームのチェックサム、および`codesign --verify --deep --strict`でアプリ署名を検証。
+- `package-cui.sh` と `verify-version-pair.sh`: CUI配布物の生成およびGUIとのバージョン一致を検証。
+- `prepare-release.py`: 成功済みGUI・CUI配布物を再検証し、SHA-256・下書き本文・Homebrew Formula更新候補を生成。
+- `create-release-draft.sh`: 既存タグ・下書き状態・コミットを検査し、公開しないGitHub Release下書きを準備。
 
 Universal版のtar.gzには、10本の実行ファイルと `source-commits.tsv`、`SHA256SUMS`、`README.txt` が入ります。
 
@@ -120,5 +124,34 @@ open "$APP"
 - `preflight` → `build-native`（arm64/x86_64）／`build-cui`（Ubuntuで並列）→ `merge-universal` → `package-gui` の順で実行します。
 - `build-cui` はCUI 4ファイルをtar.gz化して単独のArtifactにします。`package-gui` はこれを取得し、GUIとCUIのバージョンを照合します。
 - 成果物は `Rogue_for_macOS_Universal.zip` と `rogue-mac-0.67.tar.gz` の2種類。後者のファイル名は版数に応じて変更されます。従来のUniversal Binary単体アーカイブも残します。
-- Homebrew Formulaの旧版と公式GitHub Releasesは変更していません。共通Releaseタグと配布URLの切り替えは次の公開段階で行います。
+- 既存のHomebrew Formulaは変更しません。配布用の新FormulaはRelease下書きの添付ファイルとして生成し、**公開後に人が反映**します。
 - GUIアプリの配色、AppleScript操作、CRT表示、アドホック署名は現在の成功済み仕様を維持します。
+
+## 第3段階：GitHub Release下書きの自動作成
+
+`workflow_dispatch` に `prepare_release`（画面表示：**Prepare a draft Release**）を追加しました。**初期値はオン**です。オフの場合は従来どおりビルドとArtifacts生成のみを行い、Releaseには触れません。
+
+オンの場合は `package-gui` と `build-cui` の成功後、Ubuntu上の `prepare-release` ジョブが以下を確認します。
+
+- GUI ZIPの正常な展開、アプリ名 `Rogue for macOS`、バージョン、10本のゲーム実行ファイル。
+- CUIのtar.gzが従来どおり4ファイルであり、実行スクリプトに同じバージョンが設定されていること。
+- 両配布物のSHA-256。`SHA256SUMS` を生成して照合します。
+- 元の `rogue-mac.rb` を雛形として、新しいReleaseのダウンロードURL、版数、ハッシュ、バージョンテストを更新したFormulaを作ります。**元のFormulaは上書きしません。**
+
+検査が全て成功すると、`v0.67` など `gui/Info.plist` と一致するタグ名で、**未公開のGitHub Release下書き**を作ります。下書きには以下の4ファイルを添付します。
+
+- `Rogue_for_macOS_Universal.zip` — GUI用。
+- `rogue-mac-0.67.tar.gz` — CUI用（バージョン番号に連動）。
+- `SHA256SUMS` — 上記2ファイルのハッシュ。
+- `rogue-mac.rb` — Homebrew更新用の候補ファイル。
+
+作成準備の出力（Release本文・JSONなどを含む）は **Rogue-for-macOS-Release-Preparation** というArtifactsにも保存します。
+
+### 再実行と公開操作
+
+- **下書きは自動公開されません。** GitHubのReleasesで内容を確認後、**Publish release** を押して公開します。
+- 既存の**公開済み**Releaseは変更しません。既存下書きの更新は、同じタグ・同じソースコミットの場合だけ許可します。既存下書きに同名ファイルがあれば置き換えます。
+- 以前のタグが別のコミットを指す場合も安全のため停止します。同じ版数を異なるソースで再発行したい場合は、まず `Info.plist` の版数を上げてください。
+- GitHub ActionsでのRelease作成には `contents: write` 権限を使います。もし403エラーになったら、リポジトリや組織のActions権限設定をご確認ください。
+- **Homebrew Formulaは自動コミットしません。** 公開が完了してダウンロード可能になってから、添付された新しい `rogue-mac.rb` でルートのFormulaを更新してください。
+- AppleのDeveloper ID署名や公証は導入しません。GUIの従来の外観を維持するためアプリ生成環境は `macos-26` のままです。

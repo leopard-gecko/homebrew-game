@@ -1,9 +1,16 @@
 name: Build Rogue for macOS (GUI and CUI)
 
-# Build and verify BOTH GUI and CUI together, with one version from gui/Info.plist.
-# Signing, notarization and Releases remain disabled.
+# Both launchers share the version in gui/Info.plist.
+# Can prepare a draft GitHub Release after all checks, but NEVER publish it.
+# Developer ID signing and notarization are NOT performed.
 on:
   workflow_dispatch:
+    inputs:
+      prepare_release:
+        description: 'Prepare a draft Release for GUI + CUI (never publish automatically)'
+        type: boolean
+        required: false
+        default: true
 
 permissions:
   contents: read
@@ -215,3 +222,55 @@ jobs:
           archive: false
           if-no-files-found: error
           retention-days: 30
+
+  prepare-release:
+    name: Prepare GUI+CUI GitHub Release draft (manual publication)
+    needs: [package-gui, build-cui]
+    if: ${{ inputs.prepare_release && github.ref == format('refs/heads/{0}', github.event.repository.default_branch) }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    steps:
+      - name: Check out the exact verified source commit
+        uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      - name: Download GUI ZIP from this workflow run
+        uses: actions/download-artifact@v8
+        with:
+          name: Rogue-for-macOS-Universal-App
+          path: release-input/gui
+
+      - name: Download CUI tar.gz from this workflow run
+        uses: actions/download-artifact@v8
+        with:
+          name: ${{ needs.build-cui.outputs.archive_name }}
+          path: release-input/cui
+
+      - name: Check both artifacts and prepare Formula, checksums and notes
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 gui/build/prepare-release.py \
+            release-input/gui/Rogue_for_macOS_Universal.zip \
+            "release-input/cui/${{ needs.build-cui.outputs.archive_name }}" \
+            release-ready
+          (cd release-ready && sha256sum --check SHA256SUMS)
+          ruby -c release-ready/rogue-mac.rb
+
+      - name: Keep verified release preparation as an Artifact
+        uses: actions/upload-artifact@v6
+        with:
+          name: Rogue-for-macOS-Release-Preparation
+          path: release-ready/
+          if-no-files-found: error
+          retention-days: 30
+
+      - name: Create or resume UNPUBLISHED release draft
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+        run: bash gui/build/create-release-draft.sh release-ready

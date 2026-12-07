@@ -13,11 +13,11 @@ GitHub Actions **Build Rogue for macOS (GUI and CUI)** を実行すると、以�
 - GUI：10本のUniversal Binaryを内蔵した `Rogue_for_macOS_Universal.zip`（`Rogue.app` を収録）
 - CUI：Homebrew互換の4ファイルを収録した `rogue-mac-0.67.tar.gz`（数字は自動反映）
 
-同一ワークフロー内で両方のバージョン一致を検査します。**この段階ではGitHub Releaseの作成・公開、およびHomebrew FormulaのURL・SHA-256の更新は行いません。** 詳細は [`gui/build/README.md`](gui/build/README.md) を参照してください。
+同一ワークフロー内で両方のバージョン一致を検査します。さらに、**Run workflow** で「Prepare a draft Release」を有効にすると、GUI・CUIの検査成功後に **GitHub Release `v0.67` の下書き**を作り、配布ZIP・tar.gz・SHA-256・更新候補のHomebrew Formulaを添付します。**公開は自動では行いません。** 詳細は [`gui/build/README.md`](gui/build/README.md) を参照してください。
 
 ## インストールと起動
 
-CUI版は、従来どおり以下のHomebrewコマンドでインストールできます。**現在のFormulaは旧リリースを参照しています**。統合版への切り替えは共通Releaseを公開する段階で行います。
+CUI版は、従来どおり以下のHomebrewコマンドでインストールできます。**現行のFormulaは旧リリースを参照しています。** 共通Releaseを公開した後、下書きに添付した新しい `rogue-mac.rb` をリポジトリへ反映してHomebrewを更新します。Release作成時にFormulaを自動コミットすることはありません。
 
 ```sh
 brew tap leopard-gecko/game
@@ -40,3 +40,14 @@ GUI版は [配布サイト](https://leopard-gecko.github.io/jrogue/) を参照�
 GUI版には9種類のゲームを10本のUniversal Binaryとして内蔵します。Rogue 5.4は通常版とウィザード版が別実行ファイルです。CUIは通常のHomebrew版 `rogue54` を使用します。両ランチャーのバージョン統一は、内蔵ゲームとHomebrew配布ゲームのバイナリ同一性を保証するものではありません。
 
 ゲーム個別の配布番号と各Homebrew Formulaはそれぞれの開発リポジトリで管理します。今回の自動化対象はランチャーに限り、各ゲームのFormulaは変更しません。
+
+## GitHub Releaseの下書き（第3段階）
+
+1. `gui/Info.plist` のバージョンを確認します。GUIとCUIで別々の版数は設定しません。
+2. **Actions → Build Rogue for macOS (GUI and CUI) → Run workflow** を開きます。
+3. **Prepare a draft Release** のチェックをオンにして実行します（初期値はオン）。オフにするとArtifactsのみを作ります。
+4. すべて成功すると、同じ版数のGUI ZIP・CUI tar.gzを検査し、GitHub Releasesに**非公開の下書き**を作成します。対象タグは `v0.67` など自動決定します。
+5. 下書きの2ファイルとSHA-256、Formulaを確認し、**Publish release** で手動公開します。
+6. 公開後、添付された `rogue-mac.rb` をルートのFormulaに反映します。各ゲームのFormulaは対象外です。
+
+同じタグの公開済みReleaseがあれば上書きしません。下書きの再実行は同じGitコミットに限って許可します。GUIのアドホック署名は従来どおりであり、Apple公証は行いません。
