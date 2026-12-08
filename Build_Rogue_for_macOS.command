@@ -1,13 +1,13 @@
 #!/bin/bash
-# Rogue for macOS Stage 3: one-click complete local build and packaging.
+# Rogue for macOS: one-click local build and packaging.
 # Build 10 games in two CPU slices, then package and verify GUI + CUI.
 # This script does not use GitHub Actions or publish GitHub Releases.
 set -euo pipefail
 umask 077
 
 repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-stage1_script="$repo_root/Build_Rogue_for_macOS_Local_Stage1.command"
-stage2_script="$repo_root/Build_Rogue_for_macOS_Local_Stage2.command"
+stage1_script="$repo_root/gui/build/build-local-native.sh"
+stage2_script="$repo_root/gui/build/package-local-release.sh"
 base="$HOME/Downloads/Rogue_for_macOS_Builds"
 work=''
 offline=0
@@ -15,7 +15,7 @@ check_only=0
 
 show_help() {
   cat <<'HELP'
-Rogue for macOS — 完全ローカルビルド（第3段階）
+Rogue for macOS — 完全ローカルビルド
 
 ダブルクリックすると、Mac上で以下を連続実行します。
   (1) arm64とx86_64のRogue各10本を固定ソースからビルド

@@ -18,11 +18,11 @@ GUI版はRogue 5.4.5 JEC（通常版・ウィザード版）、Clone III JEC、D
 
 ## Macでアプリを作成
 
-リポジトリのルートにある **`Build_Rogue_for_macOS_Local.command`** をダブルクリックしてください。Mac上でarm64・x86_64両方のバイナリを作り、Universal Binaryに結合し、GUIアプリとCUI配布ファイルを生成します。GitHub Actionsは不要です。
+リポジトリのルートにある **`Build_Rogue_for_macOS.command`** をダブルクリックしてください。Mac上でarm64・x86_64両方のバイナリを作り、Universal Binaryに結合し、GUIアプリとCUI配布ファイルを生成します。GitHub Actionsは不要です。
 
 ```bash
-bash Build_Rogue_for_macOS_Local.command --check-only
-bash Build_Rogue_for_macOS_Local.command
+bash Build_Rogue_for_macOS.command --check-only
+bash Build_Rogue_for_macOS.command
 ```
 
 完成品の例：
@@ -60,4 +60,4 @@ GUI配布ZIPの最上位には、上記 `Rogue.app/` のほかに `始めにお�
 
 共通版数は `Info.plist` の `CFBundleShortVersionString` で1か所管理します。CUIランチャーはHomebrewから別途インストールしたゲーム実行ファイルを起動するため、GUIに内蔵したバイナリと必ずしも同一ではありません。両ランチャーは設定とセーブ・スコア保存先を共有します。
 
-Releaseの非公開下書きはルートの **`Prepare_Rogue_for_macOS_Local_Release.command`** で作成します。実行前にGitHubの標準ブランチへ同じソースを反映してください。下書きは手動で公開します。詳細は [ビルド手順](build/README.md) と [リリース手順](../LOCAL_BUILD_STAGE4_README.md) を参照してください。
+Releaseの非公開下書きはルートの **`Prepare_Rogue_for_macOS_Release.command`** で作成します。実行前にGitHubへソースを反映してください。照合は主要4ファイルに限定しています。下書きは手動で公開します。詳細は [ビルド手順](build/README.md) と [ローカルビルドとReleaseの手順](../LOCAL_BUILD_README.md) を参照してください。

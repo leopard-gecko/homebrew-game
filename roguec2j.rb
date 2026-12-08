@@ -1,9 +1,9 @@
 class Roguec2j < Formula
   desc "Rogue Clone II Japanese Edition 1.3, UTF-8 port for modern terminals"
   homepage "https://github.com/leopard-gecko/rogue_clone_ii_j_1.3"
-  url "https://github.com/leopard-gecko/rogue_clone_ii_j_1.3/releases/download/v001/rogue_clone_ii_j_1.3-001.tar.gz"
-  version "1.3.001"
-  sha256 "fe4067c2c8ef5c66ac62bf5a823dfd514412f41277ba412f28dcdad4123fd0d1"
+  url "https://github.com/leopard-gecko/rogue_clone_ii_j_1.3/releases/download/v002/rogue_clone_ii_j_1.3-002.tar.gz"
+  version "1.3.002"
+  sha256 "6832f93f3dc5d2e2281836d363ecc998073dc8b6345a9356f4cc177ede9e2b4d"
 
   def install
     args = %W[

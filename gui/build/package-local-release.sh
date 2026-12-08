@@ -1,10 +1,10 @@
 #!/bin/bash
 # Rogue for macOS: Stage 2 - package last local Stage 1 native builds.
 # No GitHub Actions, artifacts, release operations, or source downloads.
-# Usage: double-click, or bash Build_Rogue_for_macOS_Local_Stage2.command [--stage1 DIR] [--check-only]
+# Internal usage: bash gui/build/package-local-release.sh [--stage1 DIR] [--check-only]
 set -euo pipefail
 
-repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 build="$repo_root/gui/build"
 base="$HOME/Downloads/Rogue_for_macOS_Builds"
 stage1=''
@@ -19,11 +19,11 @@ Rogue for macOS - 完全ローカルビルド 第2段階
 第1段階でビルドしたCPU別バイナリを再利用して、Mac上で以下を生成します。
   - arm64+x86_64のUniversal Rogue 10本
   - Rogue.app（アドホック署名・検証済み）
-  - Rogue_for_macOS_Universal.zip（案内書・README・LICENSE同梱）
+  - Rogue_for_macOS_Universal.zip（案内書・LICENSE同梱）
   - rogue-mac-0.xx.tar.gz（CUI版）
 
 使い方:
-  ダブルクリック     最新のLocal_Stage1_日時フォルダを使用
+  引数なし          最新のLocal_Stage1_日時フォルダを使用
   --stage1 DIR     使用する第1段階の成果物フォルダを指定
   --output-dir DIR 出力先を明示（第3段階の統合スクリプト用）
   --check-only     第1段階の成果物・ソース指定・macOSツールを検証するだけ

@@ -49,13 +49,13 @@ if ! gh auth status -h github.com >/dev/null 2>&1; then
   exit 2
 fi
 
-printf 'GitHubの標準ブランチとソースを照合しています…\n'
+printf 'GitHubの主要4ファイル（版数・固定ソース・GUI/CUI）を照合しています…\n'
 branch="$(gh api "repos/$repo" --jq '.default_branch')"
 [[ "$branch" =~ ^[A-Za-z0-9._/-]+$ ]] || { echo 'GitHub標準ブランチが不正です。' >&2; exit 1; }
 sha="$(gh api "repos/$repo/branches/$branch" --jq '.commit.sha')"
 [[ "$sha" =~ ^[a-f0-9]{40}$ ]] || { echo 'GitHubコミットSHAを取得できません。' >&2; exit 1; }
-# A local source ZIP is not a Git checkout. Compare Git object IDs directly
-# against the remote commit tree: both binary and text sources are checked.
+# No local .git checkout is necessary. Match only four release-defining
+# files against the selected GitHub commit tree (one API request).
 tree="$ready/github-default-branch-tree.json"
 gh api "repos/$repo/git/trees/$sha?recursive=1" > "$tree"
 python3 "$root/gui/build/verify-local-remote-source.py" "$tree"
@@ -91,7 +91,7 @@ fi
 now="$(gh api "repos/$repo/branches/$branch" --jq '.commit.sha')"
 [[ "$now" == "$sha" ]] || { echo '確認中にGitHubのコミットが変わりました。再実行してください。' >&2; exit 1; }
 
-# Stamp the verified source SHA only after byte-for-byte remote comparison.
+# Record the commit once the four essential files have matched.
 python3 - "$ready/release_metadata.json" "$ready/RELEASE_NOTES.md" "$sha" <<'PY'
 import json,sys
 from pathlib import Path
@@ -100,7 +100,7 @@ data=json.loads(path.read_text(encoding='utf-8'))
 data['commit']=sha
 path.write_text(json.dumps(data,ensure_ascii=False,indent=2)+'\n',encoding='utf-8')
 body=notes.read_text(encoding='utf-8')
-body += f'\nGitHub source commit verified against local release sources: `{sha}`.\n'
+body += f'\nGitHub commit (4 essential source files checked): `{sha}`.\n'
 notes.write_text(body,encoding='utf-8')
 PY
 

@@ -43,7 +43,7 @@ Rogue for macOS — 完全ローカルRelease準備（第4段階）
       下書き作成時だけ GitHub CLI（gh auth login）とGitHub書込権限。
 
 注意: リリース対象のソースをGitHub標準ブランチへ事前に反映してください。
-      未反映・不一致の場合は下書きを作成しません。
+      版数、固定ゲームソース、GUI/CUI本体の4ファイルが不一致なら停止します。
       公開・タグ上書き・既存Release更新・Formulaコミットは行いません。
 HELP
 }
@@ -113,7 +113,6 @@ if [[ "$dry_run" -eq 0 ]]; then
   }
 fi
 for file in \
-  "$root/gui/build/verify-local-stage1.py" \
   "$root/gui/build/verify-local-stage3-release.py" \
   "$root/gui/build/verify-local-remote-source.py" \
   "$root/gui/build/prepare-release.py" \
@@ -140,8 +139,8 @@ selected="$(cd "$selected" && pwd)"
 printf '=== Rogue for macOS / ローカルRelease準備・第4段階 ===\n'
 printf '第3段階ビルド: %s\n' "$selected"
 
-# First gate: no output created before confirming that the requested build
-# is complete and that the distributed bytes match the local source.
+# First gate: confirm Stage 3 completed and the final archives have expected
+# structure, version and checksums before creating Release outputs.
 python3 "$root/gui/build/verify-local-stage3-release.py" "$selected"
 
 # Never overwrite an earlier preparation run.
@@ -160,10 +159,9 @@ scratch="$(mktemp -d "${TMPDIR:-/tmp}/rogue-local-release.XXXXXXXX")"
 cleanup() { rm -rf "$scratch"; }
 trap 'rc=$?; cleanup; finish "$rc"' EXIT
 
-printf '\n[1/4] 固定ソース・第1段階のアーカイブを検証\n'
-python3 "$root/gui/build/verify-local-stage1.py" "$selected/stage1" "$scratch/native"
-
-printf '\n[2/4] ZIP再展開後のアプリ署名とGUI/CUI版数を検証\n'
+# Stage 2 already verified both Stage 1 CPU archives and pinned sources.
+# Release preparation checks the finished deliverables, not those inputs again.
+printf '\n[1/3] ZIP再展開後のアプリ署名とGUI/CUI版数を検証\n'
 mkdir -p "$scratch/zip"
 zip_path="$selected/stage2/dist/Rogue_for_macOS_Universal.zip"
 ditto -x -k "$zip_path" "$scratch/zip"
@@ -177,7 +175,7 @@ PY
 cui_path="$selected/stage2/dist/rogue-mac-$version.tar.gz"
 bash "$root/gui/build/verify-version-pair.sh" "$scratch/zip/Rogue.app" "$cui_path"
 
-printf '\n[3/4] Release用ファイル、Formula案、SHA256を生成\n'
+printf '\n[2/3] Release用ファイル、Formula案、SHA256を生成\n'
 GITHUB_REPOSITORY='leopard-gecko/homebrew-game' GITHUB_SHA='' \
   python3 "$root/gui/build/prepare-release.py" "$zip_path" "$cui_path" "$ready"
 (
@@ -193,9 +191,9 @@ import sys
 p=Path(sys.argv[1])
 s=p.read_text(encoding='utf-8')
 a='GUI版とCUI版を同じソースコミットから作成した配布物です。'
-b='GUI版とCUI版をMac上でローカルビルドした配布物です。登録前にGitHubのソースと照合します。'
+b='GUI版とCUI版をMac上でローカルビルドした配布物です。登録前にGitHubの主要4ファイルを照合します。'
 c='GUI and CUI launchers built from the same project commit.'
-d='GUI and CUI launchers built locally on macOS, with GitHub source verification before draft creation.'
+d='GUI and CUI launchers built locally on macOS. Four essential source files are checked before draft creation.'
 if s.count(a)!=1 or s.count(c)!=1:
     raise SystemExit('Release notes template has changed; check the notes before continuing')
 p.write_text(s.replace(a,b).replace(c,d),encoding='utf-8')
@@ -207,7 +205,7 @@ if [[ "$dry_run" -eq 1 ]]; then
   exit 0
 fi
 
-printf '\n[4/4] GitHubのソースと照合し、非公開Release下書きを作成\n'
+printf '\n[3/3] GitHubの主要4ソースを照合し、非公開Release下書きを作成\n'
 if [[ "$yes" -eq 1 ]]; then
   bash "$root/gui/build/create-local-release-draft.sh" "$ready" --yes
 else

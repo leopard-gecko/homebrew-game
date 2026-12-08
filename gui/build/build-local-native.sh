@@ -1,10 +1,10 @@
 #!/bin/bash
 # Rogue for macOS: Stage 1 - build both CPU variants locally on Apple silicon.
 # This script does not use GitHub Actions, package Rogue.app, or publish releases.
-# Usage: double-click, or bash Build_Rogue_for_macOS_Local_Stage1.command [--check-only] [--offline]
+# Internal usage: bash gui/build/build-local-native.sh [--check-only] [--offline]
 set -euo pipefail
 
-repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 manifest="$repo_root/gui/build/sources.json"
 builder="$repo_root/gui/build/build-rogues.sh"
 binaries="$repo_root/gui/build/binaries.txt"
@@ -17,7 +17,7 @@ show_help() {
   cat <<'HELP'
 Rogue for macOS - 完全ローカルビルド 第1段階
 
-ダブルクリック: M4などApple Silicon Macでarm64版・x86_64版をそれぞれ10本作成
+内部処理: M4などApple Silicon Macでarm64版・x86_64版をそれぞれ10本作成
 
   --check-only  Xcode/CLT・Rosetta・コンパイラを検査（ソース取得や本体ビルドなし）
   --offline     取得済みソースだけを使用（GitHubへの通信なし）
