@@ -1,0 +1,270 @@
+#!/bin/bash
+# Rogue for macOS: Stage 1 - build both CPU variants locally on Apple silicon.
+# This script does not use GitHub Actions, package Rogue.app, or publish releases.
+# Usage: double-click, or bash Build_Rogue_for_macOS_Local_Stage1.command [--check-only] [--offline]
+set -euo pipefail
+
+repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+manifest="$repo_root/gui/build/sources.json"
+builder="$repo_root/gui/build/build-rogues.sh"
+binaries="$repo_root/gui/build/binaries.txt"
+check_only=0
+offline=0
+work=''
+requested_work=''
+
+show_help() {
+  cat <<'HELP'
+Rogue for macOS - 完全ローカルビルド 第1段階
+
+ダブルクリック: M4などApple Silicon Macでarm64版・x86_64版をそれぞれ10本作成
+
+  --check-only  Xcode/CLT・Rosetta・コンパイラを検査（ソース取得や本体ビルドなし）
+  --offline     取得済みソースだけを使用（GitHubへの通信なし）
+  --output-dir DIR  出力先を明示（第3段階の統合スクリプト用）
+  --help        この説明を表示
+
+出力: ~/Downloads/Rogue_for_macOS_Builds/Local_Stage1_日時/
+ソースキャッシュ: ~/Library/Caches/Rogue-for-macOS/Sources/
+GUI/CUI配布物の作成・GitHub Actions・Release操作は行いません。
+HELP
+}
+
+finish() {
+  local result=$?
+  trap - EXIT
+  printf '\n'
+  if [[ "$result" -eq 0 ]]; then
+    printf '第1段階の処理が終了しました。\n'
+  else
+    printf '第1段階でエラーが発生しました（終了コード %s）。\n' "$result" >&2
+    [[ -z "$work" ]] || printf 'ログ: %s/build.log\n' "$work" >&2
+    printf '途中の成果物は自動公開されません。\n' >&2
+  fi
+  if [[ -t 0 ]]; then
+    printf 'Returnキーで終了します: '
+    read -r _answer || true
+  fi
+  exit "$result"
+}
+trap finish EXIT
+
+while [[ "$#" -gt 0 ]]; do
+  case "$1" in
+    --check-only) check_only=1; shift ;;
+    --offline) offline=1; shift ;;
+    --output-dir)
+      [[ "$#" -ge 2 && -n "$2" && -z "$requested_work" ]] || {
+        echo '--output-dir は一度だけ、出力先ディレクトリとともに指定してください。' >&2; exit 2;
+      }
+      requested_work="$2"; shift 2 ;;
+    --help|-h) trap - EXIT; show_help; exit 0 ;;
+    *) printf '不明な引数: %s\n' "$1" >&2; show_help >&2; exit 2 ;;
+  esac
+done
+
+[[ "$(uname -s)" == Darwin ]] || { echo 'この処理はmacOS専用です。' >&2; exit 2; }
+for path in "$manifest" "$builder" "$binaries"; do
+  [[ -s "$path" ]] || { printf '必要なファイルがありません: %s\n' "$path" >&2; exit 2; }
+done
+
+# Avoid accidental ARM Homebrew tools or inherited architecture flags while
+# launching the Intel build via Rosetta. Apple's Xcode/CLT tools are Universal.
+export PATH='/usr/bin:/bin:/usr/sbin:/sbin'
+unset TARGET_ARCH ARCHFLAGS CC CXX CFLAGS CXXFLAGS CPPFLAGS LDFLAGS SDKROOT MACOSX_DEPLOYMENT_TARGET || true
+for tool in git make cc python3 file lipo nm otool tar shasum cmp arch xcode-select; do
+  command -v "$tool" >/dev/null || { echo "必要なコマンドがありません: $tool" >&2; exit 2; }
+done
+xcode-select -p >/dev/null 2>&1 || {
+  echo 'XcodeまたはXcode Command Line Toolsが必要です。xcode-select --install を実行してください。' >&2
+  exit 2
+}
+
+# Both architecture-specific shells must be executable on this Mac.
+if ! /usr/bin/arch -arm64 /bin/bash -c '[[ "$(uname -m)" == arm64 ]]' 2>/dev/null; then
+  echo 'Apple Silicon (arm64) のMacで実行してください。' >&2; exit 2
+fi
+if ! /usr/bin/arch -x86_64 /bin/bash -c '[[ "$(uname -m)" == x86_64 ]]' 2>/dev/null; then
+  echo 'Intel実行環境がありません。Rosettaの導入後に再実行してください。' >&2
+  echo 'Apple公式手順: softwareupdate --install-rosetta' >&2
+  exit 2
+fi
+
+base="$HOME/Downloads/Rogue_for_macOS_Builds"
+mkdir -p "$base"
+chmod 700 "$base"
+if [[ -n "$requested_work" ]]; then
+  # Stage 3 passes an absolute, previously unused path inside its own work dir.
+  [[ "$requested_work" == /* ]] || { echo '--output-dir は絶対パスを指定してください。' >&2; exit 2; }
+  [[ ! -e "$requested_work" && ! -L "$requested_work" ]] || {
+    echo "出力先が既に存在しています: $requested_work" >&2; exit 2;
+  }
+  [[ -d "$(dirname "$requested_work")" ]] || {
+    echo "出力先の親ディレクトリがありません: $requested_work" >&2; exit 2;
+  }
+  work="$requested_work"
+else
+  stamp="$(date +%Y%m%d_%H%M%S)"
+  work="$base/Local_Stage1_${stamp}"
+  index=2
+  while [[ -e "$work" ]]; do
+    work="${base}/Local_Stage1_${stamp}_${index}"
+    index=$((index + 1))
+  done
+fi
+mkdir -m 700 "$work"
+exec > >(tee -a "$work/build.log") 2>&1
+version="$(python3 - "$repo_root/gui/Info.plist" <<'PY_VERSION'
+import plistlib, sys
+with open(sys.argv[1], 'rb') as f:
+    info = plistlib.load(f)
+print(info['CFBundleShortVersionString'])
+PY_VERSION
+)"
+printf '=== Rogue for macOS %s / ローカル第1段階 ===\n' "$version"
+printf '作業ディレクトリ: %s\n' "$work"
+printf 'Xcode選択先: %s\n' "$(xcode-select -p)"
+printf 'macOS: %s\n' "$(sw_vers -productVersion)"
+printf 'arm64: %s / Intel: %s\n' \
+  "$(/usr/bin/arch -arm64 /usr/bin/uname -m)" \
+  "$(/usr/bin/arch -x86_64 /usr/bin/uname -m)"
+
+# The Rosetta process architecture and the compiler's DEFAULT target are
+# independent. Explicitly select the Mach-O target: /usr/bin/arch -x86_64
+# alone can still produce arm64 executables on Apple Silicon.
+# The game builder passes the same -arch flag through make's CC variable.
+mkdir -p "$work/toolchain"
+printf '%s\n' 'int main(void) { return 0; }' > "$work/toolchain/probe.c"
+for target in arm64 x86_64; do
+  printf '\nツールチェーン検査: %s\n' "$target"
+  /usr/bin/arch "-$target" /usr/bin/cc -arch "$target" \
+    "$work/toolchain/probe.c" -o "$work/toolchain/probe-$target"
+  actual="$(/usr/bin/lipo -archs "$work/toolchain/probe-$target")"
+  if [[ "$actual" != "$target" ]]; then
+    printf 'コンパイラの出力アーキテクチャが異なります: %s (期待: %s)\n' "$actual" "$target" >&2
+    echo '誤ったバイナリを作らないため停止します。' >&2
+    exit 1
+  fi
+  printf 'コンパイル成功: %s (-arch %s)\n' "$actual" "$target"
+done
+
+if [[ "$check_only" -eq 1 ]]; then
+  printf '\n環境検査に成功しました。実際のゲームはビルドしていません。\n'
+  exit 0
+fi
+
+# Fail on invalid/mutated source definitions before touching the cache.
+python3 - "$manifest" > "$work/pinned-sources.tsv" <<'PY_MANIFEST'
+import json, re, sys
+from pathlib import Path
+p = Path(sys.argv[1])
+m = json.loads(p.read_text(encoding='utf-8'))
+if m.get('schema') != 1:
+    raise SystemExit('sources.json: unsupported schema')
+keys = ['54', 'c3', 'dos', '52', '36', '34', 'c2', 'c2j', 'he']
+if set(m['sources']) != set(keys):
+    raise SystemExit('sources.json: expected exactly nine Rogue source entries')
+for key in keys:
+    item = m['sources'][key]
+    repo, commit = item['repository'], item['commit']
+    if not re.fullmatch(r'leopard-gecko/[A-Za-z0-9_.-]+', repo):
+        raise SystemExit(f'invalid source repository for {key}: {repo}')
+    if not re.fullmatch(r'[a-f0-9]{40}', commit):
+        raise SystemExit(f'invalid source commit for {key}: {commit}')
+    print(key, repo, commit, sep='\t')
+PY_MANIFEST
+
+cache_root="${ROGUE_SOURCE_CACHE:-$HOME/Library/Caches/Rogue-for-macOS/Sources}"
+mkdir -p "$cache_root"
+cache_root="$(cd "$cache_root" && pwd)"
+export ROGUE_SOURCE_CACHE="$cache_root"
+printf '\nソースキャッシュ: %s\n' "$cache_root"
+
+# GitHub is used only for FIRST download of each pinned source, not for any
+# build. Once cached, even --offline works. Download into a temporary path
+# and move atomically so network errors cannot leave a usable-looking cache.
+while IFS="$(printf '\t')" read -r key repo sha; do
+  [[ -n "$key" ]] || continue
+  cache="$cache_root/$key.git"
+  remote="https://github.com/${repo}.git"
+  if [[ ! -d "$cache" ]]; then
+    if [[ "$offline" -eq 1 ]]; then
+      printf '未取得のソースです (--offline): %s\n' "$repo" >&2; exit 1
+    fi
+    printf '\n初回取得: %s\n' "$repo"
+    success=0
+    for attempt in 1 2 3; do
+      temp="$(mktemp -d "$cache_root/.download-${key}.XXXXXX")"
+      if git clone --mirror --quiet "$remote" "$temp"; then
+        mv "$temp" "$cache"
+        success=1
+        break
+      fi
+      rm -rf "$temp"
+      printf '取得失敗 (%s/3): %s\n' "$attempt" "$repo" >&2
+      [[ "$attempt" -eq 3 ]] || sleep "$((attempt * 2))"
+    done
+    [[ "$success" -eq 1 ]] || { printf 'GitHubから取得できません: %s\n' "$repo" >&2; exit 1; }
+  fi
+  [[ "$(git --git-dir="$cache" rev-parse --is-bare-repository)" == true ]] || {
+    printf 'ソースキャッシュがgitリポジトリではありません: %s\n' "$cache" >&2; exit 1
+  }
+  actual_remote="$(git --git-dir="$cache" remote get-url origin)"
+  [[ "$actual_remote" == "$remote" ]] || {
+    printf 'ソースキャッシュの取得元が一致しません: %s\n' "$cache" >&2; exit 1
+  }
+  if ! git --git-dir="$cache" cat-file -e "${sha}^{commit}" 2>/dev/null; then
+    if [[ "$offline" -eq 1 ]]; then
+      printf 'キャッシュに指定コミットがありません (--offline): %s %s\n' "$repo" "$sha" >&2
+      exit 1
+    fi
+    printf '\n固定コミットをキャッシュに補充: %s\n' "$repo"
+    success=0
+    for attempt in 1 2 3; do
+      if git --git-dir="$cache" fetch --quiet origin && \
+        git --git-dir="$cache" cat-file -e "${sha}^{commit}" 2>/dev/null; then
+        success=1
+        break
+      fi
+      printf '再取得失敗 (%s/3): %s\n' "$attempt" "$repo" >&2
+      [[ "$attempt" -eq 3 ]] || sleep "$((attempt * 2))"
+    done
+    [[ "$success" -eq 1 ]] || { printf '固定コミットを取得できません: %s %s\n' "$repo" "$sha" >&2; exit 1; }
+  fi
+  actual_sha="$(git --git-dir="$cache" rev-parse "${sha}^{commit}")"
+  [[ "$actual_sha" == "$sha" ]] || {
+    printf '固定コミットの照合に失敗: %s\n' "$repo" >&2; exit 1
+  }
+  printf 'キャッシュ確認: %-8s %s\n' "$key" "${sha:0:12}"
+done < "$work/pinned-sources.tsv"
+
+printf '\n[1/2] arm64版Rogue 10本をビルド\n'
+mkdir -p "$work/native"
+/usr/bin/arch -arm64 /bin/bash "$builder" arm64 "$work/native/arm64"
+
+printf '\n[2/2] x86_64版Rogue 10本をRosetta経由でビルド\n'
+/usr/bin/arch -x86_64 /bin/bash "$builder" x86_64 "$work/native/x86_64"
+
+cmp "$work/native/arm64/source-commits.tsv" "$work/native/x86_64/source-commits.tsv" || {
+  echo '二つのCPU用ビルドでソースのコミットが異なります。' >&2; exit 1
+}
+for target in arm64 x86_64; do
+  (
+    cd "$work/native/$target"
+    tar -czf "$work/rogue-native-${target}.tar.gz" .
+  )
+  printf '作成: %s\n' "$work/rogue-native-${target}.tar.gz"
+done
+(
+  cd "$work"
+  shasum -a 256 rogue-native-arm64.tar.gz rogue-native-x86_64.tar.gz > SHA256SUMS
+  shasum -a 256 -c SHA256SUMS
+)
+printf '\n=============================================\n'
+printf '第1段階 完了: CPU別のRogue実行ファイル 各10本\n'
+printf 'arm64:  %s\n' "$work/native/arm64"
+printf 'x86_64: %s\n' "$work/native/x86_64"
+printf 'ログ:    %s\n' "$work/build.log"
+printf 'GitHub Actions・GUI配布ZIP・CUI配布tar.gz・Releaseは使用していません。\n'
+printf '次の段階でUniversal結合と配布物作成を行います。\n'
+printf '=============================================\n'

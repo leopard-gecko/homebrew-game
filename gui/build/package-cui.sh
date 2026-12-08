@@ -53,7 +53,13 @@ sh "$stage/rogue-mac" --help | grep -Fq 'Rogue for macOS' || {
 }
 archive="$output/rogue-mac-${version}.tar.gz"
 # Keep the historical four-file layout expected by the Homebrew Formula.
-tar -czf "$archive" -C "$stage" \
+# macOS bsdtar otherwise may emit hidden AppleDouble (._*) metadata which
+# its own `tar -tzf` output omits, but cross-platform tar readers can see.
+tar_options=()
+if [[ "$(uname -s)" == Darwin ]]; then
+  tar_options+=(--no-mac-metadata --no-xattrs)
+fi
+COPYFILE_DISABLE=1 tar "${tar_options[@]}" -czf "$archive" -C "$stage" \
   rogue-mac rogue-crt-tab.applescript README_rogue-mac.md README_rogue-mac_ja.md
 # Validate the built archive as well as its source tree.
 test "$(tar -tzf "$archive" | wc -l | tr -d ' ')" = 4

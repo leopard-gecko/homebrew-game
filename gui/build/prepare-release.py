@@ -108,11 +108,31 @@ def main() -> None:
             fail(f"GUI archive missing executables: {missing}")
 
     with tarfile.open(cui_tar, mode="r:gz") as archive:
-        files = {m.name.removeprefix("./"): m for m in archive.getmembers() if m.isfile()}
+        files = {}
+        metadata = set()
+        for member in archive.getmembers():
+            name = member.name.removeprefix("./")
+            if name in EXPECTED_CUI:
+                if name in files or not member.isfile():
+                    fail(f"CUI archive has a duplicate or nonregular file: {name}")
+                files[name] = member
+            elif name.startswith("._") and name[2:] in EXPECTED_CUI:
+                # macOS tar can store AppleDouble resource-fork/xattr data as
+                # extra ._ entries; verify the header instead of accepting
+                # arbitrary additional archive payloads.
+                if name in metadata or not member.isfile() or member.size > 8 * 1024 * 1024:
+                    fail(f"CUI archive has invalid AppleDouble metadata: {name}")
+                stream = archive.extractfile(member)
+                if stream is None or stream.read(4) != b"\x00\x05\x16\x07":
+                    fail(f"CUI archive has malformed AppleDouble metadata: {name}")
+                metadata.add(name)
+            else:
+                fail(f"CUI archive has an unexpected member: {member.name!r}")
         if set(files) != EXPECTED_CUI:
             fail(f"CUI archive file list differs from the 4 expected files: {sorted(files)}")
-        if any(m.issym() or m.islnk() for m in archive.getmembers()):
-            fail("CUI archive must not contain symlinks")
+        if metadata:
+            print(f"CUI: accepted {len(metadata)} macOS AppleDouble metadata entries; "
+                  "the four release files are verified separately.")
         source_stream = archive.extractfile(files["rogue-mac"])
         if source_stream is None:
             fail("cannot read CUI script")
@@ -123,6 +143,27 @@ def main() -> None:
             fail("CUI script does not have the expected version")
         if "Rogue for macOS" not in source:
             fail("CUI script is missing the project name")
+        # The four distributed files must match this source checkout, not
+        # merely have the expected filenames and a plausible VERSION line.
+        source_cui = (ROOT / "rogue-mac").read_text(encoding="utf-8")
+        marker = r'(?ms)^# ROGUE_FOR_MACOS_VERSION_BEGIN\n.*?^# ROGUE_FOR_MACOS_VERSION_END$'
+        rendered, replacements = re.subn(
+            marker,
+            f'# ROGUE_FOR_MACOS_VERSION_BEGIN\nVERSION={version}\n# ROGUE_FOR_MACOS_VERSION_END',
+            source_cui,
+        )
+        if replacements != 1:
+            fail("CUI source version markers are missing or duplicated")
+        for name, member in files.items():
+            stream = archive.extractfile(member)
+            if stream is None:
+                fail(f"cannot read CUI archive file: {name}")
+            expected_bytes = (rendered.encode("utf-8") if name == "rogue-mac"
+                              else (ROOT / name).read_bytes())
+            if stream.read() != expected_bytes:
+                fail(f"CUI archive file differs from local source: {name}")
+        if not (files["rogue-mac"].mode & 0o111):
+            fail("CUI script lost executable permission")
 
     repo = os.environ.get("GITHUB_REPOSITORY", "leopard-gecko/homebrew-game")
     if not re.fullmatch(r"[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+", repo):

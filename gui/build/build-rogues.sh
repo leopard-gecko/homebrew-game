@@ -23,6 +23,12 @@ unset TARGET_ARCH
 for tool in git make cc file lipo nm otool python3; do
   command -v "$tool" >/dev/null || { echo "Missing command: $tool" >&2; exit 2; }
 done
+# Run both compiler AND linker with an explicit target architecture.
+# Rosetta makes the shell report x86_64, but /usr/bin/cc may still default
+# to arm64. Pass CC on make's command line so every nested $(MAKE), including
+# the two wizard builds, inherits the correct compiler and linker command.
+# Do not replace CFLAGS: each original Makefile controls its own flags.
+target_cc="/usr/bin/cc -arch $arch"
 
 mkdir -p "$output"
 output="$(cd "$output" && pwd)"
@@ -57,8 +63,28 @@ source_dir() {
   read -r repo sha <<< "$metadata"
   directory="$work_root/$key"
   printf '\n=== %s @ %s ===\n' "$repo" "$sha" >&2
-  git clone --quiet "https://github.com/${repo}.git" "$directory"
-  git -C "$directory" checkout --quiet --detach "$sha"
+  if [[ -n "${ROGUE_SOURCE_CACHE:-}" ]]; then
+    # Local stage-1 builder populates this persistent cache once, then both
+    # architecture builds reuse the exact same pinned Git objects. This also
+    # allows later builds to run offline without relying on GitHub Actions.
+    local cache_repo="${ROGUE_SOURCE_CACHE}/${key}.git"
+    [[ -d "$cache_repo" ]] || {
+      echo "Pinned source cache is missing: $cache_repo" >&2; return 1;
+    }
+    git --git-dir="$cache_repo" cat-file -e "${sha}^{commit}" 2>/dev/null || {
+      echo "Pinned source commit is not cached: $repo @ $sha" >&2; return 1;
+    }
+    git clone --quiet --no-checkout --shared "$cache_repo" "$directory" || {
+      echo "Cannot clone cached source: $cache_repo" >&2; return 1;
+    }
+  else
+    git clone --quiet "https://github.com/${repo}.git" "$directory" || {
+      echo "Cannot download source: $repo" >&2; return 1;
+    }
+  fi
+  git -C "$directory" checkout --quiet --detach "$sha" || {
+    echo "Cannot check out pinned commit: $repo @ $sha" >&2; return 1;
+  }
   actual="$(git -C "$directory" rev-parse HEAD)"
   [[ "$actual" == "$sha" ]] || { echo "SHA mismatch for $repo" >&2; exit 1; }
   printf '%s\t%s\t%s\n' "$key" "$repo" "$sha" >> "$output/source-commits.tsv"
@@ -90,12 +116,12 @@ copy_exe() {
 source="$(source_dir 54)"
 (
   cd "$source"
-  make -j2 PROGRAM=rogue SAVEFILE=rogue.save SCOREFILE=rogue.scr
+  make -j2 PROGRAM=rogue SAVEFILE=rogue.save SCOREFILE=rogue.scr CC="$target_cc"
 )
 copy_exe "$source/rogue" rogue
 (
   cd "$source"
-  make wizard PROGRAM=rogue54 SAVEFILE=rogue.save SCOREFILE=rogue.scr
+  make wizard PROGRAM=rogue54 SAVEFILE=rogue.save SCOREFILE=rogue.scr CC="$target_cc"
 )
 copy_exe "$source/rogue54" rogue54
 # A distinct compiled-in command confirms that we did not accidentally
@@ -108,35 +134,35 @@ if ! nm -g "$output/rogue54" | grep -Eq ' [Tt] _passwd$'; then
 fi
 
 source="$(source_dir c3)"
-(cd "$source" && make -j2 PROGRAM=rogue-c3)
+(cd "$source" && make -j2 PROGRAM=rogue-c3 CC="$target_cc")
 copy_exe "$source/rogue-c3" rogue-c3
 
 source="$(source_dir dos)"
-(cd "$source" && make -j2 PROGRAM=rogue-dos)
+(cd "$source" && make -j2 PROGRAM=rogue-dos CC="$target_cc")
 copy_exe "$source/rogue-dos" rogue-dos
 
 source="$(source_dir 52)"
-(cd "$source" && make wizard PROG=rogue52)
+(cd "$source" && make wizard PROG=rogue52 CC="$target_cc")
 copy_exe "$source/rogue52" rogue52
 
 source="$(source_dir 36)"
-(cd "$source" && make -j2 PROG=rogue36)
+(cd "$source" && make -j2 PROG=rogue36 CC="$target_cc")
 copy_exe "$source/rogue36" rogue36
 
 source="$(source_dir 34)"
-(cd "$source" && make -j2 -C src PROGRAM=rogue34)
+(cd "$source" && make -j2 -C src PROGRAM=rogue34 CC="$target_cc")
 copy_exe "$source/src/rogue34" rogue34
 
 source="$(source_dir c2)"
-(cd "$source" && make -j2 PROG=rogue-c2)
+(cd "$source" && make -j2 PROG=rogue-c2 CC="$target_cc")
 copy_exe "$source/rogue-c2" rogue-c2
 
 source="$(source_dir c2j)"
-(cd "$source" && make -j2 PROGRAM=roguec2j)
+(cd "$source" && make -j2 PROGRAM=roguec2j CC="$target_cc")
 copy_exe "$source/roguec2j" roguec2j
 
 source="$(source_dir he)"
-(cd "$source" && make -j2 PROG=roguehe)
+(cd "$source" && make -j2 PROG=roguehe CC="$target_cc")
 copy_exe "$source/roguehe" roguehe
 
 # Verify that every declared executable was produced exactly once.
