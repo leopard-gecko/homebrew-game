@@ -41,7 +41,7 @@ finish() {
   if [[ "$result" -eq 0 ]]; then
     echo '第2段階の処理が正常に終了しました。'
   else
-    echo "第2段階でエラーが発生しました（終了コード $result）。" >&2
+    printf '第2段階でエラーが発生しました（終了コード %s）。\n' "$result" >&2
     [[ -z "$work" ]] || echo "ログ: $work/build.log" >&2
     echo '途中の成果物は公開されません。' >&2
   fi

@@ -69,7 +69,9 @@ if printf '%s\n' "$release_tags" | grep -Fqx -- "$tag"; then
 fi
 refs="$(gh api "repos/$repo/git/matching-refs/tags/$tag" --jq '.[].ref')"
 if printf '%s\n' "$refs" | grep -Fqx -- "refs/tags/$tag"; then
-  echo "このタグは既に存在します: $tag。上書きしません。" >&2
+  printf 'このタグは既に存在します: %s。上書きしません。\n' "$tag" >&2
+  echo '既存タグは自動で削除・変更しません。' >&2
+  echo '新しいバージョンでビルドし直すか、未使用のタグであることを確認したうえで手動で削除してください。' >&2
   exit 1
 fi
 
