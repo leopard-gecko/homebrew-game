@@ -1,106 +1,65 @@
-# Rogue for macOS — 完全ローカルRelease準備 第4段階
+# Rogue for macOS — ローカルRelease準備
 
-第3段階でMac mini M4上に生成した **GUI ZIPとCUI tar.gzをそのまま使用**して、GitHub Releaseの**非公開下書き**を準備します。ビルドの再実行、GitHub Actions、Artifactsのダウンロードは不要です。既存のGUI/CUIランチャー、ゲーム、配布文書の内容は変更しません。
+**Macで作成・動作確認済みのGUI ZIPとCUI tar.gz** から、GitHub Releaseの**非公開下書き**を作成します。GitHub ActionsやArtifactsは使用しません。既存タグ・Releaseの上書き、公開操作、Homebrew Formulaの自動コミットも行いません。
 
-## 最初に確認すること
+## 事前準備
 
-1. `Build_Rogue_for_macOS_Local.command`（第3段階）が正常終了し、GUI/CUI両方の成果物があること。
-2. **`homebrew-game` リポジトリの標準ブランチに、配布物を作ったものと同じソースを反映しておくこと。** この確認はドラフト作成時に行います。第1～4段階の追加スクリプト、GUIアセット、`gui/build/` の重要ファイル、`gui/docs/` 全体、CUIランチャーとFormulaを含みます。GitHubにあるファイルと1バイトでも違えば、タグを誤ったソースに紐づけないよう中止します。ZIPから展開したフォルダでも利用できます（`.git` は不要です）。
-3. Macで `python3`、`ruby`、`ditto`、`codesign` などのツールが使えること。
-4. GitHubで下書きを作るときだけ、GitHub CLI（`brew install gh`）と `gh auth login` が必要です。GitHubリポジトリへの書込み権限も必要です。
+1. `Build_Rogue_for_macOS_Local.command` でローカルビルドを完了し、GUI/CUIの動作を確認します。
+2. 使用したローカルソースと**同じファイル内容**をGitHubの `leopard-gecko/homebrew-game` 標準ブランチ（現在は `master`）へ反映します。特に配布関連のビルドスクリプトと `gui/docs/` の文書を忘れないでください。
+3. Terminalで `gh auth status` が成功することを確認します。必要なら `brew install gh` と `gh auth login` を実行します。
+4. 同じ版数のタグやReleaseがまだないことを確認します。
 
-## 実行手順
+## 実行
 
-最初は、ネットワークやGitHubへの変更を伴わない検証を勧めます。
+Finderで **`Prepare_Rogue_for_macOS_Local_Release.command`** をダブルクリックします。ターミナルからは次のように実行できます。
 
 ```bash
+# GitHubへの書き込み・照合をせず、ローカルの成果物を検査する
 bash Prepare_Rogue_for_macOS_Local_Release.command --dry-run
-```
 
-成功したら、Finderで `Prepare_Rogue_for_macOS_Local_Release.command` を**ダブルクリック**してください。これにより最新の `Local_Stage3_日時/` を検証し、GitHub上のソースと照合した後、**確認のため `v0.67` などのタグ名を入力**すると非公開Release下書きを新規作成します。バージョン番号は常に `gui/Info.plist` に従います。
-
-ターミナルからの実行もできます。
-
-```bash
-# 指定した第3段階の結果を使って、ローカル検証・準備のみ
-bash Prepare_Rogue_for_macOS_Local_Release.command --build "$HOME/Downloads/Rogue_for_macOS_Builds/Local_Stage3_YYYYMMDD_HHMMSS" --dry-run
-
-# 最新の第3段階の結果からGitHubの非公開Release下書きを新規作成（要確認入力）
+# GitHubソースを検査し、確認後に非公開Release下書きを作成
 bash Prepare_Rogue_for_macOS_Local_Release.command
 
-# 対話確認なし。自動処理に組み込む場合にのみ使用
-bash Prepare_Rogue_for_macOS_Local_Release.command --yes
+# 使用するビルドフォルダを明示する
+bash Prepare_Rogue_for_macOS_Local_Release.command \
+  --build "$HOME/Downloads/Rogue_for_macOS_Builds/Local_Stage3_YYYYMMDD_HHMMSS"
 ```
 
-引数を省略した場合は**最も新しい第3段階のフォルダ**を選択します。最新のフォルダが未完了なら停止し、古い成果物へ勝手に戻りません。
+通常は最新の `Local_Stage3_*` を使います。最新が未完了・失敗の場合は、古い成果物へ自動切替せず停止します。必要なときだけ `--build` を指定してください。
 
-## 検査内容と保存先
+実際に登録する場合は画面の確認後、表示された**タグ名（例：`v0.67`）を正確に入力**します。非公開下書きの作成後、[GitHub Releases](https://github.com/leopard-gecko/homebrew-game/releases) で内容を確認し、問題がなければ手動で **Publish release** を実行します。
 
-- 第3段階の完了ログと第1段階の固定ソース・SHA-256検証
-- GUI ZIPの破損検査、Universalゲーム10本、macOSコード署名、版数
-- GUI ZIPに同梱したHTML・ライセンス20ファイルと `gui/docs/` 内の配布対象文書の内容一致（`gui/docs/README.md` は配布対象外）
-- CUI tar.gzの4ファイル、内容、実行権限、GUI版との版数一致
-- ローカル配布物2点のSHA-256、Formula構文検査
-- **GitHub下書き作成時のみ：** 標準ブランチの現在のコミットと、配布に関係するローカルソースのGitオブジェクトSHAの照合、既存タグ・Releaseの重複確認
+## 出力先と添付する内容
 
-保存先は、選択した第3段階のビルドフォルダの `release-ready/` です。同名がある場合は `release-ready_2/` のように別のフォルダを使用し、既存ファイルを上書きしません。
+`~/Downloads/Rogue_for_macOS_Builds/Local_Stage3_日時/release-ready/` に保存します。既存のフォルダがあれば `release-ready_2/` のように別名を使います。
 
 ```text
-Local_Stage3_YYYYMMDD_HHMMSS/
-├── stage1/                  （第3段階で生成済み）
-├── stage2/dist/             （GUI・CUIの完成品）
-├── release_stage4_日時.log （第4段階の処理ログ）
-└── release-ready/
-    ├── Rogue_for_macOS_Universal.zip
-    ├── rogue-mac-0.67.tar.gz
-    ├── SHA256SUMS
-    ├── rogue-mac.rb
-    ├── RELEASE_NOTES.md
-    └── release_metadata.json
+release-ready/
+├── Rogue_for_macOS_Universal.zip
+├── rogue-mac-0.67.tar.gz
+├── SHA256SUMS
+├── rogue-mac.rb                 （更新候補）
+├── RELEASE_NOTES.md             （下書き本文）
+└── release_metadata.json        （版数・ソース情報）
 ```
 
-GitHubへ登録するのは `Rogue_for_macOS_Universal.zip`、`rogue-mac-0.67.tar.gz`、`SHA256SUMS`、`rogue-mac.rb` の4ファイルです。`RELEASE_NOTES.md` は下書き本文に使います。
+GitHub ReleaseにはZIP、tar.gz、SHA256SUMS、Formula案の4ファイルを添付します。完成済みの第3段階ビルドを**再コンパイルする必要はありません**。公開後、更新候補の `rogue-mac.rb` を手動でリポジトリへ反映します。
 
-## 安全上の仕様
+## 実行前の検証
 
-- `--dry-run` は **完全ローカル**で、GitHubに接続しません。
-- 通常実行でも**GitHub Actionsは使いません**。GitHubに接続するのは、ソース一致確認とReleaseの非公開下書き作成時だけです。
-- 下書き作成は `gh release create ... --draft` のみで行い、**公開操作は一切自動化しません**。
-- **同じタグが存在する場合や、同名のRelease（公開済み・下書き）が存在する場合は停止**します。既存のReleaseを更新・上書き・削除しません。
-- GitHub標準ブランチのコミットが検査中に動いた場合も停止します。
-- リポジトリ内の `rogue-mac.rb` は自動更新しません。**公開後に** `release-ready/rogue-mac.rb` を手動反映してください。
-- GUIは引き続きアドホック署名です。Developer ID署名・Apple公証は行いません。
+- 第1段階のarm64・x86_64両アーカイブ、固定コミットとチェックサム
+- GUI ZIP再展開後の10本のUniversal Binary、アプリ構造・コード署名
+- HTMLとライセンス文書のファイル名・内容の一致
+- CUI tar.gzの4ファイル・内容・実行権限・GUIとの版数一致
+- SHA256SUMSとFormula構文
+- 通常実行のみ：GitHub標準ブランチの現在のソースとローカルソースのGit blob SHA-1照合、既存タグとReleaseの重複検査
 
-最終的には、[GitHubのReleases画面](https://github.com/leopard-gecko/homebrew-game/releases) から下書きを確認し、問題がなければ**Publish release** を手動で実行します。
+macOS側でUnicodeが分解形（NFD）、GitHub側で合成形（NFC）となる日本語ファイル名は、正規化して**同じ名前**として照合します。内容の不一致や正規化後の名前の重複は引き続き拒否します。macOS由来の正規のAppleDoubleメタデータはCUIアーカイブで許容しますが、本体ファイルの欠落・改変は認めません。
 
-## 既存の方式との関係
+## 失敗した場合
 
-第1～3段階のローカルビルドスクリプトと、以前のGitHub Actions用ビルド・Release準備スクリプトは今回変更していません。第4段階は別の `.command` と検証スクリプトを追加する方式です。ローカルの第3段階からReleaseを作るときは、**`Prepare_Rogue_for_macOS_Local_Release.command`** を使用してください。名前の似た旧 `Prepare_Rogue_for_macOS_Release.command` はGitHub Actionsの実行番号を前提とするため、今回の用途には使いません。
+使用した `Local_Stage3_日時/` フォルダの `release_stage4_日時.log` を確認してください。`--dry-run` の成功は配布物の検証成功のみを意味し、GitHubへのソース照合や下書き作成の成功を意味しません。
 
-## macOSで生成したCUI tar.gzの検証（2026-12-08修正）
+下書き作成の安全条件に失敗した場合は停止し、既存Release・タグを編集しません。GitHubにソースを反映した後は、第3段階を再ビルドせず**第4段階だけ**を再実行できます。作成済みの下書きが存在する場合は、同じタグで再作成・上書きせず停止します。
 
-macOSの標準 `tar` は、ファイルに拡張属性が付いていると、見えない `._`（AppleDouble）メタデータをアーカイブに同梱することがあります。
-その場合、`tar -tzf` では4ファイルと表示されても、Pythonの `tarfile` では5ファイル以上として扱われ、旧版の第4段階は停止しました。
-
-修正版は、**配布する4ファイルが必ず存在し、内容がソースとバイト単位で一致すること**を維持したまま、4ファイルに対応する正規のAppleDoubleメタデータのみを許容します。
-不審なファイルや重複、破損、内容の不一致は引き続きエラーになります。`prepare-release.py` も同じ扱いにしました。
-今後新しく作成するCUI tar.gzでは、macOSの `tar` のメタデータ同梱を抑止します。
-
-すでに第3段階で作成した `Local_Stage3_...` の成果物を再ビルドする必要はありません。第4段階のソースファイルを差し替えた後に `--dry-run` から再試行してください。
-
-## 非公開Release下書きが作成されない場合（2026-12-08追記）
-
-`--dry-run` はローカルの配布物を検証するだけです。**GitHubへの認証、標準ブランチとのソース照合、Release登録は行いません。** したがって、`--dry-run` の成功だけではReleaseの下書きは作成されません。
-
-通常実行では次の条件をすべて満たす必要があります。
-
-1. GitHub CLI `gh` が導入済みで、`gh auth login` で認証済みであること。Finder経由の起動に備え、`/opt/homebrew/bin` と `/usr/local/bin` を検索PATHへ追加しています。
-2. 第1～4段階で新規作成・変更したスクリプトを含む、検証対象の全ソースがGitHubの標準ブランチ（`master`）に反映されていること。未反映のファイルがあれば名称を表示して停止します。ソース照合を省略して古いコミットにタグを付けることはしません。
-3. 同名のタグやReleaseがまだ存在しないこと。
-4. 画面に表示されるタグ名を正確に入力して、下書き作成を明示的に承認すること。
-
-**ログ**：利用した `Local_Stage3_日時/` 内の最新の `release_stage4_日時.log` を確認してください。
-
-以前のスクリプトには、終了時の後片付けによって**本来のエラー終了コードが失われ、成功したように表示される**不具合がありました。修正版では失敗時の終了コードをそのまま返し、下書きの作成・確認に成功した場合だけ成功メッセージを表示します。
-
-**GitHubへのソース反映が必要な場合**：このZIPをGitHubにアップロードするだけではなく、ZIPを展開したソース一式の変更・追加ファイルを `leopard-gecko/homebrew-game` の `master` にコミットしてください。GitHubの接続や権限に問題があれば、別途 `gh auth status`、`gh repo view leopard-gecko/homebrew-game` で確認できます。ソースの反映前に、Release下書きの作成を強行することはありません。
+アプリはアドホック署名であり、Developer ID署名・Apple公証は行っていません。

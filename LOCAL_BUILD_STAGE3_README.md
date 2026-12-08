@@ -62,6 +62,6 @@ bash Build_Rogue_for_macOS_Local.command
 - `Build_Rogue_for_macOS_Local_Stage2.command`（`--output-dir` の追加）
 - `LOCAL_BUILD_STAGE3_README.md`（新規）
 
-GUI・CUIのランチャー本体、Rogueのゲームソース、案内書、ライセンス、GitHub Actions、署名・検証処理は変更していません。
+GUI・CUIのランチャー本体、Rogueのゲームソース、案内書、ライセンス、署名・検証処理は変更していません。
 
-本スクリプトはmacOS専用です。作成環境はLinuxのため、構文・連携・異常系の検査は行いますが、**Mac実機での最終動作確認は必要**です。アプリへの署名は従来どおりアドホック署名であり、Developer ID署名・Appleの公証は行いません。GitHubへのRelease作成・公開は、次の段階で扱います。
+本スクリプトはmacOS専用です。アプリへの署名は従来どおりアドホック署名であり、Developer ID署名・Appleの公証は行いません。GitHub Releaseの非公開下書き作成には `Prepare_Rogue_for_macOS_Local_Release.command` を使用してください。

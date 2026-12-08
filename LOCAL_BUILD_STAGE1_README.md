@@ -32,10 +32,10 @@ bash Build_Rogue_for_macOS_Local_Stage1.command --offline
 
 ## 第1段階の範囲
 
-既存の `gui/build/build-rogues.sh` に、任意の `ROGUE_SOURCE_CACHE` を使ってローカルのソースを読む機能だけを追加しています。引数を従来どおり指定してGitHub Actionsから実行する場合は、以前の取得方式のままです。
+既存の `gui/build/build-rogues.sh` は、`ROGUE_SOURCE_CACHE` を使用して取得済みの固定ソースを参照できます。GitHub Actionsからのビルドには使用しません。
 
 Intel向けビルドでは、Rosettaでx86_64シェルを起動するだけでなく、Appleのコンパイラに `-arch x86_64` を明示します。arm64版も `-arch arm64` を指定し、いずれも `lipo` で出力CPUを検証します。各RogueのMakefileの既定のコンパイル設定は維持し、`CC` だけを指定します。
 
-第1段階では `lipo -archs` によってCPU別バイナリを検査し、`source-commits.tsv` が両方一致することを確認します。まだUniversal Binaryへの結合、`Rogue.app` とCUI tar.gzの配布物作成、GitHub Releaseへの添付は行いません。これは次の段階の作業です。
+第1段階では `lipo -archs` によってCPU別バイナリを検査し、`source-commits.tsv` が両方一致することを確認します。Universal Binary結合とGUI/CUI配布物生成は第2段階で実行します。全工程を一度に実行する場合はルートの `Build_Rogue_for_macOS_Local.command` を使用してください。
 
-**注意：** Mac上での実ビルドはまだこの作業環境から実行できていません。macOSのツールチェーン／Rosettaの実機確認は `--check-only`、ゲーム本体の確認は本実行で行ってください。`--check-only` はソース取得を行いません。
+**注意：** `--check-only` はツールチェーンとRosettaを検査しますが、全ゲームの実ビルドは行いません。実際に配布するバイナリは本実行で確認してください。

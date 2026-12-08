@@ -58,8 +58,8 @@ GUI ZIPの中では `Rogue.app`、`始めにお読みください.html`、`運�
 
 ## 注意事項
 
-- 第2段階を実装した環境はLinuxです。**macOSの `osacompile`、`codesign`、`ditto` を用いた実機ビルドは未確認**です。問題があれば `Local_Stage2_日時/build.log` の末尾をご確認ください。
+- 問題があれば `Local_Stage2_日時/build.log` の末尾をご確認ください。
 - macOS標準の `osacompile` が生成するアプレット自体もUniversalであることを、既存の `verify-app.sh` が要求します。OS/Xcodeの環境によりこの条件を満たさない場合は、そこで停止します。
 - 完成アプリの署名は**アドホック署名**です。Developer ID署名・Appleの公証は行っていません。一般配布前には別途対応が必要です。
-- **GitHubへのコミット・Releaseの準備・公開は行いません。** それらは後の段階で扱います。
+- **GitHubへのコミット・Releaseの準備・公開は行いません。** Releaseの非公開下書きは `Prepare_Rogue_for_macOS_Local_Release.command` から作成できます。
 - GUI版・CUI版ランチャー本体、各Rogueのゲームソース、ライセンス・案内書は今回変更していません。

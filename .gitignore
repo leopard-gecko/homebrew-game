@@ -1,1 +1,10 @@
+# Python bytecode generated during local release verification
+__pycache__/
+*.py[cod]
+
+# Finder / macOS filesystem metadata
 .DS_Store
+._*
+
+# Local temporary build artifacts (normal output lives in ~/Downloads)
+*.log
