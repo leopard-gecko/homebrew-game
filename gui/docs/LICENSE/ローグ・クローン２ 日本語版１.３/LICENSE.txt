@@ -1,0 +1,91 @@
+LICENSE / NOTICE
+================
+
+由来
+----
+
+このソースコードは、Vectorで配布されていた以下の配布物を直接の元として、macOS・Linux・Windows向けに改変したものです。
+
+- ローグ・クローン2 日本語版 ソース 1.3
+- 配布ファイル名: jrog13so.lzh
+- 元配布元: Vector
+- Rogue Clone / Rogue Clone II: Tim Stoehr 氏
+- 日本語版: 太田純氏
+
+元配布物に含まれていたソースコード上の原作者表記・注釈は、可能な限り保持しています。
+
+原典の利用・配布条件
+--------------------
+
+太田純氏による「ローグ・クローン２ 日本語版１.３」の利用・配布条件は、
+1988年8月26日付の README.DOC の「★著作権について」に記載されています。
+この文書を含む原典の全5文書を original-docs/ に収録しています。
+閲覧用UTF-8版は original-docs/utf8/README.DOC.txt です。
+
+原典の日本語版はソース・実行ファイルの利用、改変、再配布を認めていますが、
+利益を目的とする販売を行わないこと、すべてのドキュメントを付属させること、
+配布物の利用・改変・再配布に制限を加えないことを条件としています。
+日本語版の変更部分はパブリックドメインではありません。
+詳細は原文を参照してください。
+
+原作者のソースコード冒頭の権利表記（原典 MAIN.C より）:
+
+ * This source herein may be modified and/or distributed by anybody who
+ * so desires, with the following restrictions:
+ *    1.)  No portion of this notice shall be removed.
+ *    2.)  Credit shall not be taken for the creation of this source.
+ *    3.)  This code is not to be traded, sold, or used for personal
+ *         gain or profit.
+
+本改変版に由来する部分についての下記の権利放棄は、原典の条件を変更するものではありません。
+本改変版全体を無条件で商用利用・再配布できるという意味ではありません。
+
+Original terms (summary): Jun Ohta permits use, modification and redistribution
+of the Japanese edition, subject to the conditions in the original README.DOC:
+no sale for profit, inclusion of all documentation, and no additional restrictions
+on use, modification or redistribution of the distributed source or binaries.
+The original source notices also remain applicable; the waiver below applies
+only to the current port author's own contributions. See the original Japanese
+text in original-docs/README.DOC or original-docs/utf8/README.DOC.txt.
+
+本改変版の内容
+--------------
+
+本改変版では、主に以下の変更を行っています。
+
+- macOS・Linux・Windowsでビルドできるようにするための修正
+- 古い文字コードからUTF-8への変換
+- UTF-8での日本語表示および日本語入力への対応
+- ANSIエスケープシーケンスによる端末表示処理の追加
+- カラー表示への対応
+- カーソル表示、入力待ち、画面再描画の調整
+- スコアファイル、セーブファイル、画面表示まわりの調整
+- 64bit環境および現代のCコンパイラで動作させるための修正
+- WindowsネイティブのUTF-8入出力、端末制御、配布用ビルドへの対応
+- その他、現代のOS上で通常の端末アプリケーションとして遊べるようにするための修正
+
+改変者による権利放棄
+--------------------
+
+本改変版において、改変者が新たに追加または変更した部分について、改変者は著作権その他の権利を主張しません。
+
+改変者が権利を有する範囲については、誰でも、目的を問わず、自由に利用、複製、改変、再配布、再改変、翻案、組み込み、商用利用、非商用利用を行うことができます。
+
+これらの利用にあたり、改変者は一切の条件を付けません。改変者名の表示、改変内容の表示、同一条件での再配布、ソースコードの同梱、通知文の同梱なども、改変者の権利に基づく条件としては要求しません。
+
+元ソースに由来する部分について
+------------------------------
+
+本改変版には、Rogue Clone / Rogue Clone II およびローグ・クローン2 日本語版に由来するコード、構成、文章、データが含まれています。それらの部分の権利は、それぞれの原作者・改変者に帰属します。
+
+この文書は、改変者が権利を有する部分について権利を主張しないことを示すものであり、元の作者・権利者の権利を放棄するものではありません。
+
+ソースコードとアプリケーションの配布について
+--------------------------------------------
+
+このソースコードは、macOS・Linux・Windows用の実行ファイルやアプリケーションとは別に配布される場合があります。実行ファイルやアプリケーションを配布する場合にも、原典の配布条件に従い、原典の文書一式を付属させます。
+
+無保証
+------
+
+本ソフトウェアは、明示または黙示を問わず、いかなる保証もなく提供されます。本ソフトウェアの使用、改変、配布、実行、または利用不能によって生じたいかなる損害についても、作者、原作者、改変者、配布者は責任を負いません。

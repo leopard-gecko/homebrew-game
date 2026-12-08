@@ -5,7 +5,7 @@
 set -euo pipefail
 release_dir="${1:?Usage: create-release-draft.sh RELEASE_READY_DIRECTORY}"
 release_dir="$(cd "$release_dir" && pwd)"
-for command in gh git python3 sha256sum; do
+for command in gh git python3 shasum; do
   command -v "$command" >/dev/null || { echo "Missing command: $command" >&2; exit 2; }
 done
 : "${GH_TOKEN:?GH_TOKEN must be set by GitHub Actions}"
@@ -21,7 +21,7 @@ done
 
 # Check both packaged files against locally generated SHA256SUMS before
 # making any external change.  The manifest itself comes from the same checkout.
-(cd "$release_dir" && sha256sum --check SHA256SUMS)
+(cd "$release_dir" && shasum -a 256 -c SHA256SUMS)
 
 IFS=$'\t' read -r tag gui_name cui_name <<< "$(python3 - "$release_dir/release_metadata.json" "$GITHUB_REPOSITORY" "$GITHUB_SHA" <<'PY'
 import json, re, sys

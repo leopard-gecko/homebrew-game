@@ -15,6 +15,8 @@
 ```
 
 今後 `0.68` に更新するときは、この `0.67` を `0.68` に変更してGitHub Actionsを新規実行してください。
+`package-app.sh` は `gui/docs/` に保存した2本のHTMLとライセンス通知文書を、署名済みのRogue.appと同じ階層にまとめてGUI ZIPへ追加します。アプリバンドル内には追加しないため、書類の更新でアプリの署名が無効になることはありません。`verify-package-docs.py` でソースと同一内容の5文書が含まれることを検査します。
+
 `package-app.sh` が完成アプリの `CFBundleShortVersionString` と `CFBundleVersion` を自動設定します。
 0.xx 形式では `0.67` → ビルド番号 `67`、`0.68` → `68` となります。
 アプリを生成する `package-gui` ジョブは macOS 26 を使用し、デザインを維持します。
@@ -200,3 +202,28 @@ GUI/CUI共通バージョンを照合し、ハンドオフ用のチェックサ�
 macOS 26の `package-gui` を実行しません。従来の全自動ビルドは変更していません。
 軽量成果物の取得方法とMacでの手動動作確認は
 [`LOCAL_MAC_HANDOFF.md`](LOCAL_MAC_HANDOFF.md) を参照してください。
+
+## ローカルMacでのワンクリック完成（第2段階）
+
+GitHubの `build-for-local-mac.yml` が生成した4つのArtifactsを、
+ルートの `Build_Rogue_for_macOS.command` が自動取得します。
+**同じ実行回のソースコミットだけ**をgitで取得し、
+`verify-local-handoff.py` → `merge-universal.sh` → `package-app.sh` →
+`verify-app.sh` → `verify-version-pair.sh` の順で実行します。
+macOS 26のGitHub提供ランナーは使いません。コードと手順は
+[`LOCAL_MAC_HANDOFF.md`](LOCAL_MAC_HANDOFF.md) を参照してください。
+GUIはmacOS 26での生成を推奨します。GitHub Release下書きの作成はこの段階では自動化しません。
+
+## Mac上でのRelease下書き作成（第3段階）
+
+GitHub側の軽量ビルドが成功し、手元のMacでGUI/CUIの生成・検証が終了したら、
+リポジトリルートにある `Prepare_Rogue_for_macOS_Release.command` を実行します。
+第2段階の `Build_Rogue_for_macOS.command` を再実行する必要はありません。
+
+- GitHub側の実行結果とMacの完成品に紐づくコミット・SHA-256を照合します。
+- `prepare-release.py` で `release-ready/` にGUI ZIP・CUI tar.gz・`SHA256SUMS`・`rogue-mac.rb`・`RELEASE_NOTES.md` を生成します。
+- `create-release-draft.sh` を使って **非公開の下書きだけ**を作成し、公開済みReleaseと異なるソースコミットのタグ・下書きは拒否します。
+- `--dry-run` はGitHubに書き込まない事前検証です。
+
+詳細は [LOCAL_MAC_RELEASE.md](LOCAL_MAC_RELEASE.md) を参照してください。
+GUIの開発・署名方法、各Rogueのソースコミット、CUIの動作、従来のGitHub完結ワークフローは変えていません。

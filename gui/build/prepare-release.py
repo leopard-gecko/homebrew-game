@@ -17,6 +17,7 @@ import plistlib
 import re
 import shutil
 import sys
+import subprocess
 import tarfile
 import zipfile
 
@@ -80,6 +81,12 @@ def main() -> None:
     if gui_zip.name != "Rogue_for_macOS_Universal.zip":
         fail("GUI archive name is unexpected")
 
+    # Validate that this release ZIP includes the checked-in GUI manuals and
+    # license notices.  This runs before any GitHub Release is prepared.
+    subprocess.run(
+        [sys.executable, str(Path(__file__).with_name('verify-package-docs.py')), str(gui_zip)],
+        check=True,
+    )
     with zipfile.ZipFile(gui_zip) as archive:
         bad = archive.testzip()
         if bad:

@@ -1,0 +1,192 @@
+Rogue: Exploring the Dungeons of Doom
+Copyright (C) 1980-1983, 1985, 1999 Michael Toy, Ken Arnold and Glenn Wichman
+All rights reserved.
+
+Redistribution and use in source and binary forms, with or without
+modification, are permitted provided that the following conditions
+are met:
+1. Redistributions of source code must retain the above copyright
+   notice, this list of conditions and the following disclaimer.
+2. Redistributions in binary form must reproduce the above copyright
+   notice, this list of conditions and the following disclaimer in the
+   documentation and/or other materials provided with the distribution.
+3. Neither the name(s) of the author(s) nor the names of other contributors
+   may be used to endorse or promote products derived from this software
+   without specific prior written permission.
+
+THIS SOFTWARE IS PROVIDED BY THE AUTHOR(S) AND CONTRIBUTORS ``AS IS'' AND
+ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE
+IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE
+ARE DISCLAIMED.  IN NO EVENT SHALL THE AUTHOR(S) OR CONTRIBUTORS BE LIABLE
+FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL
+DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS
+OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION)
+HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT
+LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY
+OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF
+SUCH DAMAGE.
+
+===========================================================================
+
+Portions of this software (state.c, mdport.c) are based on the work 
+of Nicholas J. Kisseberth. Used under license:
+
+Copyright (C) 1999, 2000, 2005 Nicholas J. Kisseberth
+All rights reserved.
+
+Redistribution and use in source and binary forms, with or without
+modification, are permitted provided that the following conditions
+are met:
+1. Redistributions of source code must retain the above copyright
+   notice, this list of conditions and the following disclaimer.
+2. Redistributions in binary form must reproduce the above copyright
+   notice, this list of conditions and the following disclaimer in the
+   documentation and/or other materials provided with the distribution.
+3. Neither the name(s) of the author(s) nor the names of other contributors
+   may be used to endorse or promote products derived from this software
+   without specific prior written permission.
+
+THIS SOFTWARE IS PROVIDED BY THE AUTHOR(S) AND CONTRIBUTORS ``AS IS'' AND
+ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE
+IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE
+ARE DISCLAIMED.  IN NO EVENT SHALL THE AUTHOR(S) OR CONTRIBUTORS BE LIABLE
+FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL
+DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS
+OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION)
+HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT
+LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY
+OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF
+SUCH DAMAGE.
+
+===========================================================================
+
+Portions of this software (xcrypt.c) are based on the work 
+of David Burren. Used under license:
+
+FreeSec: libcrypt
+
+Copyright (C) 1994 David Burren
+All rights reserved.
+
+Redistribution and use in source and binary forms, with or without
+modification, are permitted provided that the following conditions
+are met:
+1. Redistributions of source code must retain the above copyright
+   notice, this list of conditions and the following disclaimer.
+2. Redistributions in binary form must reproduce the above copyright
+   notice, this list of conditions and the following disclaimer in the
+   documentation and/or other materials provided with the distribution.
+3. Neither the name(s) of the author(s) nor the names of other contributors
+   may be used to endorse or promote products derived from this software
+   without specific prior written permission.
+
+THIS SOFTWARE IS PROVIDED BY THE AUTHOR(S) AND CONTRIBUTORS ``AS IS'' AND
+ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE
+IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE
+ARE DISCLAIMED.  IN NO EVENT SHALL THE AUTHOR(S) OR CONTRIBUTORS BE LIABLE
+ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL
+DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS
+OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION)
+HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT
+LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY
+OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF
+SUCH DAMAGE.
+
+
+====================================================================
+ROGUE HYBRID EDITION 108: ADDITIONAL NOTICES AND ACKNOWLEDGMENTS
+====================================================================
+
+1. Original Rogue and third-party components
+
+Rogue Hybrid Edition is a modified derivative based on Rogue 5.4.5 JEC.
+The original Rogue copyright and BSD-style license terms, together
+with the separate notices for the work of Nicholas J. Kisseberth and
+David Burren, appear above and remain unchanged. This appendix adds
+information; it does not replace or relicense any earlier work.
+
+2. Related editions and historical references
+
+Rogue 5.4.5 JEC incorporates color-display work and the optional
+single identify-scroll feature associated with Rogue 5.4.5p, revised
+by Y.Oz (Y.Oz Vox). Rogue 5.4.5p is acknowledged for those
+contributions. This project does not claim authorship of that work.
+
+The DOS Rogue 1.48 game is a reference for selected scrolls, potions,
+monster behavior, macros, and visual presentation in Hybrid Edition.
+This distribution is not a direct port of the original DOS 1.48 source.
+Rogue 5.2 informs the optional monster=52 rules, and Rogue Clone III
+informs selected score, message-history, and inventory interfaces.
+These references do not imply endorsement by the authors or rights
+in the original games or any third-party implementations.
+
+3. JEC / Rogue Hybrid Edition contributions
+
+Copyright (c) 2026 leopardgecko
+(for original, copyrightable contributions by leopardgecko only).
+
+The project's additions and modifications include Japanese
+localization, Japanese/English switching, Unicode input and display,
+modern macOS/Linux/Windows support, configurable monster rules,
+Rogue Hybrid Edition's adaptations of game items and effects, screen
+animations, user-interface changes, documentation, and bug fixes.
+
+To the extent that leopardgecko owns copyright in these original
+contributions, they are offered under the same three-clause BSD
+license terms set out above. This statement does not change the
+rights or license terms of the original Rogue, Rogue 5.4.5p,
+third-party source code, or independently owned artwork and text.
+
+4. External libraries and documentation
+
+External build or runtime dependencies, including curses/ncurses and
+PDCursesMod, remain governed by their own applicable licenses.
+The Japanese and English dungeon guides are adapted and edited
+reference documents; this appendix makes no public-domain claim
+about any pre-existing source text, translations, or illustrations.
+
+--------------------------------------------------------------------
+
+Rogue Hybrid Edition 108 追加・変更部分のライセンスと謝辞
+============================================================
+
+1. オリジナルRogueと第三者のコード
+
+Rogue Hybrid Editionは、Rogue 5.4.5 JECを基礎とする派生版です。
+オリジナルRogueの著作権・BSD系ライセンス条件と、Nicholas J. Kisseberth、
+David Burrenのコードに関する個別の表示・条件は本ファイル前半にあります。
+この追記はそれらを補足するもので、既存の権利・ライセンスを変更しません。
+
+2. 関連バージョンと参考資料
+
+Rogue 5.4.5 JECのカラー表示と、識別の巻き物を1種類にまとめる
+オプションには、Y.Oz（Y.Oz Vox）さんが改訂したRogue 5.4.5pの
+成果が取り入れられています。その貢献に謝意を表し、Hybrid Edition
+独自の成果として権利を主張するものではありません。
+
+Hybrid EditionはDOS版Rogue 1.48の巻き物・水薬・怪物・マクロ・演出を
+参考にしていますが、DOS 1.48の原典ソースを直接移植したものでは
+ありません。また、怪物ルールの選択肢にはRogue 5.2を参考にし、
+スコア・メッセージ履歴・持ち物の表示にはRogue Clone IIIの発想を
+取り入れています。これらは各原作者による公認・推奨や、他者の
+著作物に対する権利の取得を意味しません。
+
+3. JEC / Hybrid Editionでの追加・変更部分
+
+Copyright (c) 2026 leopardgecko
+（leopardgeckoが独自に制作し、著作権が成立する部分に限ります。）
+
+日本語化、言語切り替え、Unicodeの入出力、macOS・Linux・Windowsへの対応、
+怪物ルールの選択、道具・特殊効果の再構成、画面演出、操作と表示の改善、
+文書の整備、不具合修正などを含みます。
+
+leopardgeckoが権利を有する独自の追加・変更部分については、前半の
+BSD 3-Clauseと同じ条件で提供します。オリジナルRogue、5.4.5p、
+その他の第三者のコード・画像・文章の権利や条件は変更しません。
+
+4. 外部ライブラリと案内書
+
+curses/ncurses、PDCursesModなどの外部コンポーネントにはそれぞれの
+ライセンス条件が適用されます。日英の案内書には既存資料を参考にした
+文章や翻訳・編集が含まれますが、この追記によって第三者が権利を持つ
+原文や図版をパブリックドメインとするものではありません。

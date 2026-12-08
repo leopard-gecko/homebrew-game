@@ -1,0 +1,61 @@
+Rogue for macOS — 著作権・ライセンスに関するお知らせ
+===================================================
+
+このディレクトリは、Rogue for macOS のGUI版配布物に含まれる
+Rogue各版の著作権表示、ライセンス条件、原典文書をまとめたものです。
+元の著作権表示とライセンス条件は、該当する各文書の原文を参照してください。
+各ゲームのライセンスは共通ではありません。
+
+【収録しているゲームと確認先】
+
+  Rogue 5.4.5 JEC          rogue5.4.5/LICENSE.TXT
+  Rogue 5.2 JEC            rogue5.2/LICENSE.TXT
+  Rogue 3.6 JEC            rogue3.6/LICENSE.txt
+  Rogue 3.4 JEC            rogue3.4/LICENSE
+  Rogue Clone III JEC      rogue-clone-iii/LICENSE.txt
+  Rogue Clone II JEC       rogue-clone-ii/LICENSE.txt
+  Rogue DOS Tribute        rogue-dos-tribute/LICENSE.TXT
+  Rogue Hybrid Edition     rogue-hybrid-edition/LICENSE.TXT
+  ローグ・クローン２ 日本語版１.３
+                            ローグ・クローン２ 日本語版１.３/LICENSE.txt
+                            同ディレクトリの original-docs/
+
+【特に留意する条件】
+
+1. Rogue 5.4.5、5.2、3.6、3.4、DOS Tribute、Hybrid Edition
+   それぞれの配布元のLICENSE文書に記載されたBSD系の再配布条件、
+   著作権表示・免責文言・第三者のコードに関する表示などを守ってください。
+   各版の条文は必ずしも同一ではありません。原文が優先します。
+
+2. Rogue Clone III／Rogue Clone II
+   Tim Stoehr氏による原典ソースの通知には、原作者表示を削除しないこと、
+   作成者であると偽らないこと、ならびに売買や個人的な利益のために
+   使用しないことという制限が記載されています。
+   これらの制限はJEC版の追加・変更によって失われません。
+   特に商用利用・営利目的の配布を、他版のBSD系条件と同じとみなさないでください。
+   Clone IIIのアイコンに関する条件は同版のLICENSEも参照してください。
+
+3. ローグ・クローン２ 日本語版１.３
+   太田純氏による1988年8月26日付 README.DOC に、利益目的の販売禁止、
+   原典文書をすべて添付すること、再配布物に追加の利用・改変・再配布制限を
+   課さないことが明記されています。日本語版の変更部分は
+   パブリックドメインではありません。
+   original-docs/utf8/ に、原典の全5文書をUTF-8に変換した
+   閲覧用テキストを収録しています。README.DOCの「★著作権について」を
+   必ず参照してください。
+
+【改変部分とその権利】
+
+現代のmacOS・Linux・Windowsへの対応、翻訳、画面表示、入力処理などに
+含まれる各版固有の改変については、各版のLICENSE文書の記載に従います。
+ある版の改変者が独自の変更部分について権利放棄や自由な利用を認めていても、
+それは原典や第三者のコード・素材に適用される権利・制限を変更しません。
+
+このNOTICEは新たな権利許諾ではなく、収録文書への案内です。
+原文のライセンス・著作権表示・免責事項を置き換えるものではありません。
+
+【出典】
+
+各版のLICENSEは、GUIビルドの gui/build/sources.json に記載された
+ソースコードの固定コミットから、内容を変更せずに収録しました。
+コミット番号と配布元は、このディレクトリの README.md を参照してください。

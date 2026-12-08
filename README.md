@@ -41,6 +41,10 @@ GUI版には9種類のゲームを10本のUniversal Binaryとして内蔵しま�
 
 ゲーム個別の配布番号と各Homebrew Formulaはそれぞれの開発リポジトリで管理します。今回の自動化対象はランチャーに限り、各ゲームのFormulaは変更しません。
 
+## GUI版の添付文書
+
+GUI版に付属させる利用案内・全9バージョンの案内書・ライセンス文書は [`gui/docs/`](gui/docs/) で管理します。GUIのRelease ZIPには署名済みの `Rogue.app` と同じ階層にこれらの文書を配置します。ビルド処理 [`gui/build/package-app.sh`](gui/build/package-app.sh) が自動で収録し、[`gui/build/verify-package-docs.py`](gui/build/verify-package-docs.py) が各ファイルの完全一致を検査します。CUIのtar.gzには同梱しません。
+
 ## GitHub Releaseの下書き（第3段階）
 
 1. `gui/Info.plist` のバージョンを確認します。GUIとCUIで別々の版数は設定しません。
@@ -63,4 +67,46 @@ GitHub上でmacOS 26ランナーの割り当てを待たずに成果物を取得
 
 使い方と手元のMacでの確認コマンドは
 [`gui/build/LOCAL_MAC_HANDOFF.md`](gui/build/LOCAL_MAC_HANDOFF.md) を参照してください。
-次段階でMac用ワンクリックビルドランチャーを追加します。
+Mac用ワンクリックビルドランチャーも使用できます。
+
+## Macでワンクリック生成（第2段階）
+
+GitHub Actionsの **Build Rogue for macOS (finish on local Mac)** が成功していれば、
+リポジトリのルートにある **`Build_Rogue_for_macOS.command`** をダブルクリックするだけで、
+最新の成功済み実行回から4種類のArtifactsを取得できます。Intel・Apple Silicon版の
+ゲームをMacで結合し、GUIアプリを生成・アドホック署名し、CUI版との整合性を確認します。
+
+GitHub CLI（`brew install gh` と `gh auth login`）、Xcode Command Line Toolsが必要です。
+GUIの外観を維持するためmacOS 26を推奨します。完成品は
+`~/Downloads/Rogue_for_macOS_Builds/Run_実行番号/dist/` に保存されます。
+手元のMacをGitHubのセルフホストランナーにする必要はありません。
+ビルド結果はGitHub Releaseへ自動公開しません。
+詳細は [`gui/build/LOCAL_MAC_HANDOFF.md`](gui/build/LOCAL_MAC_HANDOFF.md) をご覧ください。
+
+## Mac上でGitHub Releaseの下書きを作成（第3段階）
+
+**`Build_Rogue_for_macOS.command` で生成・起動確認済みの完成品**を使い、
+**`Prepare_Rogue_for_macOS_Release.command`** をダブルクリックすると、
+最新の完成済み `Run_実行番号` を自動選択し、GitHub Actionsの成功記録・ソースコミット・
+ゲーム受渡し情報・GUI/CUIのチェックサム・アプリ署名を再検証します。
+**ゲームの再ビルドもmacOSのGitHubランナー起動も行いません。**
+
+検証に成功すると、SHA-256、Releaseノート、GUI用ZIP、CUI用tar.gz、
+更新候補の `rogue-mac.rb` を `release-ready/` に作成し、
+**同じバージョンのGitHub Releaseの非公開下書き**に4ファイルを添付します。
+**Releaseの公開、Homebrew Formulaのリポジトリへの反映は自動実行しません。**
+
+GitHubへ書き込まない事前確認には `--dry-run` を指定できます。
+
+```bash
+bash Prepare_Rogue_for_macOS_Release.command --dry-run
+bash Prepare_Rogue_for_macOS_Release.command
+# 特定のGitHub Actions実行番号から作った完成品だけを使用
+bash Prepare_Rogue_for_macOS_Release.command 47936294548
+```
+
+各完成品と準備結果は `~/Downloads/Rogue_for_macOS_Builds/` 内に保存されます。
+同じタグを使用した公開済みReleaseや、別コミットに属するタグ・下書きは上書きしません。
+同じコミットの下書きへ再実行するときは、既存の下書きの配布ファイルを置き換えることがあります。
+このため再実行前にはGitHub上の下書きの状態を確認してください。
+詳しくは [`gui/build/LOCAL_MAC_RELEASE.md`](gui/build/LOCAL_MAC_RELEASE.md) を参照してください。

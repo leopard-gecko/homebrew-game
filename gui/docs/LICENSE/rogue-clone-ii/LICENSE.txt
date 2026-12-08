@@ -1,0 +1,17 @@
+Rogue Clone II — original source distribution notice
+
+Original Rogue Clone II (Rogue 5.3 clone): Tim Stoehr.
+The following notice appears in the original source files:
+
+This source herein may be modified and/or distributed by anybody who
+so desires, with the following restrictions:
+   1.)  No portion of this notice shall be removed.
+   2.)  Credit shall not be taken for the creation of this source.
+   3.)  This code is not to be traded, sold, or used for personal
+        gain or profit.
+
+Rogue Clone II JEC is a modern port with Japanese/English support.
+All original notices remain in the respective files. No broader license
+or commercial-use permission is asserted for the original code.
+The historical documents retain their respective authorship.
+The curses library is a separate work under its own license.

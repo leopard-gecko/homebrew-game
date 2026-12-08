@@ -16,6 +16,12 @@ files=(
   'gui/build/build-rogues.sh'
   'gui/build/merge-universal.sh'
   'gui/build/package-app.sh'
+  'gui/build/verify-package-docs.py'
+  'gui/docs/始めにお読みください.html'
+  'gui/docs/運命の洞窟への案内書.html'
+  'gui/docs/LICENSE/NOTICE.txt'
+  'gui/docs/LICENSE/rogue5.4.5/LICENSE.TXT'
+  'gui/docs/LICENSE/ローグ・クローン２ 日本語版１.３/README.doc.txt'
   'gui/build/verify-app.sh'
   'gui/build/verify-universal-input.sh'
   'gui/build/sources.json'
@@ -25,6 +31,9 @@ files=(
   'gui/build/verify-version-pair.sh'
   'gui/build/prepare-release.py'
   'gui/build/create-release-draft.sh'
+  'gui/build/verify-local-release.py'
+  'Build_Rogue_for_macOS.command'
+  'Prepare_Rogue_for_macOS_Release.command'
   'rogue-mac.rb'
   'rogue-mac'
   'rogue-crt-tab.applescript'
@@ -48,6 +57,7 @@ python3 - <<'PY_RELEASE_SYNTAX'
 import ast
 from pathlib import Path
 ast.parse(Path('gui/build/prepare-release.py').read_text(encoding='utf-8'))
+ast.parse(Path('gui/build/verify-local-release.py').read_text(encoding='utf-8'))
 PY_RELEASE_SYNTAX
 python3 - <<'PY_CHECK'
 from pathlib import Path

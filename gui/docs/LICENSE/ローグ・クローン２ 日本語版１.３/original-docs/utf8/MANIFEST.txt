@@ -1,0 +1,42 @@
+JROG13EX.LZH:
+  MANIFEST	配布ファイル一覧
+  README.DOC	最初に読むドキュメント
+  OPTIONS.DOS	起動時オプション、環境オプションの説明
+  ROGUE.DOC	ローグの遊び方についてのドキュメント
+  ROGUE.MAN	オリジナルのオンラインマニュアルの和訳
+  ROGUE.COM	ローグ・クローン２　プレイヤーメニューの実行ファイル (1)
+  ROGUE.EXE	ローグ・クローン２　日本語版１．３の実行ファイル (2)
+
+JROG13SO.LZH:
+  ROGUE.H	ローグ・クローン２　日本語版１．３のソースプログラム
+  CURSES.C	〃
+  HIT.C		〃
+  INIT.C	〃
+  INVENT.C	〃
+  LEVEL.C	〃
+  MACHDEP.C	〃
+  MAIN.C	〃
+  MESSAGE.C	〃
+  MONSTER.C	〃
+  MOVE.C	〃
+  OBJECT.C	〃
+  PACK.C	〃
+  PLAY.C	〃
+  RANDOM.C	〃
+  RING.C	〃
+  ROOM.C	〃
+  SAVE.C	〃
+  SCORE.C	〃
+  SPECHIT.C	〃
+  THROW.C	〃
+  TRAP.C	〃
+  USE.C		〃
+  ZAP.C		〃
+  PLAYMENU.C	ローグ・クローン２　プレイヤーメニューのソース
+  INSTALL.BAT	Makefile を作成するバッチファイル
+  BATCHCOM.COM	バッチファイル用ユーティリティー
+--------------------------------------------------------------------------
+(1) MSA 版 Turbo C 1.5 でコンパイルしたのち EXE2BIN で COM 形式に変換し、
+　　さらに石塚氏の COMPACK 1.0 で圧縮したもの。
+(2) MSA 版 Turbo C 1.5 でコンパイルしたのち、Microsoft C 5.1 に付属の
+　　EXEPACK 4.06 で圧縮したもの。

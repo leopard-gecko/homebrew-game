@@ -12,6 +12,7 @@
 | `Assets.car` | `AppIcon`・`jrogue` を含むコンパイル済みアイコン素材 |
 | `Info.plist` | アプリの識別子・表示名・権限説明などの元データ |
 | `build/` | Universal Binaryビルド・結合・アプリ生成・検査のスクリプト |
+| `docs/` | GUI版の利用案内・9バージョン共通案内書・配布用ライセンス文書 |
 
 ## 対応するRogue
 
@@ -20,6 +21,12 @@ Rogue 5.4.5 JEC（通常 `rogue`／隠しモード `rogue54`）、Rogue Clone II
 5.4は2種類のバイナリを収録するため、**ゲーム9種類・実行ファイル10本**です。2つの5.4実行ファイルは同じ `rogue.save` と `rogue.scr` を使用します。ゲーム内部のウィザード認証は変更しません。
 
 GUIと[CUIランチャー `rogue-mac`](../README.md) は、設定およびセーブ・スコア保存先を共有します。ただし、CUI版が起動するHomebrewの `rogue54` とFormulaは、このGUI自動化の対象外です。
+
+## 同梱する利用案内とライセンス
+
+[gui/docs/](docs/) にGUI版のHTML文書2点とライセンス・通知文書を置き、ビルド時にアプリと一緒にGUI配布ZIPへ格納します。書類は `Rogue.app` の外に配置するため、完成アプリの署名には影響しません。変更した文書は次回ビルドから自動で反映されます。
+
+ZIPの最上位には `Rogue.app/`、`始めにお読みください.html`、`運命の洞窟への案内書.html`、`LICENSE/` が並びます。案内書はオフラインで開けますが、GUIの案内書ボタンは引き続きオンラインの案内書を開きます。公開前のライセンス確認に関する注意は [docs/README.md](docs/README.md) を参照してください。
 
 ## Universal GUIアプリをGitHub Actionsから作成する
 

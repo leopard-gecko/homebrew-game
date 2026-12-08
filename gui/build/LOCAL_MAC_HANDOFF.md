@@ -1,4 +1,74 @@
-# Rogue for macOS：GitHub軽量ビルド → Macでアプリ生成
+# Rogue for macOS：ワンクリックでMac上のGUIを生成（第2段階）
+
+**`Build_Rogue_for_macOS.command` をダブルクリック**すると、成功済みの最新の
+`Build Rogue for macOS (finish on local Mac)` 実行回を検索し、GitHubから
+CPU別ゲーム・CUI・引き渡し情報を自動で取得します。その後、同一コミットのソースを取得し、
+Universal Binaryの結合、AppleScriptアプリの生成、アドホック署名、ZIP作成、検証を実行します。
+GitHubへのセルフホストランナー登録は不要です。
+
+## 初回のみ必要な準備
+
+- macOS。GUIの外観を現在の成功済み版に合わせるには**macOS 26を推奨**します。
+- Xcode Command Line Tools（初回に `xcode-select --install`）。
+- HomebrewとGitHub CLI（`brew install gh`）。
+- GitHub CLIで `gh auth login` を一度実行し、GitHubへの認証を済ませておきます。
+- インターネット接続。`git`、Python 3、`osacompile`、`codesign`、`lipo` 等が利用可能であること。
+
+## 使い方（毎回）
+
+1. GitHubの軽量ワークフローが成功していることを確認します。**すでに成功済みの実行回を再利用できます。**
+2. リポジトリ一式をダウンロードして展開し、ルートにある **`Build_Rogue_for_macOS.command` をダブルクリック**します。
+3. Terminalに進行状況が表示されます。すべて成功したら、表示された完成先を確認します。
+
+完成品の保存先は `~/Downloads/Rogue_for_macOS_Builds/Run_実行番号/dist/` です。
+同じ実行回を再処理する場合は `_2`、`_3` など別フォルダに保存します。既存の結果は上書きしません。
+
+| 完成品 | 内容 |
+| --- | --- |
+| `Rogue.app` | Macで作成・署名したGUIアプリ |
+| `Rogue_for_macOS_Universal.zip` | そのGUIアプリの配布用ZIP（追加のZIP包装なし） |
+| `rogue-mac-0.67.tar.gz` | 同じソースコミットのCUI配布物（バージョン番号は自動） |
+| `SHA256SUMS` | GUI ZIPとCUI tar.gzのチェックサム |
+
+すべての操作記録は各作業フォルダの `build.log` に保存します。エラー時は処理を停止し、
+失敗した実行回の情報を残します。
+
+### ターミナルからの指定（任意）
+
+```bash
+# 最新の成功済みビルドを取得し、Rogue.appまで作成
+bash Build_Rogue_for_macOS.command
+
+# GitHub Actionsの特定の成功済み実行番号を使用する
+bash Build_Rogue_for_macOS.command 47936294548
+
+# 取得・コミット・SHA-256の確認だけ実行（GUIは生成しない）
+bash Build_Rogue_for_macOS.command 47936294548 --verify-only
+```
+
+`--verify-only` はリリース前のデータ照合にも利用できます。GUIのコンパイルと署名は行いません。
+
+## 実施するチェックと安全性
+
+- 実行番号を省略した場合は、標準ブランチの**成功済み軽量ワークフロー**の最新の1回だけを選択します。
+- 選択した実行回が指定リポジトリ・軽量ワークフロー・標準ブランチ・成功済みであることを検査します。
+- AppleScriptとビルドスクリプトは、その実行回の**正確なソースコミット**から取得します。
+- 四つのArtifactsは、**すべて同一GitHub Actions実行番号**から取得します。
+- ソースコミット、各ゲームの固定ソースSHA、CUI版数、引き渡しメタデータ、SHA-256を確認します。
+- Universal結合後は両アーキテクチャとmacOS標準の動的ライブラリ依存を確認します。
+- 署名後およびZIP再展開後に、`verify-app.sh` でアプリ構成・署名を確認します。
+- GUI・CUIのバージョンが不一致なら停止します。
+- **GitHub Releaseは作成も公開もしません。** Homebrew Formulaも自動で変更しません。
+
+一般配布にはDeveloper ID署名とApple公証が別途必要です。今回の署名は開発・検証用の**アドホック署名**です。
+Finderで`.command`の起動が制限された場合は、コードの入手元と内容を確認してから、
+Terminalで `bash Build_Rogue_for_macOS.command` を実行してください。
+未知のファイルに対して無条件に隔離属性を解除することはおすすめしません。
+
+## 従来の手動手順
+
+以下は第1段階で用意した手動手順です。ワンクリック版でも同じ検証・結合スクリプトを使います。
+
 
 ## この段階で実装した範囲
 
@@ -93,3 +163,9 @@ printf '完成: %s\n' "$WORK/dist/Rogue_for_macOS_Universal.zip"
 - GUIはアドホック署名であり、Developer ID署名・Apple公証済みの一般配布物ではありません。
 - この軽量ワークフローではGitHub Releaseを作成・更新しません。
 - 手元でのmacOS 26環境の実行・GUI描画テストは、実機での確認が必要です。
+
+## ローカルMacからGitHub Release下書きを作成する場合
+
+第2段階のワンクリックビルドが成功した後は、再ビルドせずに
+`Prepare_Rogue_for_macOS_Release.command` をダブルクリックしてください。
+詳細は [LOCAL_MAC_RELEASE.md](LOCAL_MAC_RELEASE.md) を参照してください。
