@@ -205,7 +205,7 @@ toggle_wizard_mode() {
     fi
     if ! read_wizard_password; then return 1; fi
     case "$ANSWER" in
-        'cute,huh'|'bathtub'|'nandesuka?'|'snortwuf')
+        'cute,huh'|'bathtub'|'nandesuka?'|'snortwuf'|'frobble')
             ANSWER=''
             if ! write_profile_value Savedmywizardmode on; then
                 wait_for_return || :

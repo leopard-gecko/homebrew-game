@@ -1973,7 +1973,7 @@ on wizardKeyAction:sender
 		else
 			set wizardReply to display dialog "魔法使いの合言葉は？" default answer "" buttons {"OK"} default button "OK"
 		end if
-		if text returned of wizardReply is "cute,huh" or text returned of wizardReply is "bathtub" or text returned of wizardReply is "nandesuka?" or text returned of wizardReply is "snortwuf" then
+		if text returned of wizardReply is "cute,huh" or text returned of wizardReply is "bathtub" or text returned of wizardReply is "nandesuka?" or text returned of wizardReply is "snortwuf" or text returned of wizardReply is "frobble" then
 			set mywizardmode to "on"
 			-- Immediately switch the 5.4 executable without requiring an app restart.
 			my applyGameVersionSettings()
