@@ -12,6 +12,7 @@ import hashlib
 import json
 import sys
 from pathlib import Path
+from unicodedata import normalize
 
 ROOT = Path(__file__).resolve().parents[2]
 BUILD_FILES = (
@@ -52,26 +53,62 @@ def git_blob_id(path: Path) -> str:
     return hashlib.sha1(f'blob {len(content)}\0'.encode('ascii') + content).hexdigest()
 
 
+def normalized_path(name: str) -> str:
+    """Compare macOS NFD paths with GitHub NFC paths, without renaming files.
+
+    macOS filesystems and ZIP extraction can expose decomposed Unicode paths.
+    Normalizing names for lookup is safe only if ambiguities are rejected.
+    File contents are always checked byte-for-byte using Git object IDs.
+    """
+    return normalize('NFC', name)
+
+
 def main() -> None:
     if len(sys.argv) != 2:
         raise SystemExit('Usage: verify-local-remote-source.py GITHUB_TREE_JSON')
     tree = json.loads(Path(sys.argv[1]).read_text(encoding='utf-8'))
     if tree.get('truncated') is not False or not isinstance(tree.get('tree'), list):
         raise ValueError('GitHub returned an incomplete/non-recursive tree; refusing release')
-    remote = {entry['path']: entry['sha'] for entry in tree['tree']
-              if entry.get('type') == 'blob' and isinstance(entry.get('path'), str)}
+
+    # GitHub tree paths typically use NFC; Finder/ditto may give local NFD.
+    # Do not discard collisions, even when the two blob SHA values are equal.
+    remote = {}
+    for entry in tree['tree']:
+        if entry.get('type') != 'blob' or not isinstance(entry.get('path'), str):
+            continue
+        original = entry['path']
+        name = normalized_path(original)
+        if name in remote:
+            raise ValueError(
+                f'GitHub tree has duplicate Unicode-normalized paths: '
+                f'{remote[name][0]!r}, {original!r}'
+            )
+        remote[name] = (original, entry['sha'])
+
     docs = ROOT / 'gui/docs'
-    files = list(BUILD_FILES) + sorted(str(p.relative_to(ROOT)) for p in docs.rglob('*') if p.is_file())
+    files = list(BUILD_FILES) + sorted(
+        str(p.relative_to(ROOT)) for p in docs.rglob('*') if p.is_file()
+    )
     if len(files) < 39:
         raise ValueError('Local release source files are incomplete')
+
     failures = []
+    seen_local = {}
     for name in files:
+        key = normalized_path(name)
+        if key in seen_local:
+            failures.append(
+                f'duplicate local Unicode-normalized paths: '
+                f'{seen_local[key]!r}, {name!r}'
+            )
+            continue
+        seen_local[key] = name
         local = ROOT / name
         if not local.is_file():
             failures.append(f'missing local file: {name}')
-        elif remote.get(name) is None:
+        elif key not in remote:
             failures.append(f'not committed to GitHub: {name}')
-        elif git_blob_id(local) != remote[name]:
+        elif git_blob_id(local) != remote[key][1]:
             failures.append(f'local file differs from GitHub: {name}')
     if failures:
         print(f'Source comparison failed ({len(failures)} of {len(files)} files):', file=sys.stderr)
