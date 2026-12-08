@@ -3,7 +3,7 @@ class RogueMac < Formula
   homepage "https://leopard-gecko.github.io/jrogue/"
   url "https://github.com/leopard-gecko/homebrew-game/releases/download/v0.67/rogue-mac-0.67.tar.gz"
   version "0.67"
-  sha256 "1c520001391983c338fef4899b0aca006870e01666c65b264ab199f7db6e50ad"
+  sha256 "7b2f1f82b7a83c36d8a9c4e17ba230aca65025b994049bd6bed7a226f21df4c1"
   depends_on :macos
   depends_on "leopard-gecko/game/rogue54"
   depends_on "leopard-gecko/game/rogue-c3"
