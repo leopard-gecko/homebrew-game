@@ -1,51 +1,61 @@
-# Rogue for macOS — ローカルビルドとRelease
+# Rogue for macOS — ローカルビルドとリリース
 
-Apple Silicon Mac 1台で、9種類のRogue（実行ファイル10本）をarm64・x86_64向けにビルドし、GUI版ZIPとCUI版tar.gzを作成します。GitHub Actionsは使用しません。
+GUI版・CUI版をMac上でビルドし、GitHub Releaseの非公開下書きを準備するための手順です。GitHub Actionsは使用しません。
 
-## 準備
+## リリースまでの操作手順
 
-- XcodeまたはXcode Command Line Tools、Rosettaを導入します。
-- ソースの取得先と固定コミットは `gui/build/sources.json`、GUI/CUI共通の版数は `gui/Info.plist` で管理します。
-- 初回はゲームソース取得にネット接続が必要な場合があります。取得後はローカルキャッシュを利用できます。
+1. **版数を変更する。** `gui/Info.plist` の `CFBundleShortVersionString` を変更します。GUI版・CUI版共通の版数は、この1か所で管理します。必要に応じて `gui/docs/始めにお読みください.html` の更新履歴も編集します。
+2. **ローカルでビルドする。** ルートの `Build_Rogue_for_macOS.command` をダブルクリックします。両CPU向けのゲーム、Universal Binary、GUI版ZIP、CUI版tar.gzを生成します。
+3. **完成品を確認し、ソースをGitHubに反映する。** GUI・CUIの動作をMacで確認し、変更したソースや文書を `leopard-gecko/homebrew-game` の標準ブランチへコミットします。
+4. **Releaseの非公開下書きを作る。** `Prepare_Rogue_for_macOS_Release.command` をダブルクリックし、表示されるタグ名（例：`v0.68`）を入力して承認します。既存タグ・Releaseは上書きしません。
+5. **GitHubのWeb画面でReleaseを公開する。** 下書きに添付されたGUI版ZIP・CUI版tar.gzを確認してから、手動で公開します。
+6. **Homebrew Formulaを更新する。** Release準備フォルダの `rogue-mac.rb` をリポジトリ直下の `rogue-mac.rb` に反映してコミットします。**Formulaの更新はRelease公開後**に行います。
 
-## ビルド
+※ 版数を変えずにHTMLの更新履歴などを修正した場合も、配布ZIPに反映するには再ビルドが必要です。Release準備処理はFormulaの**更新候補を生成するだけ**で、自動コミットはしません。
 
-リポジトリのルートで `Build_Rogue_for_macOS.command` をダブルクリックします。Terminalからも実行できます。
+## 準備とビルド
 
-```bash
-bash Build_Rogue_for_macOS.command               # 全工程
-bash Build_Rogue_for_macOS.command --check-only  # 環境検査だけ
-bash Build_Rogue_for_macOS.command --offline     # 取得済みソースだけで実行
-```
-
-arm64・x86_64各10本のビルド、Universal Binaryへの結合、GUI/CUIの作成、署名・内容検証を順に実行します。完成品の保存先は次のとおりです。
-
-```text
-~/Downloads/Rogue_for_macOS_Builds/Local_Stage3_日時/stage2/dist/
-  Rogue_for_macOS_Universal.zip  （Rogue.app、案内書、LICENSE）
-  rogue-mac-0.67.tar.gz          （CUI版。実際の版数に連動）
-  SHA256SUMS
-```
-
-工程を分ける場合は `gui/build/` の内部スクリプト `build-local-native.sh`（CPU別ビルド）と `package-local-release.sh`（結合・配布物作成）をTerminalから個別に実行できます。第2段階は第1段階の成果物を再利用し、再コンパイルしません。
-
-## GitHub Releaseの非公開下書き
-
-1. 完成したGUI/CUIの動作を確認し、ソースをGitHubの `leopard-gecko/homebrew-game` に反映します。
-2. GitHub CLIを用意します（必要に応じて `brew install gh`、`gh auth login`）。
-3. `Prepare_Rogue_for_macOS_Release.command` をダブルクリックします。内容を確認し、画面の指示に従ってタグ名を入力します。
+Apple Silicon MacにXcodeまたはXcode Command Line ToolsとRosettaを用意してください。ゲームの取得先と固定コミットは `gui/build/sources.json` に記載しています。初回のソース取得にはネット接続が必要な場合がありますが、取得済みソースはキャッシュから再利用できます。
 
 ```bash
-bash Prepare_Rogue_for_macOS_Release.command --dry-run  # ローカル検証のみ
-bash Prepare_Rogue_for_macOS_Release.command            # 下書き作成
+# ビルド環境の検査のみ
+bash Build_Rogue_for_macOS.command --check-only
+
+# GUI・CUIをすべてビルド
+bash Build_Rogue_for_macOS.command
+
+# 取得済みソースを使ったオフラインビルド
+bash Build_Rogue_for_macOS.command --offline
 ```
 
-最新の `Local_Stage3_*` が使われます。別のビルドを使う場合は `--build <ビルドフォルダ>` で指定できます。`--dry-run` ではGitHubへのソース照合・下書き作成を行いません。
+完成品は `~/Downloads/Rogue_for_macOS_Builds/Local_Stage3_日時/stage2/dist/` に保存されます。
 
-Release用ファイルは該当ビルドの `release-ready/`（既存なら番号付き）に保存されます。GitHubとの照合は **`gui/Info.plist`、`gui/build/sources.json`、GUI AppleScript、`rogue-mac` の4ファイルだけ**です。その他のREADME・ライセンス・補助スクリプトのGitHub一致確認は行いません。完成した配布物のSHA-256・署名・版数確認、既存タグ・Releaseの上書き防止は維持します。**自動公開は行いません**。公開はGitHubのWeb画面で手動実施し、Homebrew Formulaの更新候補も必要に応じて手動反映します。
+| 完成品 | 内容 |
+| --- | --- |
+| `Rogue_for_macOS_Universal.zip` | `Rogue.app`、HTML案内書2点、`LICENSE/` |
+| `rogue-mac-<版数>.tar.gz` | CUIランチャーの配布ファイル |
+| `SHA256SUMS` | 配布アーカイブのSHA-256 |
 
-## 注意とトラブル対応
+必要な場合は、`gui/build/build-local-native.sh`（CPU別ビルド）と `gui/build/package-local-release.sh`（Universal化・配布物作成）を個別に利用できます。普段はルートの起動ファイル1つで十分です。
 
-- ビルド失敗時は `Local_Stage3_日時/build.log`、Release準備失敗時は同じフォルダの `release_stage4_日時.log` を確認してください。
-- `--check-only` と `--dry-run` の成功は、全ビルドやGitHub Release作成の成功を意味しません。
-- GUIの署名は**アドホック署名**です。Developer ID署名・Apple公証は行いません。
+## Release準備
+
+GitHub CLIを使う場合は、事前に `brew install gh` と `gh auth login` で準備してください。下書き作成時にはGitHubへの書き込み権限が必要です。
+
+```bash
+# GitHubに書き込まず、完成品を検証してRelease用ファイルを準備
+bash Prepare_Rogue_for_macOS_Release.command --dry-run
+
+# 主要ソースの照合後、非公開下書きを新規作成
+bash Prepare_Rogue_for_macOS_Release.command
+```
+
+通常は最新の `Local_Stage3_*` を使用します。別のビルドを指定する場合は `--build <ビルドフォルダ>` を使います。Release用のZIP、tar.gz、`SHA256SUMS`、`RELEASE_NOTES.md`、Formula更新候補は、対象ビルド内の `release-ready/`（既存の場合は番号付き）に保存されます。
+
+GitHubとの自動照合は **`gui/Info.plist`、`gui/build/sources.json`、`gui/Rogue_for_macOS.applescript`、`rogue-mac` の4ファイルのみ**です。ほかの変更もRelease公開前にGitHubへ反映してください。`--dry-run` ではGitHubとの照合も下書き作成も行いません。Releaseは自動公開されません。
+
+## エラー時・配布時の注意
+
+- ビルドのログは `Local_Stage3_日時/build.log`、Release準備のログは `release_stage4_日時.log` に保存されます。
+- `--check-only`、`--dry-run` の成功は、実ビルドやGitHubへの下書き登録の成功を意味しません。
+- GUIアプリは**アドホック署名**です。Developer ID署名・Apple公証は行っていません。配布前にMacで実際の起動を確認してください。
