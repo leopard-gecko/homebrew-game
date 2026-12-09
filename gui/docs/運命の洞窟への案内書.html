@@ -1080,7 +1080,7 @@ if (document.readyState === "loading") { document.addEventListener("DOMContentLo
 </tr>
 <tr>
 <td align="left">S</td>
-<td align="justify">"save game"。現在のゲームをファイルに保存する。デフォルトのセーブファイルを使うかを尋ねる。<i>警告：</i>ローグはセーブのコピーは起動させない上に、セーブされたゲームを再開すると直ちにセーブファイルを削除する。これは、危険なところでゲームをセーブして死んでしまったらゲームをやり直すことをさせないようにするためである。<br/>セーブファイルをデフォルトで保存した場合は、ゲームを再開するためには以下のようにする。<br/>
+<td align="justify">"save game"。現在のゲームをファイルに保存する。デフォルトのセーブファイルを使うかを尋ねる。<i>警告：</i>ローグはセーブのコピーは起動させない上に、セーブされたゲームを正常に再開した場合にのみ元のセーブファイルを削除する。再開できなかった場合、元のセーブファイルは削除されない。これは、危険なところでゲームをセーブして死んでしまったらゲームをやり直すことをさせないようにするためである。<br/>セーブファイルをデフォルトで保存した場合は、ゲームを再開するためには以下のようにする。<br/>
 <pre class="prompt">rogue -r</pre>
                         ファイル名を指定して保存した場合は、以下のようにローグの引数としてファイル名を指定する。
                         <pre class="prompt">rogue <i>save_file</i></pre>
@@ -1229,12 +1229,12 @@ if (document.readyState === "loading") { document.addEventListener("DOMContentLo
 <p align="justify" class="padding_option">このオプションが設定されている場合、移動が終わるまで表示されない。これによりCPUと表示の時間がかなり節約される。遅い端末を使っている場合、このオプションのデフォルトは<i>jump</i>（移動中の表示を行わない）になる。</p>
 <p align="justify"><b>seefloor</b>[<i>seefloor</i>]（ランプで照らされた床を表示）</p>
 <p align="justify" class="padding_option">暗い部屋を移動するときにプレイヤーの周りに床を表示する。文字の量のために、遅い端末を使っているときは<i>noseefloor</i>（床を表示しない）がデフォルトである。</p>
-<p align="justify"><b>passgo</b>[<i>passgo</i>]（通路の角で止まらない）</p>
+<p align="justify"><b>passgo</b>[<i>nopassgo</i>]（通路の角で止まらない）</p>
 <p align="justify" class="padding_option">通路の曲がり角に従って進む。通路を通って石や壁にぶつかると、ローグは右か左のどちらかに曲がれるかどうかを判別する。片方向だけに曲がれる場合にはその方向に曲がる。どちらにも曲がれるかどちらにも曲がれない場合は立ち止まる。</p>
 <p align="justify"><b>tombstone</b>[<i>tombstone</i>]（死んだときに墓石を表示）</p>
 <p align="justify" class="padding_option">プレイヤーが死んでしまったとき、最後に墓石を表示する。これは良いものだが遅くなるので、望むなら無効にできる。</p>
-<p align="justify"><b>inven</b>[<i>overwrite</i>]（持ち物の表示方式）</p>
-<p align="justify" class="padding_option">持ち物リストのタイプ。これには<i>上書き(overwrite)</i>、<i>低速(slow)</i>、<i>クリア(clear)</i>の３つのうちいずれかを設定できる。<i>上書き(overwrite)</i>を選ぶと、持ち物リストが要求されたときか、「どのアイテムを表示しますか？」の質問で「*」を選んだときに、リストが地図上に上書きされる。しかし、リストが画面よりも長い場合は画面は消去される。<i>低速(slow)</i>ではリストは一度に一項目ずつ画面の上部に表示される。<i>クリア(clear)</i>では画面は消去されてリストが表示され、洞窟の階数が再表示される。clear-to-end-of-line機能を持たない端末では速度を考慮して<i>クリア(clear)</i>がデフォルトとなる。</p>
+<p align="justify"><b>inven</b>[<i>clear / overwrite</i>]（持ち物の表示方式）</p>
+<p align="justify" class="padding_option">持ち物リストのタイプ。これには<i>上書き(overwrite)</i>、<i>低速(slow)</i>、<i>クリア(clear)</i>の３つのうちいずれかを設定できる。<i>上書き(overwrite)</i>を選ぶと、持ち物リストが要求されたときか、「どのアイテムを表示しますか？」の質問で「*」を選んだときに、リストが地図上に上書きされる。しかし、リストが画面よりも長い場合は画面は消去される。<i>低速(slow)</i>ではリストは一度に一項目ずつ画面の上部に表示される。<i>クリア(clear)</i>では画面は消去されてリストが表示され、洞窟の階数が再表示される。初期値は端末の機能によって自動的に選ばれる。clear-to-end-of-line（行末消去）機能を持つ端末では<i>クリア(clear)</i>、持たない端末では<i>上書き(overwrite)</i>がデフォルトとなる。</p>
 <p align="justify"><b>name</b> [<i>アカウント名</i>]（プレイヤー名）</p>
 <p align="justify" class="padding_option">プレイヤーの名前。得点者リストのトップ10に入ったときに使われる。</p>
 <p align="justify"><b>fruit</b>[<i>ネバネバかび</i>]（好きな果物）</p>
