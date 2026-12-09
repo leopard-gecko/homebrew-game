@@ -1,9 +1,9 @@
 class Rogue34 < Formula
   desc "Reconstructed Rogue 3.4 with Japanese/English and modern terminal support"
   homepage "https://github.com/leopard-gecko/rogue_3.4_jec"
-  url "https://github.com/leopard-gecko/rogue_3.4_jec/releases/download/v003/rogue_3.4_jec-003.tar.gz"
-  version "3.4.003"
-  sha256 "e723e294d3179fdefc2e499d55b0937371c113653f11eba4ad4fa9617a1b4423"
+  url "https://github.com/leopard-gecko/rogue_3.4_jec/releases/download/v004/rogue_3.4_jec-src.tar.gz"
+  version "3.4.004"
+  sha256 "48d58c5d75f34bbb92a6365fff86393166d1c067e4a74d0213ad726f70e64322"
 
   def install
     system "make", "-C", "src", "install", "PREFIX=#{prefix}", "PROG=rogue34"
