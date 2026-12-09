@@ -1,10 +1,9 @@
 class RogueC2 < Formula
   desc "Rogue Clone II with Japanese/English switching and modern terminal support"
   homepage "https://github.com/leopard-gecko/rogue_clone_ii_jec"
-  url "https://github.com/leopard-gecko/rogue_clone_ii_jec/releases/download/v003/rogue_clone-ii.jec.001_src.tar.gz"
-  version "clone-ii.jec.001"
-  revision 2
-  sha256 "5bfd4ee8cbbaa6848b28f741773402b4fe43cc1abe4970b4bb3f9296382086ce"
+  url "https://github.com/leopard-gecko/rogue_clone_ii_jec/releases/download/v004/rogue_clone-ii.jec_src.tar.gz"
+  version "clone-ii.jec.004"
+  sha256 "c073541b21742d3c6c59168f5a2978d84b1a214d7fdd1091fe5ef4628b7d5cd8"
 
   def install
     system "sh", "./configure", "--prefix=#{prefix}", "--program=rogue-c2"

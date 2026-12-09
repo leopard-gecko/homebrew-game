@@ -1,10 +1,10 @@
 class Roguehe < Formula
   desc "Rogue Hybrid Edition with selectable monster rules and Japanese/English support"
   homepage "https://github.com/leopard-gecko/rogue_hybrid_edition"
-  url "https://github.com/leopard-gecko/rogue_hybrid_edition/releases/download/v002/rogue_hybrid_edition-002.tar.gz"
-  version "108"
-  revision 1
-  sha256 "c55df10a6c209a5665cc640a561b29b2ab1a8b3a14695f96860074bd8569ee72"
+  url "https://github.com/leopard-gecko/rogue_hybrid_edition/releases/download/v003/rogue_hybrid_edition-src.tar.gz"
+  version "0.003"
+  version_scheme 1
+  sha256 "69ecd4c03a03400dc7e70aa3a05a17296a9e2dba27240db3eca86043dbe96cf4"
 
   def install
     args = %W[

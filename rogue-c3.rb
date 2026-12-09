@@ -1,9 +1,9 @@
 class RogueC3 < Formula
   desc "Rogue Clone III with Japanese, color, and macOS fixes"
   homepage "https://leopard-gecko.github.io/jrogue/"
-  url "https://github.com/leopard-gecko/rogue_clone_iii_jec/releases/download/v005/rogue-clone-iii-005-src.tar.gz"
-  version "clone-iii.jec.005"
-  sha256 "8ad83efac94b71db440ca1521fc0e384640dda50175f8ca9ae65088c98ab126a"
+  url "https://github.com/leopard-gecko/rogue_clone_iii_jec/releases/download/v006/rogue-clone-iii-src.tar.gz"
+  version "clone-iii.jec.006"
+  sha256 "6cf388450d3cecfb8932cf3cd8ed7e160c678ba38c077ee1ada61e55f423ea1d"
 
   def install
     args = %W[
