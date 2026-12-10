@@ -10,6 +10,8 @@ GUI版には9種類のRogueを10本のUniversal Binaryとして同梱します�
 
 ## ビルドとリリース
 
+**ビルド時の版数入力と、成功時の `Info.plist` のみの自動コミットに対応しています。Release準備時には未送信コミットを確認してからGitHubへpushします。**
+
 **操作方法は [LOCAL_BUILD_README.md](LOCAL_BUILD_README.md) にまとめています。** 版数変更からRelease公開、Homebrew Formula更新までの順序もこちらを参照してください。
 
 通常操作する起動ファイルは次の2つです。

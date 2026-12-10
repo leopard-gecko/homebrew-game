@@ -4,14 +4,14 @@ GUI版・CUI版をMac上でビルドし、GitHub Releaseの非公開下書きを
 
 ## リリースまでの操作手順
 
-1. **版数を変更する。** `gui/Info.plist` の `CFBundleShortVersionString` を変更します。GUI版・CUI版共通の版数は、この1か所で管理します。必要に応じて `gui/docs/始めにお読みください.html` の更新履歴も編集します。
-2. **ローカルでビルドする。** ルートの `Build_Rogue_for_macOS.command` をダブルクリックします。両CPU向けのゲーム、Universal Binary、GUI版ZIP、CUI版tar.gzを生成します。
-3. **完成品を確認し、ソースをGitHubに反映する。** GUI・CUIの動作をMacで確認し、変更したソースや文書を `leopard-gecko/homebrew-game` の標準ブランチへコミットします。
-4. **Releaseの非公開下書きを作る。** `Prepare_Rogue_for_macOS_Release.command` をダブルクリックし、表示されるタグ名（例：`v0.68`）を入力して承認します。既存タグ・Releaseは上書きしません。
+1. **ビルド時に版数を入力する。** `Build_Rogue_for_macOS.command` の起動時に新しい版数（例：`0.69`）を入力します。Returnだけなら変更しません。`gui/Info.plist` の `CFBundleShortVersionString` がGUI・CUI共通の唯一の版数指定元です。必要に応じて `gui/docs/始めにお読みください.html` の更新履歴は手動で編集します。
+2. **ローカルでビルドする。** 両CPU向けのゲーム、Universal Binary、GUI版ZIP、CUI版tar.gzを生成します。ビルドに成功すると、Git作業コピーでは版数変更だけを `git commit --only` で自動コミットします（**pushはしません**）。ビルド失敗時はコミットせず、入力した新しい版数は `Info.plist` に残ります。
+3. **完成品を確認し、版数以外の変更をコミットする。** GUI・CUIの動作をMacで確認し、変更したゲーム固定ソース、GUI・CUIソース、案内書、ライセンス、ビルド補助スクリプトなどは必要に応じて手動でコミットします。自動コミットの対象は `gui/Info.plist` **だけ**です。
+4. **GitHubへ同期して非公開Release下書きを作る。** `Prepare_Rogue_for_macOS_Release.command` をダブルクリックします。未送信コミットの一覧を確認し、`PUSH master`（実際の標準ブランチ名に応じた表示）と入力すると通常のpushを行います。その後、GitHubの主要4ファイルを照合し、表示されたタグ名（例：`v0.69`）を入力して非公開下書きを作ります。既存タグ・Releaseは上書きしません。
 5. **GitHubのWeb画面でReleaseを公開する。** 下書きに添付されたGUI版ZIP・CUI版tar.gzを確認してから、手動で公開します。
 6. **Homebrew Formulaを更新する。** Release準備フォルダの `rogue-mac.rb` をリポジトリ直下の `rogue-mac.rb` に反映してコミットします。**Formulaの更新はRelease公開後**に行います。
 
-※ 版数を変えずにHTMLの更新履歴などを修正した場合も、配布ZIPに反映するには再ビルドが必要です。Release準備処理はFormulaの**更新候補を生成するだけ**で、自動コミットはしません。
+※ 版数を変えずにHTMLの更新履歴などを修正した場合も、配布ZIPに反映するには再ビルドが必要です。Release準備処理はFormulaの**更新候補を生成するだけ**で、Formulaを自動コミットしません。
 
 ## 準備とビルド
 
@@ -21,12 +21,17 @@ Apple Silicon MacにXcodeまたはXcode Command Line Toolsを用意してくだ�
 # ビルド環境の検査のみ
 bash Build_Rogue_for_macOS.command --check-only
 
-# GUI・CUIをすべてビルド
+# GUI・CUIをすべてビルド（対話端末なら版数の入力を求めます）
 bash Build_Rogue_for_macOS.command
+
+# 版数を直接指定してビルド（対話プロンプトなし）
+bash Build_Rogue_for_macOS.command --set-version 0.69
 
 # 取得済みソースを使ったオフラインビルド
 bash Build_Rogue_for_macOS.command --offline
 ```
+
+版数入力は空欄のReturnで変更なしとなります。`--check-only` では版数変更・コミットを行わず、`--set-version` との併用もできません。ZIP展開などGit管理外からビルドした場合は自動コミットを省略します。`Info.plist` に版数以外の差分や既存のステージ済み変更がある場合、誤コミット防止のため停止します。Gitコミットには `git config user.name` / `git config user.email` の設定が必要です。
 
 完成品は `~/Downloads/Rogue_for_macOS_Builds/Local_Stage3_日時/stage2/dist/` に保存されます。
 
@@ -46,13 +51,15 @@ GitHub CLIを使う場合は、事前に `brew install gh` と `gh auth login` �
 # GitHubに書き込まず、完成品を検証してRelease用ファイルを準備
 bash Prepare_Rogue_for_macOS_Release.command --dry-run
 
-# 主要ソースの照合後、非公開下書きを新規作成
+# 未送信コミットを確認してpush、主要ソース照合後に非公開下書きを作成
 bash Prepare_Rogue_for_macOS_Release.command
 ```
 
 通常は最新の `Local_Stage3_*` を使用します。別のビルドを指定する場合は `--build <ビルドフォルダ>` を使います。Release用のZIP、tar.gz、`SHA256SUMS`、`RELEASE_NOTES.md`、Formula更新候補は、対象ビルド内の `release-ready/`（既存の場合は番号付き）に保存されます。
 
-GitHubとの自動照合は **`gui/Info.plist`、`gui/build/sources.json`、`gui/Rogue_for_macOS.applescript`、`rogue-mac` の4ファイルのみ**です。ほかの変更もRelease公開前にGitHubへ反映してください。`--dry-run` ではGitHubとの照合も下書き作成も行いません。Releaseは自動公開されません。
+Release準備時は、標準ブランチ上で追跡対象の変更がすべてコミット済みであり、Git未登録の追加ファイルもないことを確認します（今回追加した内部スクリプト3本もGitへの登録が必要です）。GitHub側が先行している場合は自動マージせず停止します。push前には未送信コミット全体の一覧と変更ファイルを表示し、確認入力を求めます。**版数変更以外のコミットも含まれる可能性があるため、表示内容を必ず確認してください。** `--yes` は無人でのpushを許可せず、未送信コミットがあれば停止します。Git管理外のZIP展開版ではpushを省略し、従来どおりGitHub側の照合だけを行います。
+
+GitHubとの自動照合は **`gui/Info.plist`、`gui/build/sources.json`、`gui/Rogue_for_macOS.applescript`、`rogue-mac` の4ファイルのみ**です。ほかの変更もRelease公開前にGitHubへ反映してください。`--dry-run` ではGitHubとの照合・push・下書き作成を行いません。Releaseは自動公開されません。
 
 ## エラー時・配布時の注意
 

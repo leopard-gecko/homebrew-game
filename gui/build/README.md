@@ -24,3 +24,11 @@
 - GitHubとの照合対象は版数、固定コミット、GUI本体、CUI本体の4ファイルです。既存タグ・Releaseは上書きせず、下書きは自動公開しません。Formulaは更新候補のみ生成します。
 
 ルートの起動ファイルは `Build_Rogue_for_macOS.command` と `Prepare_Rogue_for_macOS_Release.command` の2つです。内部スクリプトを直接実行する必要は通常ありません。
+
+## バージョン指定とGitHub同期
+
+- `version-plist.py`：`Info.plist` の版数を読み取り、XMLの他の部分を変えずに書き換える。`--verify-version-only-from-stdin` で版数以外の差分を拒否する。
+- `commit-version.sh`：ビルド前に版数以外の差分やステージ済み変更がないか確認し、ビルド成功後だけ `git commit --only -- gui/Info.plist` する。Git管理外のZIP展開版ではスキップする。
+- `sync-release-git.sh`：Release準備時に対象GitHubリポジトリ・標準ブランチ・Gitの未コミット変更・既存タグを検証し、未送信コミットを一覧表示する。明示確認を得た場合のみ通常の `git push` を実行する。`--yes` ではpushしない。
+
+`--check-only`、`--dry-run` はローカルソースやGitHubへ書き込まない。Releaseとタグの上書き、強制push、Formulaの自動コミットは行わない。操作の順序はルートの `LOCAL_BUILD_README.md` を参照。

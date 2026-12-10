@@ -8,10 +8,15 @@ umask 077
 repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 stage1_script="$repo_root/gui/build/build-local-native.sh"
 stage2_script="$repo_root/gui/build/package-local-release.sh"
+version_script="$repo_root/gui/build/version-plist.py"
+commit_script="$repo_root/gui/build/commit-version.sh"
 base="$HOME/Downloads/Rogue_for_macOS_Builds"
 work=''
 offline=0
 check_only=0
+requested_version=
+version_flag=0
+packages_verified=0
 
 show_help() {
   cat <<'HELP'
@@ -24,12 +29,15 @@ Rogue for macOS — 完全ローカルビルド
 オプション:
   --check-only   macOSのツールチェーンと必要なローカルファイルを事前検査
   --offline      取得済みのGitソースキャッシュだけでビルドする
+  --set-version VERSION  バージョンを指定してビルド（例: 0.69）
+                 ダブルクリック時は入力欄が表示され、Returnで現行版数を維持
+                 ビルド成功後、Info.plistの版数変更だけを自動コミット
   --help         この説明を表示
 
 出力: ~/Downloads/Rogue_for_macOS_Builds/Local_Stage3_日時/
 配布物: 上記フォルダのstage2/dist/
 ソースキャッシュ: ~/Library/Caches/Rogue-for-macOS/Sources/
-GitHub Actions・GitHub Releaseの作成や公開は行いません。
+GitHub Actions・Releaseの作成や公開、GitHubへのpushは行いません。
 HELP
 }
 
@@ -44,6 +52,10 @@ finish() {
       echo 'GUI版・CUI版のローカルビルドが完了しました。'
     fi
   else
+    if [[ "$packages_verified" -eq 1 ]]; then
+      echo 'GUI/CUI配布物は作成済みですが、Gitの版数コミット処理が失敗しました。' >&2
+      echo '配布物は保持されています。Gitのメッセージを確認してください。' >&2
+    fi
     printf 'ローカルビルドでエラーが発生しました（終了コード %s）。\n' "$status" >&2
     if [[ -n "$work" ]]; then
       printf '統合ログ: %s/build.log\n' "$work" >&2
@@ -66,16 +78,25 @@ while [[ "$#" -gt 0 ]]; do
   case "$1" in
     --check-only) check_only=1; shift ;;
     --offline) offline=1; shift ;;
+    --set-version)
+      [[ "$#" -ge 2 && "$version_flag" -eq 0 && -n "$2" ]] || {
+        echo "--set-versionには版数を1つ指定してください。" >&2; exit 2;
+      }
+      version_flag=1; requested_version="$2"; shift 2 ;;
     --help|-h) trap - EXIT; show_help; exit 0 ;;
     *) printf '不明な引数: %s\n' "$1" >&2; show_help >&2; exit 2 ;;
   esac
 done
 
+[[ "$check_only" -eq 0 || "$version_flag" -eq 0 ]] || {
+  echo "--check-onlyと--set-versionは同時に指定できません。" >&2; exit 2;
+}
+
 [[ "$(uname -s)" == Darwin ]] || { echo 'このビルドはmacOS専用です。' >&2; exit 2; }
 # Use only Apple-provided tools so a Homebrew shell environment cannot
 # silently change compiler architecture or link against third-party runtimes.
 export PATH='/usr/bin:/bin:/usr/sbin:/sbin'
-for script in "$stage1_script" "$stage2_script"; do
+for script in "$stage1_script" "$stage2_script" "$commit_script"; do
   [[ -s "$script" ]] || { echo "必要なスクリプトがありません: $script" >&2; exit 2; }
   /bin/bash -n "$script"
 done
@@ -85,6 +106,7 @@ for file in "$repo_root/gui/build/sources.json" \
   "$repo_root/gui/build/package-app.sh" \
   "$repo_root/gui/build/package-cui.sh" \
   "$repo_root/gui/build/verify-local-stage1.py" \
+  "$version_script" \
   "$repo_root/gui/build/verify-package-docs.py" \
   "$repo_root/gui/Info.plist" \
   "$repo_root/gui/Rogue_for_macOS.applescript" \
@@ -96,6 +118,22 @@ done
 for command in python3 git make cc lipo otool osacompile codesign ditto plutil shasum tar arch; do
   command -v "$command" >/dev/null || { echo "必要なmacOSコマンドがありません: $command" >&2; exit 2; }
 done
+
+# --check-only is strictly read-only; interactive version input is for real builds.
+current_version="$(python3 "$version_script" --get)"
+if [[ "$check_only" -eq 0 ]]; then
+  # Do not let a build auto-commit an unrelated Info.plist edit.
+  /bin/bash "$commit_script" --preflight
+  if [[ "$version_flag" -eq 0 && -t 0 ]]; then
+    printf '\n現在のアプリバージョン: %s\n' "$current_version"
+    printf '新しいバージョン（Returnで変更なし）: '
+    IFS= read -r requested_version || true
+  fi
+  if [[ -n "$requested_version" ]]; then
+    python3 "$version_script" --set "$requested_version"
+  fi
+  current_version="$(python3 "$version_script" --get)"
+fi
 
 mkdir -p "$base"
 chmod 700 "$base"
@@ -111,6 +149,7 @@ exec > >(tee -a "$work/build.log") 2>&1
 printf '=== Rogue for macOS / 完全ローカルビルド・第3段階 ===\n'
 printf '作業フォルダ: %s\n' "$work"
 printf 'ソースフォルダ: %s\n' "$repo_root"
+printf 'バージョン: %s\n' "$current_version"
 if [[ "$offline" -eq 1 ]]; then
   echo 'モード: オフライン（固定ソースが全てキャッシュ済みであること）'
 else
@@ -160,12 +199,16 @@ done
   shasum -a 256 -c SHA256SUMS
 )
 
+packages_verified=1
+printf '\n[Git] Info.plistの版数変更のみを自動コミット\n'
+/bin/bash "$commit_script" --commit
+
 printf '\n========================================================\n'
-echo '第3段階 完了：両CPUビルドからGUI・CUIの配布物作成まで成功'
+echo '第3段階 完了：両CPUビルドからGUI・CUIの配布物作成まで成功' 
 printf 'GUI配布ZIP: %s/stage2/dist/Rogue_for_macOS_Universal.zip\n' "$work"
 printf 'CUI・SHA256: %s/stage2/dist/\n' "$work"
 printf 'Rogue.app: %s/stage2/dist/Rogue.app\n' "$work"
 printf '統合ログ: %s/build.log\n' "$work"
-echo 'GitHub Actionsは使用していません。GitHubへのアップロード・公開も行っていません。'
+echo 'GitHub Actionsは使用していません。GitHubへのpush・アップロード・公開は行っていません。'
 echo '署名はアドホック署名（Developer ID署名・公証ではありません）。'
 echo '========================================================'

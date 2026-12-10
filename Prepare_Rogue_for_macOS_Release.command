@@ -10,6 +10,7 @@ umask 077
 export PATH="/opt/homebrew/bin:/usr/local/bin:$PATH"
 
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+git_sync_script="$root/gui/build/sync-release-git.sh"
 base="$HOME/Downloads/Rogue_for_macOS_Builds"
 selected=''
 dry_run=0
@@ -34,7 +35,7 @@ Rogue for macOS — 完全ローカルRelease準備（第4段階）
 オプション:
   --build DIR   使用する第3段階の完成ビルドを明示（指定しない場合は最新）
   --dry-run     ローカルの検証と準備だけ（ネット接続・gh認証不要）
-  --yes         対話確認なしで非公開下書きを作る（自動実行時のみ）
+  --yes         対話確認なしで非公開下書きを作る（未送信コミットがある場合は停止）
   --help        この説明を表示
 
 対象: stage2/dist/ 内のGUI ZIP、CUI tar.gz、SHA256SUMS
@@ -42,7 +43,8 @@ Rogue for macOS — 完全ローカルRelease準備（第4段階）
 必要: macOS、Python 3、Xcode Command Line Tools、Ruby、
       下書き作成時だけ GitHub CLI（gh auth login）とGitHub書込権限。
 
-注意: リリース対象のソースをGitHub標準ブランチへ事前に反映してください。
+注意: 通常の対話実行では、未送信コミットを表示して確認後にpushします。
+      版数変更のコミットだけでなく、案内書等も事前に手動コミットしてください。
       版数、固定ゲームソース、GUI/CUI本体の4ファイルが不一致なら停止します。
       公開・タグ上書き・既存Release更新・Formulaコミットは行いません。
 HELP
@@ -67,7 +69,8 @@ finish() {
     printf '第4段階でエラーが発生しました（終了コード %s）。\n' "$status" >&2
     echo 'GitHub Releaseの非公開下書きが作成されていない可能性があります。' >&2
     echo '原因は直前のエラー表示とログを確認してください。' >&2
-    echo '配布物およびGitHubの公開済みReleaseは変更していません。' >&2
+    echo '配布物と公開済みReleaseは変更していません。' >&2
+    echo 'pushが成功している場合、送信済みコミットはGitHub上に残ります。' >&2
   fi
   [[ -z "$ready" ]] || printf 'Release準備フォルダ: %s\n' "$ready"
   [[ -z "${log:-}" ]] || printf '処理ログ: %s\n' "$log"
@@ -103,6 +106,7 @@ done
 # A local --dry-run does not need gh or access to GitHub. For normal
 # execution, report missing CLI/authentication BEFORE lengthy local checks.
 if [[ "$dry_run" -eq 0 ]]; then
+  command -v git >/dev/null 2>&1 || { echo "Gitコマンドが見つかりません。" >&2; exit 2; }
   command -v gh >/dev/null 2>&1 || {
     echo 'GitHub CLI (gh) が見つかりません。Homebrewから brew install gh を実行してください。' >&2
     exit 2
@@ -117,6 +121,8 @@ for file in \
   "$root/gui/build/verify-local-remote-source.py" \
   "$root/gui/build/prepare-release.py" \
   "$root/gui/build/create-local-release-draft.sh" \
+  "$git_sync_script" \
+  "$root/gui/build/version-plist.py" \
   "$root/gui/build/verify-app.sh" \
   "$root/gui/build/verify-version-pair.sh" \
   "$root/gui/build/verify-package-docs.py"; do
@@ -205,7 +211,12 @@ if [[ "$dry_run" -eq 1 ]]; then
   exit 0
 fi
 
-printf '\n[3/3] GitHubの主要4ソースを照合し、非公開Release下書きを作成\n'
+printf '\n[3/3] GitHubとの同期・主要4ソース照合・非公開Release下書き\n'
+if [[ "$yes" -eq 1 ]]; then
+  bash "$git_sync_script" "$version" --yes
+else
+  bash "$git_sync_script" "$version"
+fi
 if [[ "$yes" -eq 1 ]]; then
   bash "$root/gui/build/create-local-release-draft.sh" "$ready" --yes
 else
