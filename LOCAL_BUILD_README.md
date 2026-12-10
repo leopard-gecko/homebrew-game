@@ -15,7 +15,7 @@ GUI版・CUI版をMac上でビルドし、GitHub Releaseの非公開下書きを
 
 ## 準備とビルド
 
-Apple Silicon MacにXcodeまたはXcode Command Line ToolsとRosettaを用意してください。ゲームの取得先と固定コミットは `gui/build/sources.json` に記載しています。初回のソース取得にはネット接続が必要な場合がありますが、取得済みソースはキャッシュから再利用できます。
+Apple Silicon MacにXcodeまたはXcode Command Line Toolsを用意してください。ビルドはApple Siliconのネイティブ開発ツールで行い、`-arch` オプションでarm64版とIntel（x86_64）版をそれぞれ作成します。**ビルド自体にはRosettaは不要**ですが、Apple Silicon MacでIntel版を実行して動作確認する際にはRosettaが必要です。ゲームの取得先と固定コミットは `gui/build/sources.json` に記載しています。初回のソース取得にはネット接続が必要な場合がありますが、取得済みソースはキャッシュから再利用できます。
 
 ```bash
 # ビルド環境の検査のみ
@@ -55,6 +55,9 @@ bash Prepare_Rogue_for_macOS_Release.command
 GitHubとの自動照合は **`gui/Info.plist`、`gui/build/sources.json`、`gui/Rogue_for_macOS.applescript`、`rogue-mac` の4ファイルのみ**です。ほかの変更もRelease公開前にGitHubへ反映してください。`--dry-run` ではGitHubとの照合も下書き作成も行いません。Releaseは自動公開されません。
 
 ## エラー時・配布時の注意
+
+- **Intel版のコンパイルで `libxcrun.dylib` のアーキテクチャエラーが出る場合：** 旧スクリプトはRosetta経由で `/usr/bin/cc` を実行していたため、Intel版の開発ツールが含まれないXcode/Command Line Toolsでは失敗していました。修正後はarm64ネイティブの開発ツールで両CPU向けにコンパイルするため、Intel版の `xcrun` を起動しません。`--check-only` で両CPUのコンパイルが成功するか確認してください。
+- Xcode/Command Line ToolsやmacOS SDKが対象CPUをサポートしない場合は、`--check-only` のコンパイル検査が失敗します。対応するXcode/Command Line Toolsを導入・選択してください。Universal Binaryの検証を省略して配布することはありません。
 
 - ビルドのログは `Local_Stage3_日時/build.log`、Release準備のログは `release_stage4_日時.log` に保存されます。
 - `--check-only`、`--dry-run` の成功は、実ビルドやGitHubへの下書き登録の成功を意味しません。

@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Build the 9 Rogue editions (10 executables) for the CURRENT macOS CPU.
+# Build the 9 Rogue editions (10 executables) for the requested macOS CPU.
+# Execute Apple tools natively (arm64); the target is selected by clang -arch.
 # Each source is checked out at a pinned SHA from sources.json.
 # Usage: bash gui/build/build-rogues.sh arm64|x86_64 OUTPUT_DIRECTORY
 set -euo pipefail
@@ -12,23 +13,21 @@ output="${2:?Specify an output directory}"
 
 case "$arch" in arm64|x86_64) ;; *) echo "Unsupported architecture: $arch" >&2; exit 2 ;; esac
 [[ "$(uname -s)" == Darwin ]] || { echo 'This builder must run on macOS.' >&2; exit 2; }
-[[ "$(uname -m)" == "$arch" ]] || {
-  echo "Runner CPU $(uname -m) differs from requested $arch" >&2; exit 2;
+[[ "$(uname -m)" == arm64 ]] || {
+  echo "This builder must run under native arm64, not $(uname -m)." >&2; exit 2;
 }
-# TARGET_ARCH is a reserved GNU make implicit-rule variable.  If exported as
-# "arm64" or "x86_64", make appends it *without -arch* to CC commands, and
-# clang attempts to read it as an input filename.  The runner architecture is
-# already validated above, so do not leak TARGET_ARCH into any nested make.
+# TARGET_ARCH is a reserved GNU make implicit-rule variable. If exported as
+# "arm64" or "x86_64", make can treat it as a filename instead of a flag.
 unset TARGET_ARCH
 for tool in git make cc file lipo nm otool python3; do
   command -v "$tool" >/dev/null || { echo "Missing command: $tool" >&2; exit 2; }
 done
-# Run both compiler AND linker with an explicit target architecture.
-# Rosetta makes the shell report x86_64, but /usr/bin/cc may still default
-# to arm64. Pass CC on make's command line so every nested $(MAKE), including
-# the two wizard builds, inherits the correct compiler and linker command.
+# Run the compiler AND linker as native arm64 host tools for both targets;
+# pass -arch explicitly to clang. This avoids loading x86_64 libxcrun.dylib.
+# Pass CC via make so nested wizard builds retain the target architecture.
 # Do not replace CFLAGS: each original Makefile controls its own flags.
-target_cc="/usr/bin/cc -arch $arch"
+# Keep the produced executables compatible with Rogue.app's macOS 11 minimum.
+target_cc="/usr/bin/cc -arch $arch -mmacosx-version-min=11.0"
 
 mkdir -p "$output"
 output="$(cd "$output" && pwd)"

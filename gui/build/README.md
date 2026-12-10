@@ -18,7 +18,7 @@
 
 ## 処理上の仕様
 
-- Apple Silicon Macでarm64・x86_64版をビルドし、`lipo` でUniversal Binaryに結合します。固定ソースのキャッシュは `~/Library/Caches/Rogue-for-macOS/Sources/` に置きます。
+- Apple Silicon Macでarm64ネイティブの開発ツールを使い、`-arch arm64` / `-arch x86_64` で両CPU向けにコンパイルしたうえで `lipo` でUniversal Binaryに結合します。Intel向けの開発ツールをRosettaで起動しないため、Rosettaはビルド時に必須ではありません。固定ソースのキャッシュは `~/Library/Caches/Rogue-for-macOS/Sources/` に置きます。
 - `gui/Info.plist` の `CFBundleShortVersionString` がGUI・CUI共通の版数の指定元です。
 - GUI ZIPにはアプリ、HTML案内書、ライセンスを同梱します。署名・アーカイブ・チェックサム・版数を検証します。ただしDeveloper ID署名・Apple公証は行いません。
 - GitHubとの照合対象は版数、固定コミット、GUI本体、CUI本体の4ファイルです。既存タグ・Releaseは上書きせず、下書きは自動公開しません。Formulaは更新候補のみ生成します。

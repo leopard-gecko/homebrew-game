@@ -121,7 +121,7 @@ fi
 # overwriting earlier runs. Explicitly hand this run's Stage 1 result to Stage 2.
 # This avoids accidentally choosing a stale or incomplete Stage 1 build.
 if [[ "$check_only" -eq 1 ]]; then
-  printf '\n[事前検査] CPU別のコンパイラ・Rosettaを検査\n'
+  printf '\n[事前検査] Apple開発ツールによる両CPU向けコンパイルを検査\n'
   /bin/bash "$stage1_script" --check-only --output-dir "$work/stage1" </dev/null
   printf '\n[事前検査] GUI/CUIパッケージ用コマンドを確認\n'
   echo '配布工程に必要なコマンドとファイルが揃っています。'

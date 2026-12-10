@@ -17,9 +17,9 @@ show_help() {
   cat <<'HELP'
 Rogue for macOS - 完全ローカルビルド 第1段階
 
-内部処理: M4などApple Silicon Macでarm64版・x86_64版をそれぞれ10本作成
+内部処理: Apple Silicon Macでネイティブの開発ツールを使用し、arm64版・x86_64版をそれぞれ10本作成
 
-  --check-only  Xcode/CLT・Rosetta・コンパイラを検査（ソース取得や本体ビルドなし）
+  --check-only  Xcode/CLTの両CPU向けコンパイルを検査（ソース取得や本体ビルドなし）
   --offline     取得済みソースだけを使用（GitHubへの通信なし）
   --output-dir DIR  出力先を明示（第3段階の統合スクリプト用）
   --help        この説明を表示
@@ -68,10 +68,16 @@ for path in "$manifest" "$builder" "$binaries"; do
   [[ -s "$path" ]] || { printf '必要なファイルがありません: %s\n' "$path" >&2; exit 2; }
 done
 
-# Avoid accidental ARM Homebrew tools or inherited architecture flags while
-# launching the Intel build via Rosetta. Apple's Xcode/CLT tools are Universal.
+# Use Apple's native arm64 development tools for BOTH targets. With some
+# versions of Command Line Tools (notably Xcode/CLT 27), libxcrun.dylib has
+# no x86_64 slice: launching /usr/bin/cc under Rosetta fails before compilation.
+# Native arm64 clang can cross-compile with -arch x86_64; no Intel xcrun needed.
 export PATH='/usr/bin:/bin:/usr/sbin:/sbin'
 unset TARGET_ARCH ARCHFLAGS CC CXX CFLAGS CXXFLAGS CPPFLAGS LDFLAGS SDKROOT MACOSX_DEPLOYMENT_TARGET || true
+# Match Rogue.app's LSMinimumSystemVersion and keep the Intel target below
+# macOS 27, where Xcode's standard architecture selection omits x86_64.
+MACOSX_DEPLOYMENT_TARGET=11.0
+export MACOSX_DEPLOYMENT_TARGET
 for tool in git make cc python3 file lipo nm otool tar shasum cmp arch xcode-select; do
   command -v "$tool" >/dev/null || { echo "必要なコマンドがありません: $tool" >&2; exit 2; }
 done
@@ -80,14 +86,10 @@ xcode-select -p >/dev/null 2>&1 || {
   exit 2
 }
 
-# Both architecture-specific shells must be executable on this Mac.
+# Run the host tools natively as arm64, even if the invoking Terminal is
+# running under Rosetta. Cross-compiling x86_64 does not require Rosetta.
 if ! /usr/bin/arch -arm64 /bin/bash -c '[[ "$(uname -m)" == arm64 ]]' 2>/dev/null; then
   echo 'Apple Silicon (arm64) のMacで実行してください。' >&2; exit 2
-fi
-if ! /usr/bin/arch -x86_64 /bin/bash -c '[[ "$(uname -m)" == x86_64 ]]' 2>/dev/null; then
-  echo 'Intel実行環境がありません。Rosettaの導入後に再実行してください。' >&2
-  echo 'Apple公式手順: softwareupdate --install-rosetta' >&2
-  exit 2
 fi
 
 base="$HOME/Downloads/Rogue_for_macOS_Builds"
@@ -125,20 +127,29 @@ printf '=== Rogue for macOS %s / ローカル第1段階 ===\n' "$version"
 printf '作業ディレクトリ: %s\n' "$work"
 printf 'Xcode選択先: %s\n' "$(xcode-select -p)"
 printf 'macOS: %s\n' "$(sw_vers -productVersion)"
-printf 'arm64: %s / Intel: %s\n' \
-  "$(/usr/bin/arch -arm64 /usr/bin/uname -m)" \
-  "$(/usr/bin/arch -x86_64 /usr/bin/uname -m)"
+printf 'ビルドホスト: %s / 対象CPU: arm64・x86_64（ネイティブarm64からクロスコンパイル）\n' \
+  "$(/usr/bin/arch -arm64 /usr/bin/uname -m)"
+if /usr/bin/arch -x86_64 /bin/bash -c 'exit 0' >/dev/null 2>&1; then
+  echo 'Rosetta: 利用可能（ビルドには不要。Intel版の動作確認で使用可能）'
+else
+  echo 'Rosetta: 未導入または利用不可（ビルドには不要。Intel版の動作確認には必要）'
+fi
+printf '最小macOS対象: %s\n' "$MACOSX_DEPLOYMENT_TARGET"
 
-# The Rosetta process architecture and the compiler's DEFAULT target are
-# independent. Explicitly select the Mach-O target: /usr/bin/arch -x86_64
-# alone can still produce arm64 executables on Apple Silicon.
-# The game builder passes the same -arch flag through make's CC variable.
+# Compiler and linker execute natively as arm64 for BOTH Mach-O targets.
+# Explicit -arch also prevents the host CPU from silently becoming the target.
+# The game builder passes matching flags through make's CC variable.
 mkdir -p "$work/toolchain"
 printf '%s\n' 'int main(void) { return 0; }' > "$work/toolchain/probe.c"
 for target in arm64 x86_64; do
   printf '\nツールチェーン検査: %s\n' "$target"
-  /usr/bin/arch "-$target" /usr/bin/cc -arch "$target" \
-    "$work/toolchain/probe.c" -o "$work/toolchain/probe-$target"
+  if ! /usr/bin/arch -arm64 /usr/bin/cc -arch "$target" \
+    -mmacosx-version-min="$MACOSX_DEPLOYMENT_TARGET" \
+    "$work/toolchain/probe.c" -o "$work/toolchain/probe-$target"; then
+    printf 'Appleの開発ツールで%s向けにコンパイルできません。\n' "$target" >&2
+    echo '現在のXcode/Command Line ToolsとmacOS SDKが両CPUに対応しているか確認してください。' >&2
+    exit 1
+  fi
   actual="$(/usr/bin/lipo -archs "$work/toolchain/probe-$target")"
   if [[ "$actual" != "$target" ]]; then
     printf 'コンパイラの出力アーキテクチャが異なります: %s (期待: %s)\n' "$actual" "$target" >&2
@@ -242,8 +253,8 @@ printf '\n[1/2] arm64版Rogue 10本をビルド\n'
 mkdir -p "$work/native"
 /usr/bin/arch -arm64 /bin/bash "$builder" arm64 "$work/native/arm64"
 
-printf '\n[2/2] x86_64版Rogue 10本をRosetta経由でビルド\n'
-/usr/bin/arch -x86_64 /bin/bash "$builder" x86_64 "$work/native/x86_64"
+printf '\n[2/2] x86_64版Rogue 10本をarm64ツールチェーンからクロスビルド\n'
+/usr/bin/arch -arm64 /bin/bash "$builder" x86_64 "$work/native/x86_64"
 
 cmp "$work/native/arm64/source-commits.tsv" "$work/native/x86_64/source-commits.tsv" || {
   echo '二つのCPU用ビルドでソースのコミットが異なります。' >&2; exit 1
