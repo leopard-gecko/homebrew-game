@@ -10,7 +10,7 @@ GUI版には9種類のRogueを10本のUniversal Binaryとして同梱します�
 
 ## ビルドとリリース
 
-**ビルド時の版数入力と、成功時の `Info.plist` のみの自動コミットに対応しています。Release準備時には未送信コミットを確認してからGitHubへpushします。**
+**ビルド時の版数入力と、収録ゲーム9種類の最新公開Releaseへの自動更新に対応しています。ビルド成功時には変更対象だけを自動コミットし、Release準備時には未送信コミットを確認してからGitHubへpushします。**
 
 **操作方法は [LOCAL_BUILD_README.md](LOCAL_BUILD_README.md) にまとめています。** 版数変更からRelease公開、Homebrew Formula更新までの順序もこちらを参照してください。
 
@@ -21,7 +21,7 @@ GUI版には9種類のRogueを10本のUniversal Binaryとして同梱します�
 | `Build_Rogue_for_macOS.command` | Mac上でGUI版・CUI版をビルドし、配布物を作成する |
 | `Prepare_Rogue_for_macOS_Release.command` | 配布物を検証し、GitHub Releaseの非公開下書きを作成する |
 
-GUI・CUI共通の版数は **`gui/Info.plist` の `CFBundleShortVersionString`** で管理します。ゲームの取得元と固定コミットは `gui/build/sources.json` に記載しています。ビルドはMacで実行し、GitHub Actionsは使用しません。
+GUI・CUI共通の版数は **`gui/Info.plist` の `CFBundleShortVersionString`** で管理します。ゲームの取得元と固定コミットは `gui/build/sources.json` に記載しています。ビルド開始時に各ゲームの最新公開Releaseを自動取得して固定します。過去のReleaseを使う選択はありません。ビルドはMacで実行し、GitHub Actionsは使用しません。
 
 Releaseの公開および、生成された `rogue-mac.rb` 更新候補のリポジトリへの反映は手動で行います。
 

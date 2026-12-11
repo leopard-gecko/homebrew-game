@@ -7,6 +7,8 @@
 | ファイル | 用途 |
 | --- | --- |
 | `sources.json` / `binaries.txt` | 固定ソースコミットと実行ファイル10本の定義 |
+| `refresh-pinned-releases.py` | 公開済み最新Releaseを自動取得し、固定SHA・LICENSE・固定コミット文書を同期 |
+| `commit-refreshed-sources.sh` | ビルド成功時だけ、更新された固定コミットと同梱LICENSEを対象限定で自動コミット |
 | `build-local-native.sh` / `build-rogues.sh` | arm64・x86_64向けゲームビルド |
 | `verify-local-stage1.py` | CPU別アーカイブと固定ソースの検証 |
 | `merge-universal.sh` / `verify-universal-input.sh` | Universal Binary結合と検証 |
@@ -29,6 +31,8 @@
 
 - `version-plist.py`：`Info.plist` の版数を読み取り、XMLの他の部分を変えずに書き換える。`--verify-version-only-from-stdin` で版数以外の差分を拒否する。
 - `commit-version.sh`：ビルド前に版数以外の差分やステージ済み変更がないか確認し、ビルド成功後だけ `git commit --only -- gui/Info.plist` する。Git管理外のZIP展開版ではスキップする。
+- `refresh-pinned-releases.py`：毎回9種類の最新公開Releaseタグを取得し、タグが指すコミットを `sources.json` に固定する。対応するLICENSE原文と一覧を更新するが、複数版をまとめた案内書は上書きしない。通信や文書取得に失敗した場合は古いソースでビルドを継続せず停止する。ビルド失敗時には作業フォルダの更新記録で元に戻す。
+- `commit-refreshed-sources.sh`：更新結果に記録された許可済みパスだけを、ビルド成功後 `git commit --only` する。ほかのステージ済み変更は含めない。
 - `sync-release-git.sh`：Release準備時に対象GitHubリポジトリ・標準ブランチ・Gitの未コミット変更・既存タグを検証し、未送信コミットを一覧表示する。明示確認を得た場合のみ通常の `git push` を実行する。`--yes` ではpushしない。
 
-`--check-only`、`--dry-run` はローカルソースやGitHubへ書き込まない。Releaseとタグの上書き、強制push、Formulaの自動コミットは行わない。操作の順序はルートの `LOCAL_BUILD_README.md` を参照。
+通常ビルドは必ず最新公開Releaseを採用する。`--update-games`、`--keep-games`、通常ビルドの`--offline`は廃止した。`--check-only`、`--dry-run` はローカルソースやGitHubへ書き込まない。Releaseとタグの上書き、強制push、Formulaの自動コミットは行わない。操作の順序はルートの `LOCAL_BUILD_README.md` を参照。

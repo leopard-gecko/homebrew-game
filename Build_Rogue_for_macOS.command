@@ -10,25 +10,27 @@ stage1_script="$repo_root/gui/build/build-local-native.sh"
 stage2_script="$repo_root/gui/build/package-local-release.sh"
 version_script="$repo_root/gui/build/version-plist.py"
 commit_script="$repo_root/gui/build/commit-version.sh"
+refresh_script="$repo_root/gui/build/refresh-pinned-releases.py"
+commit_sources_script="$repo_root/gui/build/commit-refreshed-sources.sh"
 base="$HOME/Downloads/Rogue_for_macOS_Builds"
 work=''
-offline=0
 check_only=0
 requested_version=
 version_flag=0
 packages_verified=0
+rollback_pending=0
+refresh_report=
 
 show_help() {
   cat <<'HELP'
 Rogue for macOS — 完全ローカルビルド
 
 ダブルクリックすると、Mac上で以下を連続実行します。
-  (1) arm64とx86_64のRogue各10本を固定ソースからビルド
+  (1) 公開済み最新Releaseを自動取得し、arm64とx86_64のRogue各10本をビルド
   (2) Universal Binaryに結合、GUI ZIP・CUI tar.gzを作成して検証
 
 オプション:
   --check-only   macOSのツールチェーンと必要なローカルファイルを事前検査
-  --offline      取得済みのGitソースキャッシュだけでビルドする
   --set-version VERSION  バージョンを指定してビルド（例: 0.69）
                  ダブルクリック時は入力欄が表示され、Returnで現行版数を維持
                  ビルド成功後、Info.plistの版数変更だけを自動コミット
@@ -37,6 +39,8 @@ Rogue for macOS — 完全ローカルビルド
 出力: ~/Downloads/Rogue_for_macOS_Builds/Local_Stage3_日時/
 配布物: 上記フォルダのstage2/dist/
 ソースキャッシュ: ~/Library/Caches/Rogue-for-macOS/Sources/
+最新Releaseの固定ソース・LICENSEはビルド成功後だけ自動コミットします。
+通信できない場合はビルドを停止し、古いソースでの代替ビルドは行いません。
 GitHub Actions・Releaseの作成や公開、GitHubへのpushは行いません。
 HELP
 }
@@ -52,6 +56,18 @@ finish() {
       echo 'GUI版・CUI版のローカルビルドが完了しました。'
     fi
   else
+    # An interrupted or failed build must not leave the refreshed manifest and
+    # licenses dirty: the next run needs to be able to refresh from scratch.
+    # After successful packaging, leave the files in place if a Git commit
+    # fails; they correspond to the completed deliverables.
+    if [[ "$rollback_pending" -eq 1 && -n "$refresh_report" && -f "$refresh_report" ]]; then
+      printf '\n[復旧] ビルドに失敗したため、ゲームソースの固定指定・LICENSEを元に戻します。\n' >&2
+      if python3 "$refresh_script" --rollback --changes-file "$refresh_report"; then
+        echo '更新前の固定ソース・LICENSEに復旧しました。' >&2
+      else
+        echo '自動復旧に失敗しました。変更されたファイルを確認してください。' >&2
+      fi
+    fi
     if [[ "$packages_verified" -eq 1 ]]; then
       echo 'GUI/CUI配布物は作成済みですが、Gitの版数コミット処理が失敗しました。' >&2
       echo '配布物は保持されています。Gitのメッセージを確認してください。' >&2
@@ -77,7 +93,6 @@ trap finish EXIT
 while [[ "$#" -gt 0 ]]; do
   case "$1" in
     --check-only) check_only=1; shift ;;
-    --offline) offline=1; shift ;;
     --set-version)
       [[ "$#" -ge 2 && "$version_flag" -eq 0 && -n "$2" ]] || {
         echo "--set-versionには版数を1つ指定してください。" >&2; exit 2;
@@ -89,14 +104,14 @@ while [[ "$#" -gt 0 ]]; do
 done
 
 [[ "$check_only" -eq 0 || "$version_flag" -eq 0 ]] || {
-  echo "--check-onlyと--set-versionは同時に指定できません。" >&2; exit 2;
+  echo '--check-onlyでは版数変更は使用できません。' >&2; exit 2;
 }
 
 [[ "$(uname -s)" == Darwin ]] || { echo 'このビルドはmacOS専用です。' >&2; exit 2; }
 # Use only Apple-provided tools so a Homebrew shell environment cannot
 # silently change compiler architecture or link against third-party runtimes.
 export PATH='/usr/bin:/bin:/usr/sbin:/sbin'
-for script in "$stage1_script" "$stage2_script" "$commit_script"; do
+for script in "$stage1_script" "$stage2_script" "$commit_script" "$commit_sources_script"; do
   [[ -s "$script" ]] || { echo "必要なスクリプトがありません: $script" >&2; exit 2; }
   /bin/bash -n "$script"
 done
@@ -107,6 +122,7 @@ for file in "$repo_root/gui/build/sources.json" \
   "$repo_root/gui/build/package-cui.sh" \
   "$repo_root/gui/build/verify-local-stage1.py" \
   "$version_script" \
+  "$refresh_script" \
   "$repo_root/gui/build/verify-package-docs.py" \
   "$repo_root/gui/Info.plist" \
   "$repo_root/gui/Rogue_for_macOS.applescript" \
@@ -150,11 +166,7 @@ printf '=== Rogue for macOS / 完全ローカルビルド・第3段階 ===\n'
 printf '作業フォルダ: %s\n' "$work"
 printf 'ソースフォルダ: %s\n' "$repo_root"
 printf 'バージョン: %s\n' "$current_version"
-if [[ "$offline" -eq 1 ]]; then
-  echo 'モード: オフライン（固定ソースが全てキャッシュ済みであること）'
-else
-  echo 'モード: 通常（不足する固定ソースのみGitHubから取得）'
-fi
+echo 'モード: 公開済みの最新Releaseを必ず取得してビルド（更新失敗時は停止）'
 
 # Stage 1 and 2 each create their requested output folder themselves, never
 # overwriting earlier runs. Explicitly hand this run's Stage 1 result to Stage 2.
@@ -168,12 +180,14 @@ if [[ "$check_only" -eq 1 ]]; then
   exit 0
 fi
 
+# The public latest Release for every game is required. Never silently
+# fall back to a stale pin. The manifest is refreshed before both CPU builds.
+refresh_report="$work/refreshed-game-sources.json"
+rollback_pending=1
+python3 "$refresh_script" --changes-file "$refresh_report"
+
 printf '\n========== [1/2] 両CPUのゲームをビルド ==========\n'
-if [[ "$offline" -eq 1 ]]; then
-  /bin/bash "$stage1_script" --offline --output-dir "$work/stage1" </dev/null
-else
-  /bin/bash "$stage1_script" --output-dir "$work/stage1" </dev/null
-fi
+/bin/bash "$stage1_script" --output-dir "$work/stage1" </dev/null
 # A partial Stage 1 result must never reach the packaging stage.
 for name in rogue-native-arm64.tar.gz rogue-native-x86_64.tar.gz SHA256SUMS build.log; do
   [[ -s "$work/stage1/$name" ]] || {
@@ -200,8 +214,10 @@ done
 )
 
 packages_verified=1
+rollback_pending=0
 printf '\n[Git] Info.plistの版数変更のみを自動コミット\n'
 /bin/bash "$commit_script" --commit
+/bin/bash "$commit_sources_script" "$refresh_report"
 
 printf '\n========================================================\n'
 echo '第3段階 完了：両CPUビルドからGUI・CUIの配布物作成まで成功' 

@@ -5,8 +5,8 @@ GUI版・CUI版をMac上でビルドし、GitHub Releaseの非公開下書きを
 ## リリースまでの操作手順
 
 1. **ビルド時に版数を入力する。** `Build_Rogue_for_macOS.command` の起動時に新しい版数（例：`0.69`）を入力します。Returnだけなら変更しません。`gui/Info.plist` の `CFBundleShortVersionString` がGUI・CUI共通の唯一の版数指定元です。必要に応じて `gui/docs/始めにお読みください.html` の更新履歴は手動で編集します。
-2. **ローカルでビルドする。** 両CPU向けのゲーム、Universal Binary、GUI版ZIP、CUI版tar.gzを生成します。ビルドに成功すると、Git作業コピーでは版数変更だけを `git commit --only` で自動コミットします（**pushはしません**）。ビルド失敗時はコミットせず、入力した新しい版数は `Info.plist` に残ります。
-3. **完成品を確認し、版数以外の変更をコミットする。** GUI・CUIの動作をMacで確認し、変更したゲーム固定ソース、GUI・CUIソース、案内書、ライセンス、ビルド補助スクリプトなどは必要に応じて手動でコミットします。自動コミットの対象は `gui/Info.plist` **だけ**です。
+2. **ローカルでビルドする。** 9種類の各Rogueの最新公開Releaseを必ず取得し、ソース指定と同梱LICENSEを自動更新します。両CPU向けのゲーム、Universal Binary、GUI版ZIP、CUI版tar.gzを生成します。成功時のみ、版数・固定コミット・LICENSEの変更を対象限定で自動コミットします（**pushはしません**）。失敗時は固定コミット・LICENSEを元に戻し、入力した新しい版数は `Info.plist` に残ります。
+3. **完成品を確認し、その他の変更をコミットする。** GUI・CUIの動作をMacで確認し、GUI・CUIソース、案内書、ビルド補助スクリプトなど、上記以外の変更があれば必要に応じて手動でコミットします。
 4. **GitHubへ同期して非公開Release下書きを作る。** `Prepare_Rogue_for_macOS_Release.command` をダブルクリックします。未送信コミットの一覧を確認し、`PUSH master`（実際の標準ブランチ名に応じた表示）と入力すると通常のpushを行います。その後、GitHubの主要4ファイルを照合し、表示されたタグ名（例：`v0.69`）を入力して非公開下書きを作ります。既存タグ・Releaseは上書きしません。
 5. **GitHubのWeb画面でReleaseを公開する。** 下書きに添付されたGUI版ZIP・CUI版tar.gzを確認してから、手動で公開します。
 6. **Homebrew Formulaを更新する。** Release準備フォルダの `rogue-mac.rb` をリポジトリ直下の `rogue-mac.rb` に反映してコミットします。**Formulaの更新はRelease公開後**に行います。
@@ -15,23 +15,21 @@ GUI版・CUI版をMac上でビルドし、GitHub Releaseの非公開下書きを
 
 ## 準備とビルド
 
-Apple Silicon MacにXcodeまたはXcode Command Line Toolsを用意してください。ビルドはApple Siliconのネイティブ開発ツールで行い、`-arch` オプションでarm64版とIntel（x86_64）版をそれぞれ作成します。**ビルド自体にはRosettaは不要**ですが、Apple Silicon MacでIntel版を実行して動作確認する際にはRosettaが必要です。ゲームの取得先と固定コミットは `gui/build/sources.json` に記載しています。初回のソース取得にはネット接続が必要な場合がありますが、取得済みソースはキャッシュから再利用できます。
+Apple Silicon MacにXcodeまたはXcode Command Line Toolsを用意してください。最新Releaseの確認にはGitHubへのネット接続が必要です（公開情報の参照はGitHub CLI認証不要）。ビルドはApple Siliconのネイティブ開発ツールで行い、`-arch` オプションでarm64版とIntel（x86_64）版をそれぞれ作成します。**ビルド自体にはRosettaは不要**ですが、Apple Silicon MacでIntel版を実行して動作確認する際にはRosettaが必要です。ゲームの取得先と固定コミットは `gui/build/sources.json` に記載しています。初回のソース取得にはネット接続が必要な場合がありますが、取得済みソースはキャッシュから再利用できます。
 
 ```bash
 # ビルド環境の検査のみ
 bash Build_Rogue_for_macOS.command --check-only
 
-# GUI・CUIをすべてビルド（対話端末なら版数の入力を求めます）
+# GUI・CUIをすべてビルド（収録ゲームは最新Releaseへ自動更新）
 bash Build_Rogue_for_macOS.command
 
 # 版数を直接指定してビルド（対話プロンプトなし）
 bash Build_Rogue_for_macOS.command --set-version 0.69
 
-# 取得済みソースを使ったオフラインビルド
-bash Build_Rogue_for_macOS.command --offline
 ```
 
-版数入力は空欄のReturnで変更なしとなります。`--check-only` では版数変更・コミットを行わず、`--set-version` との併用もできません。ZIP展開などGit管理外からビルドした場合は自動コミットを省略します。`Info.plist` に版数以外の差分や既存のステージ済み変更がある場合、誤コミット防止のため停止します。Gitコミットには `git config user.name` / `git config user.email` の設定が必要です。
+版数入力は空欄のReturnで変更なしとなります。通常ビルドでは9種類の最新公開Releaseを常に採用し、古い固定ソースを使う選択肢はありません。GitHubとの通信やLICENSE取得に失敗した場合は、古い版で代替せずに停止します。ゲームの更新状況についての確認入力もありません。`--check-only` は開発環境の検査専用で、版数変更・最新版取得・コミットは行わず、`--set-version` と併用できません。Git管理外のZIP展開版では自動コミットを省略します。`Info.plist` に版数以外の差分や既存のステージ済み変更がある場合、誤コミット防止のため停止します。Gitコミットには `git config user.name` / `git config user.email` の設定が必要です。
 
 完成品は `~/Downloads/Rogue_for_macOS_Builds/Local_Stage3_日時/stage2/dist/` に保存されます。
 
@@ -56,6 +54,8 @@ bash Prepare_Rogue_for_macOS_Release.command
 ```
 
 通常は最新の `Local_Stage3_*` を使用します。別のビルドを指定する場合は `--build <ビルドフォルダ>` を使います。Release用のZIP、tar.gz、`SHA256SUMS`、`RELEASE_NOTES.md`、Formula更新候補は、対象ビルド内の `release-ready/`（既存の場合は番号付き）に保存されます。
+
+各ゲームの最新Releaseタグが指すコミットからLICENSE原文を取得し、同梱文書を同期します。上書き対象に未コミット変更があれば停止します。案内書の本文は手動確認が必要であり、ライセンスの変更内容・再配布条件も公開前に確認してください。ビルド途中で失敗した場合は、今回更新した固定コミット・LICENSEを元に戻します。ビルド成功後のGitコミットに失敗した場合は成果物と変更済みファイルを保持し、Git操作の修正を促します。GitHubへのpushはRelease準備時の確認後です。
 
 Release準備時は、標準ブランチ上で追跡対象の変更がすべてコミット済みであり、Git未登録の追加ファイルもないことを確認します（今回追加した内部スクリプト3本もGitへの登録が必要です）。GitHub側が先行している場合は自動マージせず停止します。push前には未送信コミット全体の一覧と変更ファイルを表示し、確認入力を求めます。**版数変更以外のコミットも含まれる可能性があるため、表示内容を必ず確認してください。** `--yes` は無人でのpushを許可せず、未送信コミットがあれば停止します。Git管理外のZIP展開版ではpushを省略し、従来どおりGitHub側の照合だけを行います。
 
