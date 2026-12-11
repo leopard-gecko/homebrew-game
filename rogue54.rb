@@ -1,9 +1,9 @@
 class Rogue54 < Formula
   desc "Rogue 5.4.5 with Japanese/English, color, and macOS fixes"
   homepage "https://leopard-gecko.github.io/jrogue/"
-  url "https://github.com/leopard-gecko/rogue_5.4.5_jec/releases/download/v060/rogue-5.4.5jec-src.tar.gz"
-  version "5.4.5jec.060"
-  sha256 "59e9d2e88b2f8727b71332486c0ed1306b77868901a5ea8ef53e080e9680ad25"
+  url "https://github.com/leopard-gecko/rogue_5.4.5_jec/releases/download/v061/rogue-5.4.5jec-src.tar.gz"
+  version "5.4.5jec.061"
+  sha256 "95d03dc9511a303b493227fe3f2acc3623c52b45641263d464d01be1f9a1bd5a"
 
   def install
     args = %W[
