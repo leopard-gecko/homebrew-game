@@ -1,33 +1,28 @@
 # Rogue for macOS
 
-**Rogue for macOS** は、Rogueの各バージョンを選んで起動するmacOS向けランチャーです。GUI版（AppleScriptObjC）とCUI版（`rogue-mac`）をこのリポジトリで管理しています。
+**Rogue for macOS** は、古典的なダンジョン探索ゲーム「Rogue」のさまざまなバージョンを、Macで手軽に遊ぶためのランチャーです。
 
-従来のGUI配布版には9種類のRogueを10本のUniversal Binaryとして同梱します（Rogue 5.4.5は通常版・ウィザード版の2本）。新たなHomebrew GUI版は、各ゲームをHomebrewから起動する方式です。CUI版もゲーム本体をHomebrewから起動します。両ランチャーは設定とセーブ・スコア保存先 `~/Library/Application Support/Rogue/` を共有します。
+画面からゲームを選んで起動できる **GUI版** と、ターミナル上で操作する **CUI版（`rogue-mac`）** を用意しています。ゲームごとの日本語・英語表示やカラー表示などを設定できます。
 
-- [GUI配布サイト](https://leopard-gecko.github.io/jrogue/)
-- [CUI版の案内書（日本語）](README_rogue-mac_ja.md) / [CUI guide (English)](README_rogue-mac.md)
-- [GUIの構成](gui/README.md) / [内部ビルド処理](gui/build/README.md)
+通常のメニューでは、Rogue 5.4、Clone III、DOS Tribute、5.2、3.6、3.4 の6種類から選べます。
 
-## ビルドとリリース
+- [**Rogue for macOS 紹介・配布サイト**](https://leopard-gecko.github.io/jrogue/)
 
-**ビルド時の版数入力と、収録ゲーム9種類の最新公開Releaseへの自動更新に対応しています。ビルド成功時には変更対象だけを自動コミットし、Release準備時には未送信コミットを確認してからGitHubへpushします。**
+## GUI版を使う
 
-**操作方法は [LOCAL_BUILD_README.md](LOCAL_BUILD_README.md) にまとめています。** ビルド成功後は中間ファイルを削除し、Downloadsには版数ごとのGUI・CUI配布物とログだけを保存します。版数変更からRelease公開、Homebrew Formula更新までの順序もこちらを参照してください。
+### ダウンロードして使う（Homebrew不要）
 
-通常操作する起動ファイルは次の2つです。
+1. [Rogue for macOS 配布サイト](https://leopard-gecko.github.io/jrogue/)からGUI版をダウンロードします。
+2. ZIPを展開し、`Rogue.app` を「アプリケーション」フォルダなどに置きます。
+3. `Rogue.app` を開き、遊びたいバージョンを選んで **「冒険をはじめる」** をクリックします。
 
-| ファイル | 用途 |
-| --- | --- |
-| `Build_Rogue_for_macOS.command` | Mac上でGUI版・CUI版をビルドし、配布物を作成する |
-| `Prepare_Rogue_for_macOS_Release.command` | 配布物を検証し、GitHub Releaseの非公開下書きを作成する |
+この配布版にはゲーム本体が含まれており、**Apple Silicon Mac・Intel Macの両方**で使用できます。Homebrewのインストールは必要ありません。
 
-GUI・CUI共通の版数は **`gui/Info.plist` の `CFBundleShortVersionString`** で管理します。ゲームの取得元と固定コミットは `gui/build/sources.json` に記載しています。ビルド開始時に各ゲームの最新公開Releaseを自動取得して固定します。過去のReleaseを使う選択はありません。ビルドはMacで実行し、GitHub Actionsは使用しません。
+> このアプリはAppleの公証を受けていません。初回起動時にmacOSが開くのを制限した場合は、[Appleの案内](https://support.apple.com/ja-jp/guide/mac-help/mh40616/mac)に従って、ご自身で入手元を確認したうえで開いてください。
 
-Releaseの公開および、生成された `rogue-mac.rb` 更新候補のリポジトリへの反映は手動で行います。
+### Homebrewでインストールする
 
-## Homebrew GUI版（Mac上でアプリを作成）
-
-既存の各Rogue用Formulaを利用し、ユーザーのMacでGUIランチャーをコンパイルする方式を追加しました。従来のUniversal版は変更していません。公開済みの対応する `rogue-gui.rb` とソースアーカイブがある場合は、次のコマンドでインストールできます。
+[Homebrew](https://brew.sh/)をお使いの方は、次のコマンドでGUI版をインストールできます。
 
 ```sh
 brew tap leopard-gecko/game
@@ -36,19 +31,46 @@ brew install rogue-gui
 rogue-gui setup
 ```
 
-`setup` は `/Applications/Rogue.app` を優先し、権限がない場合は `~/Applications/Rogue.app` にHomebrew管理下のアプリへのリンクを登録します。他のアプリを上書きしません。詳細は [Homebrew GUI版の説明](gui/homebrew/README.md) を参照してください。
+`rogue-gui setup` は、Homebrewが管理する `Rogue.app` をFinderから開けるように登録します。通常は `/Applications/Rogue.app`、書き込み権限がない場合は `~/Applications/Rogue.app` に登録します。既存のアプリを上書きすることはありません。
 
-## CUI版のインストール
+この方式では、ゲーム本体もHomebrewが管理します。ターミナルから `rogue-gui` と入力して起動することもできます。
+
+※ `brew trust --tap` は、このtapに含まれるFormulaなどを信頼する設定です。
+
+## CUI版（ターミナル用）を使う
+
+ターミナルからRogueを選んで遊びたい方には、CUI版の **`rogue-mac`** を用意しています。
 
 ```sh
 brew tap leopard-gecko/game
-brew trust leopard-gecko/game
+brew trust --tap leopard-gecko/game
 brew install rogue-mac
 rogue-mac
 ```
 
-通常メニューではRogue 5.4.5 JEC、Clone III JEC、DOS Tribute、5.2 JEC、3.6 JEC、3.4 JECを選べます。隠しモードではClone II JEC、ローグ・クローン２日本語版1.3、Hybrid Editionも選べます。詳しい操作はCUI版の案内書を参照してください。
+起動するとバージョン選択メニューが表示されます。操作方法は [CUI版の案内書（日本語）](README_rogue-mac_ja.md) をご覧ください。 [English guide](README_rogue-mac.md) もあります。
 
-## 配布について
+## 遊び方・設定
 
-GUI版はアドホック署名であり、Developer ID署名・Apple公証は行っていません。ライセンス・原典文書は `gui/docs/LICENSE/` に保管し、GUI配布ZIP内では `Rogue.app` の外側に同梱します。
+GUI版では、Rogueのバージョン、表示言語、プレイヤー名、表示方法などを選び、ボタンを押して冒険を始められます。ゲーム本体はターミナルで動作します。
+
+ゲーム中の操作方法は、アプリ内の「運命の洞窟への案内書」や、ゲーム中の `?` コマンドで確認できます。移動などのゲーム操作では、Macの入力モードを英数にしてください。
+
+GUI版とCUI版は設定を共有します。セーブファイルやスコアファイルは、バージョンごとに次の場所へ保存されます。
+
+```text
+~/Library/Application Support/Rogue/
+```
+
+## 更新
+
+- **ダウンロード版GUI**：[Rogue for macOS 配布サイト](https://leopard-gecko.github.io/jrogue/)から最新版をダウンロードし、`Rogue.app` を更新してください。
+- **Homebrew版GUI・CUIと各ゲーム**：`brew update`、続けて `brew upgrade` を実行してください。
+
+## 関連文書
+
+- [Rogue for macOS 紹介・配布サイト](https://leopard-gecko.github.io/jrogue/)
+- [CUI版の案内書（日本語）](README_rogue-mac_ja.md) / [English guide](README_rogue-mac.md)
+- [ライセンス・原典の表記](gui/docs/LICENSE/)
+
+開発・ビルド・Releaseの作成手順は、[開発者向け文書](LOCAL_BUILD_README.md)にまとめています。Homebrew GUI版の実装に関する説明は [こちら](gui/homebrew/README.md) をご覧ください。
