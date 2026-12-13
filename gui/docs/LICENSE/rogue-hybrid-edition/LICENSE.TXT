@@ -94,7 +94,7 @@ SUCH DAMAGE.
 
 
 ====================================================================
-ROGUE HYBRID EDITION 108: ADDITIONAL NOTICES AND ACKNOWLEDGMENTS
+ROGUE HYBRID EDITION: ADDITIONAL NOTICES AND ACKNOWLEDGMENTS
 ====================================================================
 
 1. Original Rogue and third-party components
@@ -147,7 +147,7 @@ about any pre-existing source text, translations, or illustrations.
 
 --------------------------------------------------------------------
 
-Rogue Hybrid Edition 108 追加・変更部分のライセンスと謝辞
+Rogue Hybrid Edition 追加・変更部分のライセンスと謝辞
 ============================================================
 
 1. オリジナルRogueと第三者のコード
