@@ -14,6 +14,8 @@ refresh_script="$repo_root/gui/build/refresh-pinned-releases.py"
 commit_sources_script="$repo_root/gui/build/commit-refreshed-sources.sh"
 base="$HOME/Downloads/Rogue_for_macOS_Builds"
 work=''
+log_pid=''
+final_dir=''
 check_only=0
 requested_version=
 version_flag=0
@@ -36,8 +38,10 @@ Rogue for macOS — 完全ローカルビルド
                  ビルド成功後、Info.plistの版数変更だけを自動コミット
   --help         この説明を表示
 
-出力: ~/Downloads/Rogue_for_macOS_Builds/Local_Stage3_日時/
-配布物: 上記フォルダのstage2/dist/
+出力: ~/Downloads/Rogue_for_macOS_Builds/Rogue_for_macOS_<版数>/
+      GUI ZIP・CUI tar.gz・SHA256SUMS・build.log だけを保存
+一時作業: システムの一時フォルダ（成功時に自動削除）
+失敗時: ~/Downloads/Rogue_for_macOS_Builds/Failed_Build_日時/ にログと作業データを保持
 ソースキャッシュ: ~/Library/Caches/Rogue-for-macOS/Sources/
 最新Releaseの固定ソース・LICENSEはビルド成功後だけ自動コミットします。
 通信できない場合はビルドを停止し、古いソースでの代替ビルドは行いません。
@@ -45,21 +49,65 @@ GitHub Actions・Releaseの作成や公開、GitHubへのpushは行いません�
 HELP
 }
 
+# The final folder is stable for a given version. Prepare all four files
+# before replacing any previously completed artifacts of that version.
+# Existing release-ready/ and other user files are never deleted.
+publish_artifacts() {
+  local version="$1" final="$2" stage item
+  stage="$(mktemp -d "$base/.rogue-publish.XXXXXXXX")" || return 1
+  for item in Rogue_for_macOS_Universal.zip "rogue-mac-${version}.tar.gz" SHA256SUMS; do
+    cp "$work/stage2/dist/$item" "$stage/$item" || { rm -rf "$stage"; return 1; }
+  done
+  cp "$work/build.log" "$stage/build.log" || { rm -rf "$stage"; return 1; }
+  (cd "$stage" && shasum -a 256 -c SHA256SUMS) || { rm -rf "$stage"; return 1; }
+  if [[ -e "$final" || -L "$final" ]]; then
+    [[ -d "$final" && ! -L "$final" ]] || {
+      echo "配布先にディレクトリ以外のものがあります: $final" >&2
+      rm -rf "$stage"; return 1
+    }
+  else
+    mkdir -m 700 "$final" || { rm -rf "$stage"; return 1; }
+  fi
+  # Repeated builds of the SAME version replace only these known files.
+  # Move the checksum last: incomplete updates must fail Release checks.
+  for item in Rogue_for_macOS_Universal.zip "rogue-mac-${version}.tar.gz" build.log SHA256SUMS; do
+    if [[ -d "$final/$item" && ! -L "$final/$item" ]]; then
+      echo "配布先の同名項目がディレクトリです: $final/$item" >&2
+      rm -rf "$stage"; return 1
+    fi
+  done
+  for item in Rogue_for_macOS_Universal.zip "rogue-mac-${version}.tar.gz" build.log SHA256SUMS; do
+    mv -f "$stage/$item" "$final/$item" || { rm -rf "$stage"; return 1; }
+  done
+  rmdir "$stage" || return 1
+  return 0
+}
+
+# Intermediate data are only copied into Downloads when a build fails.
+# Preserve it there for error diagnosis; successful runs leave no stage folders.
+retain_failed_work() {
+  [[ -n "$work" && -d "$work" ]] || return 0
+  local failed stamp index
+  stamp="$(date +%Y%m%d_%H%M%S)"
+  failed="$base/Failed_Build_${stamp}"
+  index=2
+  while [[ -e "$failed" || -L "$failed" ]]; do
+    failed="$base/Failed_Build_${stamp}_${index}"
+    index=$((index + 1))
+  done
+  if mv "$work" "$failed"; then
+    printf '失敗時のログ・作業データ: %s/\n' "$failed" >&2
+  else
+    printf '失敗時の作業データを移動できませんでした: %s\n' "$work" >&2
+  fi
+}
+
 finish() {
   local status=$?
   trap - EXIT
-  printf '\n'
-  if [[ "$status" -eq 0 ]]; then
-    if [[ "$check_only" -eq 1 ]]; then
-      echo 'ローカルビルドの事前検査が完了しました。'
-    else
-      echo 'GUI版・CUI版のローカルビルドが完了しました。'
-    fi
-  else
-    # An interrupted or failed build must not leave the refreshed manifest and
-    # licenses dirty: the next run needs to be able to refresh from scratch.
-    # After successful packaging, leave the files in place if a Git commit
-    # fails; they correspond to the completed deliverables.
+  if [[ "$status" -ne 0 ]]; then
+    # Restore source pin/LICENSE updates if the build itself failed. A failure
+    # after packaging/commit retains the matching changes for manual review.
     if [[ "$rollback_pending" -eq 1 && -n "$refresh_report" && -f "$refresh_report" ]]; then
       printf '\n[復旧] ビルドに失敗したため、ゲームソースの固定指定・LICENSEを元に戻します。\n' >&2
       if python3 "$refresh_script" --rollback --changes-file "$refresh_report"; then
@@ -69,19 +117,39 @@ finish() {
       fi
     fi
     if [[ "$packages_verified" -eq 1 ]]; then
-      echo 'GUI/CUI配布物は作成済みですが、Gitの版数コミット処理が失敗しました。' >&2
-      echo '配布物は保持されています。Gitのメッセージを確認してください。' >&2
+      echo 'GUI/CUI配布物は作成済みですが、Gitのコミット処理が失敗しました。' >&2
+      echo '作業データを保持します。Gitのメッセージを確認してください。' >&2
     fi
     printf 'ローカルビルドでエラーが発生しました（終了コード %s）。\n' "$status" >&2
-    if [[ -n "$work" ]]; then
-      printf '統合ログ: %s/build.log\n' "$work" >&2
-      printf '第1段階ログ: %s/stage1/build.log\n' "$work" >&2
-      printf '第2段階ログ: %s/stage2/build.log\n' "$work" >&2
-    fi
     echo '途中の成果物は公開・アップロードされません。' >&2
   fi
-  # Child scripts have stdin closed so they cannot interrupt the pipeline
-  # with their own interactive Return prompts; only this wrapper prompts.
+
+  # Close the named pipe and wait until tee has flushed the COMPLETE log.
+  # A live process-substitution tee could otherwise copy a truncated log.
+  if [[ -n "$log_pid" ]]; then
+    exec 1>&3 2>&4
+    wait "$log_pid" || true
+    log_pid=''
+    rm -f "$work/.build-log.pipe"
+  fi
+
+  if [[ "$status" -eq 0 && "$check_only" -eq 0 ]]; then
+    if publish_artifacts "$current_version" "$final_dir"; then
+      printf '\nGUI版・CUI版のローカルビルドが完了しました。\n'
+      printf '配布ファイル・ログ: %s/\n' "$final_dir"
+      echo '成功したビルドの中間ファイルは削除しました。'
+      rm -rf "$work"
+    else
+      status=1
+      echo '最終配布フォルダへの保存に失敗しました。元の作業データを保持します。' >&2
+      retain_failed_work
+    fi
+  elif [[ "$status" -eq 0 ]]; then
+    echo 'ローカルビルドの事前検査が完了しました（作業データは削除）。'
+    [[ -z "$work" ]] || rm -rf "$work"
+  else
+    retain_failed_work
+  fi
   if [[ -t 0 ]]; then
     printf 'Returnキーで終了します: '
     read -r _answer || true
@@ -153,17 +221,20 @@ fi
 
 mkdir -p "$base"
 chmod 700 "$base"
-stamp="$(date +%Y%m%d_%H%M%S)"
-work="$base/Local_Stage3_${stamp}"
-index=2
-while [[ -e "$work" ]]; do
-  work="${base}/Local_Stage3_${stamp}_${index}"
-  index=$((index + 1))
-done
-mkdir -m 700 "$work"
-exec > >(tee -a "$work/build.log") 2>&1
+# Do NOT create Stage1/Stage2/Stage3 folders under Downloads. Keep all
+# intermediate sources, CPU slices and verification copies in a private temp.
+work="$(mktemp -d "${TMPDIR:-/tmp}/rogue-macos-build.XXXXXXXX")"
+# Avoid process-substitution log races: tee writes through a FIFO, and the
+# EXIT handler waits for tee to flush before publishing build.log.
+mkfifo "$work/.build-log.pipe"
+exec 3>&1 4>&2
+tee "$work/build.log" < "$work/.build-log.pipe" >&3 &
+log_pid=$!
+exec > "$work/.build-log.pipe" 2>&1
+final_dir="$base/Rogue_for_macOS_$current_version"
 printf '=== Rogue for macOS / 完全ローカルビルド・第3段階 ===\n'
-printf '作業フォルダ: %s\n' "$work"
+printf '一時作業フォルダ: %s\n' "$work"
+printf '完成品の保存先: %s\n' "$final_dir"
 printf 'ソースフォルダ: %s\n' "$repo_root"
 printf 'バージョン: %s\n' "$current_version"
 echo 'モード: 公開済みの最新Releaseを必ず取得してビルド（更新失敗時は停止）'
@@ -219,12 +290,9 @@ printf '\n[Git] Info.plistの版数変更のみを自動コミット\n'
 /bin/bash "$commit_script" --commit
 /bin/bash "$commit_sources_script" "$refresh_report"
 
-printf '\n========================================================\n'
-echo '第3段階 完了：両CPUビルドからGUI・CUIの配布物作成まで成功' 
-printf 'GUI配布ZIP: %s/stage2/dist/Rogue_for_macOS_Universal.zip\n' "$work"
-printf 'CUI・SHA256: %s/stage2/dist/\n' "$work"
-printf 'Rogue.app: %s/stage2/dist/Rogue.app\n' "$work"
-printf '統合ログ: %s/build.log\n' "$work"
-echo 'GitHub Actionsは使用していません。GitHubへのpush・アップロード・公開は行っていません。'
+printf '\n=============================================\n'
+echo '両CPUビルド、GUI・CUI配布物作成、Gitコミットが成功しました。'
+printf '完成品の保存先: %s/\n' "$final_dir"
+echo 'GitHubへのpush・Release作成は行っていません。'
 echo '署名はアドホック署名（Developer ID署名・公証ではありません）。'
-echo '========================================================'
+echo '============================================='

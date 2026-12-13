@@ -23,6 +23,7 @@
 - Apple Silicon Macでarm64ネイティブの開発ツールを使い、`-arch arm64` / `-arch x86_64` で両CPU向けにコンパイルしたうえで `lipo` でUniversal Binaryに結合します。Intel向けの開発ツールをRosettaで起動しないため、Rosettaはビルド時に必須ではありません。固定ソースのキャッシュは `~/Library/Caches/Rogue-for-macOS/Sources/` に置きます。
 - `gui/Info.plist` の `CFBundleShortVersionString` がGUI・CUI共通の版数の指定元です。
 - GUI ZIPにはアプリ、HTML案内書、ライセンスを同梱します。署名・アーカイブ・チェックサム・版数を検証します。ただしDeveloper ID署名・Apple公証は行いません。
+- 統合ビルド中のStage1/Stage2中間成果物は一時フォルダで作り、成功後は削除します。ダウンロードフォルダには `Rogue_for_macOS_<版数>/` のGUI ZIP・CUI tar.gz・SHA256SUMS・build.logだけを保存します。失敗時は `Failed_Build_日時/` に作業データを残し、Release準備は新版・旧Stage3形式の両方を扱えます。
 - GitHubとの照合はGUI/CUIおよびHomebrewのReleaseに必要な主要ソースを対象とします。既存タグ・Releaseは上書きせず、下書きは自動公開しません。Formulaは更新候補のみ生成します。
 
 ルートの起動ファイルは `Build_Rogue_for_macOS.command` と `Prepare_Rogue_for_macOS_Release.command` の2つです。内部スクリプトを直接実行する必要は通常ありません。

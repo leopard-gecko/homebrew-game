@@ -19,7 +19,7 @@ rogue-gui setup
 
 ## インストールするゲーム
 
-GUIはアプリ内部の10個の小さな実行スクリプトを使い、既存の各RogueのHomebrew Formulaへ接続します。実際のゲーム本体は`.app`には複製しません。Homebrewの`opt`パスを使うため、各ゲームを`brew upgrade`で更新してもGUIの再ビルドは不要です。
+GUIは`Rogue.app/Contents/Resources/GameLaunchers/`内の10個の小さな実行スクリプトを使い、既存の各RogueのHomebrew Formulaへ接続します。スクリプトはコード署名で保護されるリソースとして格納します。実際のゲーム本体は`.app`には複製しません。Homebrewの`opt`パスを使うため、各ゲームを`brew upgrade`で更新してもGUIの再ビルドは不要です。
 
 | GUI内部の名前 | Homebrew Formula | Homebrew実行ファイル |
 |---|---|---|

@@ -30,7 +30,9 @@ bash Build_Rogue_for_macOS.command --set-version 0.69
 
 版数入力は空欄のReturnで変更なしとなります。通常ビルドでは9種類の最新公開Releaseを常に採用し、古い固定ソースを使う選択肢はありません。GitHubとの通信やLICENSE取得に失敗した場合は、古い版で代替せずに停止します。ゲームの更新状況についての確認入力もありません。`--check-only` は開発環境の検査専用で、版数変更・最新版取得・コミットは行わず、`--set-version` と併用できません。Git管理外のZIP展開版では自動コミットを省略します。`Info.plist` に版数以外の差分や既存のステージ済み変更がある場合、誤コミット防止のため停止します。Gitコミットには `git config user.name` / `git config user.email` の設定が必要です。
 
-完成品は `~/Downloads/Rogue_for_macOS_Builds/Local_Stage3_日時/stage2/dist/` に保存されます。
+完成品は `~/Downloads/Rogue_for_macOS_Builds/Rogue_for_macOS_<版数>/` に保存されます。同じ版数で再ビルドした場合は、このフォルダ内の完成品3ファイルと `build.log` を更新し、同じような日時付きフォルダは増やしません。Release準備済みファイルなど、それ以外の項目は削除しません。
+
+ビルド中の `stage1/`・`stage2/`・CPU別バイナリ・展開検証用ファイルはシステムの一時領域で生成し、**成功後に自動削除**します。失敗時には、原因調査のため一時作業を `~/Downloads/Rogue_for_macOS_Builds/Failed_Build_日時/` に保存します。ソースキャッシュは従来どおり保持します。
 
 | 完成品 | 内容 |
 | --- | --- |
@@ -52,7 +54,7 @@ bash Prepare_Rogue_for_macOS_Release.command --dry-run
 bash Prepare_Rogue_for_macOS_Release.command
 ```
 
-通常は最新の `Local_Stage3_*` を使用します。別のビルドを指定する場合は `--build <ビルドフォルダ>` を使います。Release用のZIP、tar.gz、`SHA256SUMS`、`RELEASE_NOTES.md`、Formula更新候補は、対象ビルド内の `release-ready/`（既存の場合は番号付き）に保存されます。
+通常は現在の版数の `Rogue_for_macOS_<版数>/` を使用します。別のビルドを指定する場合は `--build <ビルドフォルダ>` を使います。旧方式で作成した `Local_Stage3_日時/` も指定できます。新方式の完成品が存在しない場合は、旧方式の最新フォルダも参照できます。Release用のZIP、tar.gz、`SHA256SUMS`、`RELEASE_NOTES.md`、Formula更新候補は、対象ビルド内の `release-ready/`（既存の場合は番号付き）に保存されます。
 
 各ゲームの最新Releaseタグが指すコミットからLICENSE原文を取得し、同梱文書を同期します。上書き対象に未コミット変更があれば停止します。案内書の本文は手動確認が必要であり、ライセンスの変更内容・再配布条件も公開前に確認してください。ビルド途中で失敗した場合は、今回更新した固定コミット・LICENSEを元に戻します。ビルド成功後のGitコミットに失敗した場合は成果物と変更済みファイルを保持し、Git操作の修正を促します。GitHubへのpushはRelease準備時の確認後です。
 
@@ -65,7 +67,7 @@ GitHubとの自動照合はGUI・CUIとHomebrew配布に必要な主要ソース
 - **Intel版のコンパイルで `libxcrun.dylib` のアーキテクチャエラーが出る場合：** 旧スクリプトはRosetta経由で `/usr/bin/cc` を実行していたため、Intel版の開発ツールが含まれないXcode/Command Line Toolsでは失敗していました。修正後はarm64ネイティブの開発ツールで両CPU向けにコンパイルするため、Intel版の `xcrun` を起動しません。`--check-only` で両CPUのコンパイルが成功するか確認してください。
 - Xcode/Command Line ToolsやmacOS SDKが対象CPUをサポートしない場合は、`--check-only` のコンパイル検査が失敗します。対応するXcode/Command Line Toolsを導入・選択してください。Universal Binaryの検証を省略して配布することはありません。
 
-- ビルドのログは `Local_Stage3_日時/build.log`、Release準備のログは `release_stage4_日時.log` に保存されます。
+- ビルドのログは `Rogue_for_macOS_<版数>/build.log`、Release準備のログは同じフォルダの `release.log` に保存されます。失敗したビルドは `Failed_Build_日時/` に調査用ログ・中間データを保持します。
 - `--check-only`、`--dry-run` の成功は、実ビルドやGitHubへの下書き登録の成功を意味しません。
 - GUIアプリは**アドホック署名**です。Developer ID署名・Apple公証は行っていません。配布前にMacで実際の起動を確認してください。
 

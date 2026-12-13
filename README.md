@@ -12,7 +12,7 @@
 
 **ビルド時の版数入力と、収録ゲーム9種類の最新公開Releaseへの自動更新に対応しています。ビルド成功時には変更対象だけを自動コミットし、Release準備時には未送信コミットを確認してからGitHubへpushします。**
 
-**操作方法は [LOCAL_BUILD_README.md](LOCAL_BUILD_README.md) にまとめています。** 版数変更からRelease公開、Homebrew Formula更新までの順序もこちらを参照してください。
+**操作方法は [LOCAL_BUILD_README.md](LOCAL_BUILD_README.md) にまとめています。** ビルド成功後は中間ファイルを削除し、Downloadsには版数ごとのGUI・CUI配布物とログだけを保存します。版数変更からRelease公開、Homebrew Formula更新までの順序もこちらを参照してください。
 
 通常操作する起動ファイルは次の2つです。
 

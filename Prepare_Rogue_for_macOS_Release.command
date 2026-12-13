@@ -23,24 +23,24 @@ usage() {
 Rogue for macOS — 完全ローカルRelease準備（第4段階）
 
 ダブルクリック:
-  最新の第3段階ビルドを検証してRelease用ファイルを作り、確認後に
+  現在の版数の完成済み配布物を検証してRelease用ファイルを作り、確認後に
   非公開のGitHub Release下書きを新規作成します（自動公開なし）。
 
 ターミナル:
   bash Prepare_Rogue_for_macOS_Release.command --dry-run
   bash Prepare_Rogue_for_macOS_Release.command
-  bash Prepare_Rogue_for_macOS_Release.command --build '/path/to/Local_Stage3_...' --dry-run
+  bash Prepare_Rogue_for_macOS_Release.command --build '/path/to/Rogue_for_macOS_0.xx' --dry-run
   bash Prepare_Rogue_for_macOS_Release.command --yes
 
 オプション:
-  --build DIR   使用する第3段階の完成ビルドを明示（指定しない場合は最新）
+  --build DIR   使用する完成ビルドのフォルダを明示（指定しない場合は現在の版数）
   --dry-run     ローカルの検証と準備だけ（ネット接続・gh認証不要）
   --yes         対話確認なしで非公開下書きを作る（未送信コミットがある場合は停止）
   --help        この説明を表示
 
-対象: stage2/dist/ 内のGUI ZIP、CUI tar.gz、SHA256SUMS
+対象: Rogue_for_macOS_<版数>/ 内のGUI ZIP、CUI tar.gz、SHA256SUMS
       Homebrew GUIソースとCUI/GUI FormulaをRelease準備時に自動生成
-出力: 使用したLocal_Stage3_... フォルダ内の release-ready[_N]/
+出力: 使用した完成ビルドのフォルダ内の release-ready[_N]/
 必要: macOS、Python 3、Xcode Command Line Tools、Ruby、
       下書き作成時だけ GitHub CLI（gh auth login）とGitHub書込権限。
 
@@ -118,25 +118,50 @@ if [[ "$dry_run" -eq 0 ]]; then
   }
 fi
 if [[ -z "$selected" ]]; then
-  # Select the LATEST Stage 3 directory even if its last run failed.
-  # Never silently fall back to an older build that may be stale.
-  [[ -d "$base" ]] || { echo '第3段階のビルド結果がありません。' >&2; exit 1; }
-  while IFS= read -r candidate; do
-    [[ -d "$candidate" ]] || continue
-    selected="$candidate"
-    break
-  done < <(find "$base" -mindepth 1 -maxdepth 1 -type d -name 'Local_Stage3_*' -print | LC_ALL=C sort -r)
-  [[ -n "$selected" ]] || { echo '第3段階の成果物が見つかりません。' >&2; exit 1; }
+  # The one-click build now writes a single directory for each app version.
+  # Prefer the CURRENT version rather than silently using an older build.
+  version="$(python3 - "$root/gui/Info.plist" <<'PY_VERSION'
+import plistlib,sys
+from pathlib import Path
+print(plistlib.loads(Path(sys.argv[1]).read_bytes())['CFBundleShortVersionString'])
+PY_VERSION
+)"
+  selected="$base/Rogue_for_macOS_$version"
+  if [[ ! -d "$selected" ]]; then
+    # Backward-compatible fallback for builds created before this change.
+    # Do not delete or alter those existing Stage 3 results.
+    selected=''
+    if [[ -d "$base" ]]; then
+      while IFS= read -r candidate; do
+        [[ -d "$candidate" ]] || continue
+        selected="$candidate"
+        break
+      done < <(find "$base" -mindepth 1 -maxdepth 1 -type d -name 'Local_Stage3_*' -print | LC_ALL=C sort -r)
+    fi
+    [[ -n "$selected" ]] || {
+      echo "版数 $version の完成ビルドがありません。先にBuild_Rogue_for_macOS.commandを実行してください。" >&2
+      exit 1
+    }
+  fi
 fi
 [[ -d "$selected" ]] || { echo "ビルドフォルダがありません: $selected" >&2; exit 1; }
 selected="$(cd "$selected" && pwd)"
+# New compact layout is flat; accept the old Stage3/stage2/dist layout as well.
+if [[ -s "$selected/SHA256SUMS" ]]; then
+  dist="$selected"
+else
+  dist="$selected/stage2/dist"
+fi
+[[ -s "$dist/SHA256SUMS" ]] || {
+  echo "配布ファイルがありません: $dist (SHA256SUMS)" >&2
+  exit 1
+}
 printf '=== Rogue for macOS / ローカルRelease準備・第4段階 ===\n'
-printf '第3段階ビルド: %s\n' "$selected"
+printf '完成ビルド: %s\n' "$selected"
 
 # Stage 2 already checked the app signature, CPU slices and GUI/CUI versions.
 # Before releasing, ensure its two completed archives remain unchanged.
 printf '\n[1/3] 完成済みGUI/CUI配布物のチェックサムを確認\n'
-dist="$selected/stage2/dist"
 (cd "$dist" && shasum -a 256 -c SHA256SUMS)
 
 # Never overwrite an earlier preparation run.
@@ -148,8 +173,8 @@ while [[ -e "$ready" || -L "$ready" ]]; do
 done
 # prepare-release.py must create its output directory itself, and requires it to
 # be empty. Keep the preparation log beside (not inside) release-ready/.
-log="$selected/release_stage4_$(date +%Y%m%d_%H%M%S).log"
-exec > >(tee -a "$log") 2>&1
+log="$selected/release.log"
+exec > >(tee "$log") 2>&1
 
 # Build and Release preparation are separate: no re-extraction, second
 # app signature check or duplicate GUI/CUI version check at this stage.
