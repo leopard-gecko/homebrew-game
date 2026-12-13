@@ -84,10 +84,15 @@ def validate_gui_zip(gui_zip: Path, version: str, paths: list[str]) -> None:
             # the standalone app. gui/docs/README.md is only build documentation.
             if not relative.startswith('gui/docs/') or relative == 'gui/docs/README.md':
                 continue
-            archive_name = relative.removeprefix('gui/docs/')
+            # ZIP entries are keyed by NFC in zip_name(), but macOS may
+            # expose the on-disk Japanese directory as decomposed NFD.
+            # Normalize the lookup too; compare file BYTES without alteration.
+            archive_name = normalize('NFC', relative.removeprefix('gui/docs/'))
             member = names.get(archive_name)
-            if member is None or archive.read(member) != (ROOT / relative).read_bytes():
-                raise ValueError(f'Standalone GUI ZIP document differs: {relative}')
+            if member is None:
+                raise ValueError(f'Standalone GUI ZIP document missing: {relative}')
+            if archive.read(member) != (ROOT / relative).read_bytes():
+                raise ValueError(f'Standalone GUI ZIP document content differs: {relative}')
         for source, bundled in (
             ('gui/Assets.car', 'Rogue.app/Contents/Resources/Assets.car'),
             ('gui/image_light.png', 'Rogue.app/Contents/Resources/image_light.png'),
