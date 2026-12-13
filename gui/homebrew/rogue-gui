@@ -1,0 +1,124 @@
+#!/bin/sh
+# Homebrew-managed Rogue for macOS GUI launcher and safe Finder registration.
+set -eu
+APP=@ROGUE_GUI_APP_PATH_SHELL@
+SYSTEM_LINK='/Applications/Rogue.app'
+USER_LINK="${HOME:?}/Applications/Rogue.app"
+
+usage() {
+  cat <<'HELP'
+Rogue for macOS — Homebrew GUI
+
+Usage:
+  rogue-gui                 Launch Rogue.app
+  rogue-gui setup           Link Rogue.app into /Applications (or ~/Applications)
+  rogue-gui setup --system  Use /Applications only (must be writable)
+  rogue-gui setup --user    Use ~/Applications only
+  rogue-gui status          Show the Finder registration state
+  rogue-gui remove          Remove only links previously created by setup
+  rogue-gui --version       Show the application's version
+  rogue-gui --help          Show this help
+
+Installing/upgrading Rogue is handled with brew upgrade.
+HELP
+}
+
+is_ours() {
+  [ -L "$1" ] && [ "$(readlink "$1")" = "$APP" ]
+}
+
+link_one() {
+  destination="$1"
+  parent=$(dirname "$destination")
+  if [ -e "$destination" ] || [ -L "$destination" ]; then
+    if is_ours "$destination"; then
+      printf 'Already registered: %s\n' "$destination"
+      return 0
+    fi
+    printf 'Another app or link already exists: %s\n' "$destination" >&2
+    printf 'Nothing was overwritten. Move or rename it manually if appropriate.\n' >&2
+    return 1
+  fi
+  [ -d "$parent" ] || mkdir -p "$parent"
+  if ! ln -s "$APP" "$destination"; then
+    printf 'Could not create link at %s (permissions?).\n' "$destination" >&2
+    return 1
+  fi
+  printf 'Registered Rogue.app in Finder: %s\n' "$destination"
+}
+
+remove_one() {
+  if is_ours "$1"; then
+    rm "$1"
+    printf 'Removed launcher link: %s\n' "$1"
+  elif [ -e "$1" ] || [ -L "$1" ]; then
+    printf 'Skipped unrelated app or link: %s\n' "$1"
+  fi
+}
+
+[ -d "$APP/Contents" ] || {
+  printf 'Homebrew GUI installation is missing: %s\n' "$APP" >&2
+  exit 1
+}
+case "${1:-}" in
+  ''|open)
+    [ "$#" -le 1 ] || { usage >&2; exit 2; }
+    if is_ours "$SYSTEM_LINK"; then
+      exec /usr/bin/open "$SYSTEM_LINK"
+    elif is_ours "$USER_LINK"; then
+      exec /usr/bin/open "$USER_LINK"
+    else
+      exec /usr/bin/open "$APP"
+    fi
+    ;;
+  setup)
+    [ "$#" -le 2 ] || { usage >&2; exit 2; }
+    case "${2:-}" in
+      '')
+        if is_ours "$SYSTEM_LINK"; then
+          link_one "$SYSTEM_LINK"
+        elif [ -e "$SYSTEM_LINK" ] || [ -L "$SYSTEM_LINK" ]; then
+          printf 'Existing /Applications/Rogue.app is not managed by rogue-gui.\n' >&2
+          printf 'Refusing to replace it; use setup --user to register separately.\n' >&2
+          exit 1
+        elif [ -w /Applications ]; then
+          link_one "$SYSTEM_LINK"
+        else
+          printf '/Applications is not writable; registering in ~/Applications instead.\n'
+          link_one "$USER_LINK"
+        fi
+        ;;
+      --system) link_one "$SYSTEM_LINK" ;;
+      --user) link_one "$USER_LINK" ;;
+      *) usage >&2; exit 2 ;;
+    esac
+    ;;
+  status)
+    [ "$#" -eq 1 ] || { usage >&2; exit 2; }
+    printf 'Homebrew app: %s\n' "$APP"
+    for destination in "$SYSTEM_LINK" "$USER_LINK"; do
+      if is_ours "$destination"; then
+        printf 'Registered: %s\n' "$destination"
+      elif [ -e "$destination" ] || [ -L "$destination" ]; then
+        printf 'Unrelated app/link (untouched): %s\n' "$destination"
+      fi
+    done
+    ;;
+  remove)
+    [ "$#" -eq 1 ] || { usage >&2; exit 2; }
+    remove_one "$SYSTEM_LINK"
+    remove_one "$USER_LINK"
+    ;;
+  --version|-V)
+    [ "$#" -eq 1 ] || { usage >&2; exit 2; }
+    version=$(/usr/libexec/PlistBuddy -c 'Print :CFBundleShortVersionString' "$APP/Contents/Info.plist")
+    printf 'rogue-gui %s\n' "$version"
+    ;;
+  --help|-h|help)
+    usage
+    ;;
+  *)
+    usage >&2
+    exit 2
+    ;;
+esac

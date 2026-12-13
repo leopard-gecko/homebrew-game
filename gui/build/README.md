@@ -36,3 +36,5 @@
 - `sync-release-git.sh`：Release準備時に対象GitHubリポジトリ・標準ブランチ・Gitの未コミット変更・既存タグを検証し、未送信コミットを一覧表示する。明示確認を得た場合のみ通常の `git push` を実行する。`--yes` ではpushしない。
 
 通常ビルドは必ず最新公開Releaseを採用する。`--update-games`、`--keep-games`、通常ビルドの`--offline`は廃止した。`--check-only`、`--dry-run` はローカルソースやGitHubへ書き込まない。Releaseとタグの上書き、強制push、Formulaの自動コミットは行わない。操作の順序はルートの `LOCAL_BUILD_README.md` を参照。
+
+Homebrew GUI版のReleaseソースは `package-homebrew-gui.py` が、既存のGUI ZIPとソースを照合して生成します。`prepare-release.py` はこのアーカイブのSHA-256と `rogue-gui.rb` を一括生成し、`create-local-release-draft.sh` が下書きに添付します。公開後はGitHub Actionsが `update-formulas-after-publish.py` を使って、ランチャーのFormula 2本だけを更新します。

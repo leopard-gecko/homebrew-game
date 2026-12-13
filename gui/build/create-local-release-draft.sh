@@ -20,10 +20,11 @@ fi
 for cmd in gh python3 shasum; do
   command -v "$cmd" >/dev/null 2>&1 || { echo "必要なコマンドがありません: $cmd" >&2; exit 2; }
 done
-[[ -s "$ready/rogue-mac.rb" && -s "$ready/RELEASE_NOTES.md" ]] || {
+[[ -s "$ready/rogue-mac.rb" && -s "$ready/rogue-gui.rb" && -s "$ready/RELEASE_NOTES.md" ]] || {
   echo 'Release準備ファイルが不足しています。' >&2; exit 2;
 }
 (cd "$ready" && shasum -a 256 -c SHA256SUMS)
+
 
 version="$(python3 - "$ready/release_metadata.json" "$repo" <<'PY'
 import json,re,sys
@@ -35,27 +36,32 @@ if (meta.get('repository')!=sys.argv[2] or
     meta.get('tag')!='v'+v or
     meta.get('gui')!='Rogue_for_macOS_Universal.zip' or
     meta.get('cui')!=f'rogue-mac-{v}.tar.gz' or
+    meta.get('homebrew_gui_source')!=f'rogue-gui-{v}-src.tar.gz' or
+    set(meta.get('sha256',{}))!={'Rogue_for_macOS_Universal.zip',f'rogue-mac-{v}.tar.gz',f'rogue-gui-{v}-src.tar.gz'} or
     meta.get('commit') not in ('',None)):
     raise SystemExit('Invalid or already-stamped local Release metadata')
 print(v)
 PY
 )"
 tag="v$version"
-[[ -s "$ready/Rogue_for_macOS_Universal.zip" && -s "$ready/rogue-mac-$version.tar.gz" ]] || {
-  echo 'GUIまたはCUIのファイルがありません。' >&2; exit 1;
+python3 "$root/gui/build/package-homebrew-gui.py" --verify \
+  "$ready/Rogue_for_macOS_Universal.zip" "$ready/rogue-gui-$version-src.tar.gz" "$version"
+[[ -s "$ready/Rogue_for_macOS_Universal.zip" && -s "$ready/rogue-mac-$version.tar.gz" && \
+   -s "$ready/rogue-gui-$version-src.tar.gz" ]] || {
+  echo 'GUI・CUIまたはHomebrew GUIソースが不足しています。' >&2; exit 1;
 }
 if ! gh auth status -h github.com >/dev/null 2>&1; then
   echo 'GitHub CLIへログインしてください: gh auth login' >&2
   exit 2
 fi
 
-printf 'GitHubの主要4ファイル（版数・固定ソース・GUI/CUI）を照合しています…\n'
+printf 'GitHubのRelease必須ソース（GUI・CUI・Homebrew）を照合しています…\n'
 branch="$(gh api "repos/$repo" --jq '.default_branch')"
 [[ "$branch" =~ ^[A-Za-z0-9._/-]+$ ]] || { echo 'GitHub標準ブランチが不正です。' >&2; exit 1; }
 sha="$(gh api "repos/$repo/branches/$branch" --jq '.commit.sha')"
 [[ "$sha" =~ ^[a-f0-9]{40}$ ]] || { echo 'GitHubコミットSHAを取得できません。' >&2; exit 1; }
-# No local .git checkout is necessary. Match only four release-defining
-# files against the selected GitHub commit tree (one API request).
+# Compare only the release-defining GUI/CUI/Homebrew sources against GitHub
+# for the selected commit (one API request).
 tree="$ready/github-default-branch-tree.json"
 gh api "repos/$repo/git/trees/$sha?recursive=1" > "$tree"
 python3 "$root/gui/build/verify-local-remote-source.py" "$tree"
@@ -79,6 +85,7 @@ printf '\n対象: %s のコミット %s\n' "$repo" "$sha"
 printf '新規の非公開Release下書き: %s\n' "$tag"
 printf 'GUI: %s\n' "$ready/Rogue_for_macOS_Universal.zip"
 printf 'CUI: %s\n' "$ready/rogue-mac-$version.tar.gz"
+printf 'Homebrew GUI source: %s\n' "$ready/rogue-gui-$version-src.tar.gz"
 if [[ "$confirm" -eq 1 ]]; then
   [[ -t 0 ]] || {
     echo 'GitHubに書き込むには対話確認が必要です。無人実行は --yes を明示してください。' >&2
@@ -93,7 +100,7 @@ fi
 now="$(gh api "repos/$repo/branches/$branch" --jq '.commit.sha')"
 [[ "$now" == "$sha" ]] || { echo '確認中にGitHubのコミットが変わりました。再実行してください。' >&2; exit 1; }
 
-# Record the commit once the four essential files have matched.
+# Record the commit after all essential source files have matched.
 python3 - "$ready/release_metadata.json" "$ready/RELEASE_NOTES.md" "$sha" <<'PY'
 import json,sys
 from pathlib import Path
@@ -102,7 +109,7 @@ data=json.loads(path.read_text(encoding='utf-8'))
 data['commit']=sha
 path.write_text(json.dumps(data,ensure_ascii=False,indent=2)+'\n',encoding='utf-8')
 body=notes.read_text(encoding='utf-8')
-body += f'\nGitHub commit (4 essential source files checked): `{sha}`.\n'
+body += f'\nGitHub commit (release-defining source files checked): `{sha}`.\n'
 notes.write_text(body,encoding='utf-8')
 PY
 
@@ -111,8 +118,10 @@ PY
 gh release create "$tag" \
   "$ready/Rogue_for_macOS_Universal.zip" \
   "$ready/rogue-mac-$version.tar.gz" \
+  "$ready/rogue-gui-$version-src.tar.gz" \
   "$ready/SHA256SUMS" \
   "$ready/rogue-mac.rb" \
+  "$ready/rogue-gui.rb" \
   --repo "$repo" --target "$sha" \
   --title "Rogue for macOS $version" \
   --notes-file "$ready/RELEASE_NOTES.md" --draft

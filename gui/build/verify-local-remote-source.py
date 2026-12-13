@@ -1,9 +1,10 @@
 #!/usr/bin/env python3
-"""Compare only four release-defining files with the GitHub default-branch tree.
+"""Compare release-defining files with the GitHub default-branch tree.
 
 Usage: python3 gui/build/verify-local-remote-source.py GITHUB_TREE_JSON
 The caller retrieves the tree of a specific commit (GitHub CLI). No writes.
-This intentionally does NOT compare README, licenses or build helper scripts.
+This includes Homebrew GUI source scripts and Release automation inputs.
+Documentation and assets are checked byte-for-byte against the finished GUI ZIP.
 """
 from __future__ import annotations
 
@@ -13,12 +14,17 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-# Only data that determines the version, pinned games and both launchers.
+# Require the files that define the GUI/CUI applications and Formula packaging.
 ESSENTIAL = (
-    'gui/Info.plist',
-    'gui/build/sources.json',
-    'gui/Rogue_for_macOS.applescript',
-    'rogue-mac',
+    'gui/Info.plist', 'gui/build/sources.json',
+    'gui/Rogue_for_macOS.applescript', 'rogue-mac',
+    'rogue-gui.rb',
+    'gui/homebrew/build-gui.sh', 'gui/homebrew/verify-gui.sh',
+    'gui/homebrew/rogue-gui',
+    'gui/build/package-homebrew-gui.py',
+    'gui/build/prepare-release.py',
+    'gui/build/update-formulas-after-publish.py',
+    '.github/workflows/update-rogue-for-macos-formulas.yml',
 )
 
 
@@ -34,8 +40,7 @@ def main() -> None:
     if tree.get('truncated') is not False or not isinstance(tree.get('tree'), list):
         raise ValueError('GitHub returned an incomplete/non-recursive tree; refusing release')
 
-    # The four paths are ASCII-only; no Unicode filename normalization or
-    # traversal of the documentation tree is necessary.
+    # These source paths are ASCII-only; no Unicode path normalization needed.
     wanted = set(ESSENTIAL)
     remote = {}
     for entry in tree['tree']:
@@ -59,8 +64,8 @@ def main() -> None:
         print(f'Essential source comparison failed ({len(errors)} of {len(ESSENTIAL)} files):', file=sys.stderr)
         for error in errors:
             print(f'  - {error}', file=sys.stderr)
-        raise SystemExit('Update the four essential source files on GitHub before creating a draft.')
-    print(f'GitHub essential source check OK: {len(ESSENTIAL)} files (version, pinned games, GUI, CUI).')
+        raise SystemExit('Commit and push all essential source files before creating a draft.')
+    print(f'GitHub essential source check OK: {len(ESSENTIAL)} files (GUI/CUI and Homebrew Release inputs).')
 
 
 if __name__ == '__main__':

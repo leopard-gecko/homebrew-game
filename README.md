@@ -2,7 +2,7 @@
 
 **Rogue for macOS** は、Rogueの各バージョンを選んで起動するmacOS向けランチャーです。GUI版（AppleScriptObjC）とCUI版（`rogue-mac`）をこのリポジトリで管理しています。
 
-GUI版には9種類のRogueを10本のUniversal Binaryとして同梱します（Rogue 5.4.5は通常版・ウィザード版の2本）。CUI版は、ゲーム本体をHomebrewから起動する方式です。両ランチャーは設定とセーブ・スコア保存先 `~/Library/Application Support/Rogue/` を共有します。
+従来のGUI配布版には9種類のRogueを10本のUniversal Binaryとして同梱します（Rogue 5.4.5は通常版・ウィザード版の2本）。新たなHomebrew GUI版は、各ゲームをHomebrewから起動する方式です。CUI版もゲーム本体をHomebrewから起動します。両ランチャーは設定とセーブ・スコア保存先 `~/Library/Application Support/Rogue/` を共有します。
 
 - [GUI配布サイト](https://leopard-gecko.github.io/jrogue/)
 - [CUI版の案内書（日本語）](README_rogue-mac_ja.md) / [CUI guide (English)](README_rogue-mac.md)
@@ -24,6 +24,19 @@ GUI版には9種類のRogueを10本のUniversal Binaryとして同梱します�
 GUI・CUI共通の版数は **`gui/Info.plist` の `CFBundleShortVersionString`** で管理します。ゲームの取得元と固定コミットは `gui/build/sources.json` に記載しています。ビルド開始時に各ゲームの最新公開Releaseを自動取得して固定します。過去のReleaseを使う選択はありません。ビルドはMacで実行し、GitHub Actionsは使用しません。
 
 Releaseの公開および、生成された `rogue-mac.rb` 更新候補のリポジトリへの反映は手動で行います。
+
+## Homebrew GUI版（Mac上でアプリを作成）
+
+既存の各Rogue用Formulaを利用し、ユーザーのMacでGUIランチャーをコンパイルする方式を追加しました。従来のUniversal版は変更していません。公開済みの対応する `rogue-gui.rb` とソースアーカイブがある場合は、次のコマンドでインストールできます。
+
+```sh
+brew tap leopard-gecko/game
+brew trust --tap leopard-gecko/game
+brew install rogue-gui
+rogue-gui setup
+```
+
+`setup` は `/Applications/Rogue.app` を優先し、権限がない場合は `~/Applications/Rogue.app` にHomebrew管理下のアプリへのリンクを登録します。他のアプリを上書きしません。詳細は [Homebrew GUI版の説明](gui/homebrew/README.md) を参照してください。
 
 ## CUI版のインストール
 

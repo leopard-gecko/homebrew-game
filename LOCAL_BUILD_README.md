@@ -69,3 +69,11 @@ GitHubとの自動照合は **`gui/Info.plist`、`gui/build/sources.json`、`gui
 - ビルドのログは `Local_Stage3_日時/build.log`、Release準備のログは `release_stage4_日時.log` に保存されます。
 - `--check-only`、`--dry-run` の成功は、実ビルドやGitHubへの下書き登録の成功を意味しません。
 - GUIアプリは**アドホック署名**です。Developer ID署名・Apple公証は行っていません。配布前にMacで実際の起動を確認してください。
+
+## Homebrew GUI版の自動Release準備
+
+`Prepare_Rogue_for_macOS_Release.command` は、GUI ZIPとCUI tar.gzに加えて `rogue-gui-<version>-src.tar.gz`、`rogue-gui.rb`、`rogue-mac.rb` を同時に生成します。`SHA256SUMS` には3つのアーカイブを記録します。`--dry-run` はGitHubに書き込みません。
+
+Release下書きをWebで公開すると、`.github/workflows/update-rogue-for-macos-formulas.yml` が公開済み添付物のSHA-256とFormula候補を照合し、2本のランチャー用Formulaだけを更新します。GitHub Actionsの `contents: write` が必要です。ブランチ保護等でpushに失敗した場合はActionsのログを確認してください。手動のFormula変更や既存Releaseの上書きは不要です。ゲーム各版のFormulaは対象外です。
+
+初回導入時は `rogue-gui.rb`、Homebrew GUI用スクリプト、Release生成スクリプト、GitHub Actionsのワークフローをリポジトリへコミットしてください。既存の `v0.69` は変更せず、新規の未使用バージョンを指定してReleaseを作成します。

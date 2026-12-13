@@ -39,13 +39,14 @@ Rogue for macOS — 完全ローカルRelease準備（第4段階）
   --help        この説明を表示
 
 対象: stage2/dist/ 内のGUI ZIP、CUI tar.gz、SHA256SUMS
+      Homebrew GUIソースとCUI/GUI FormulaをRelease準備時に自動生成
 出力: 使用したLocal_Stage3_... フォルダ内の release-ready[_N]/
 必要: macOS、Python 3、Xcode Command Line Tools、Ruby、
       下書き作成時だけ GitHub CLI（gh auth login）とGitHub書込権限。
 
 注意: 通常の対話実行では、未送信コミットを表示して確認後にpushします。
       版数変更のコミットだけでなく、案内書等も事前に手動コミットしてください。
-      版数、固定ゲームソース、GUI/CUI本体の4ファイルが不一致なら停止します。
+      版数、ゲームソース、GUI/CUI・Homebrew用必須ファイルが不一致なら停止します。
       公開・タグ上書き・既存Release更新・Formulaコミットは行いません。
 HELP
 }
@@ -120,9 +121,12 @@ for file in \
   "$root/gui/build/verify-local-stage3-release.py" \
   "$root/gui/build/verify-local-remote-source.py" \
   "$root/gui/build/prepare-release.py" \
+  "$root/gui/build/package-homebrew-gui.py" \
+  "$root/gui/build/update-formulas-after-publish.py" \
   "$root/gui/build/create-local-release-draft.sh" \
   "$git_sync_script" \
   "$root/gui/build/version-plist.py" \
+  "$root/rogue-gui.rb" \
   "$root/gui/build/verify-app.sh" \
   "$root/gui/build/verify-version-pair.sh" \
   "$root/gui/build/verify-package-docs.py"; do
@@ -189,6 +193,9 @@ GITHUB_REPOSITORY='leopard-gecko/homebrew-game' GITHUB_SHA='' \
   shasum -a 256 -c SHA256SUMS
 )
 ruby -c "$ready/rogue-mac.rb"
+ruby -c "$ready/rogue-gui.rb"
+python3 "$root/gui/build/package-homebrew-gui.py" --verify \
+  "$ready/Rogue_for_macOS_Universal.zip" "$ready/rogue-gui-$version-src.tar.gz" "$version"
 # A locally prepared draft has not yet been tied to any GitHub source commit.
 # Do not claim it has until the remote verification in the next step succeeds.
 python3 - "$ready/RELEASE_NOTES.md" <<'PY'
@@ -197,9 +204,9 @@ import sys
 p=Path(sys.argv[1])
 s=p.read_text(encoding='utf-8')
 a='GUI版とCUI版を同じソースコミットから作成した配布物です。'
-b='GUI版とCUI版をMac上でローカルビルドした配布物です。登録前にGitHubの主要4ファイルを照合します。'
+b='GUI版とCUI版をMac上でローカルビルドした配布物です。登録前にGitHubのRelease必須ソースを照合します。'
 c='GUI and CUI launchers built from the same project commit.'
-d='GUI and CUI launchers built locally on macOS. Four essential source files are checked before draft creation.'
+d='GUI and CUI launchers built locally on macOS. Release-defining source files are checked before draft creation.'
 if s.count(a)!=1 or s.count(c)!=1:
     raise SystemExit('Release notes template has changed; check the notes before continuing')
 p.write_text(s.replace(a,b).replace(c,d),encoding='utf-8')
@@ -211,7 +218,7 @@ if [[ "$dry_run" -eq 1 ]]; then
   exit 0
 fi
 
-printf '\n[3/3] GitHubとの同期・主要4ソース照合・非公開Release下書き\n'
+printf '\n[3/3] GitHubとの同期・Release必須ソース照合・非公開Release下書き\n'
 if [[ "$yes" -eq 1 ]]; then
   bash "$git_sync_script" "$version" --yes
 else
@@ -227,6 +234,7 @@ release_verified=1
 printf '\n==============================================\n'
 printf 'Rogue for macOS %s — 非公開Release下書きの処理完了\n' "$version"
 printf 'Release用ファイル: %s\n' "$ready"
-printf '公開後に手動反映するFormula: %s/rogue-mac.rb\n' "$ready"
-echo 'GitHub Actionsは使用していません。公開はGitHubのWeb画面で手動操作してください。'
+printf '公開後に自動更新するFormula候補: %s/rogue-mac.rb, rogue-gui.rb\n' "$ready"
+echo 'GitHub ActionsがRelease公開後にFormulaを検証・更新します（contents: write権限が必要）。' 
+echo '配布物はMacでローカル作成しています。GitHubのWeb画面で公開後、Formula更新のみGitHub Actionsが処理します。'
 echo '=============================================='

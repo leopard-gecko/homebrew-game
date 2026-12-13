@@ -177,8 +177,20 @@ def main() -> None:
     shutil.copy2(gui_zip, gui_dest)
     shutil.copy2(cui_tar, cui_dest)
     gui_hash, cui_hash = sha256(gui_dest), sha256(cui_dest)
+
+    # The Homebrew GUI source MUST be built from the exact local GUI sources
+    # used for this release. The packager checks bundled ZIP documents/assets.
+    gui_src_name = f"rogue-gui-{version}-src.tar.gz"
+    gui_src = output / gui_src_name
+    subprocess.run(
+        [sys.executable, str(Path(__file__).with_name('package-homebrew-gui.py')),
+         str(gui_zip), str(gui_src), version], check=True,
+    )
+    gui_src_hash = sha256(gui_src)
     (output / "SHA256SUMS").write_text(
-        f"{gui_hash}  {gui_dest.name}\n{cui_hash}  {cui_dest.name}\n", encoding="utf-8"
+        f"{gui_hash}  {gui_dest.name}\n"
+        f"{cui_hash}  {cui_dest.name}\n"
+        f"{gui_src_hash}  {gui_src_name}\n", encoding="utf-8"
     )
 
     formula_path = ROOT / "rogue-mac.rb"
@@ -196,14 +208,32 @@ def main() -> None:
     )
     (output / "rogue-mac.rb").write_text(formula, encoding="utf-8")
 
+    # The source archive and Formula candidate are generated together so the
+    # Homebrew SHA256 can never be a manually copied/stale value.
+    gui_formula = (ROOT / 'rogue-gui.rb').read_text(encoding='utf-8')
+    if 'class RogueGui < Formula' not in gui_formula:
+        fail('rogue-gui.rb is not the expected Formula template')
+    gui_url = f"https://github.com/{repo}/releases/download/{tag}/{gui_src_name}"
+    gui_formula = replace_exactly_one(gui_formula, r'^(\s*url\s+)"[^"\n]+"\s*$',
+                                      f'"{gui_url}"', 'GUI Formula URL')
+    gui_formula = replace_exactly_one(gui_formula, r'^(\s*version\s+)"[^"\n]+"\s*$',
+                                      f'"{version}"', 'GUI Formula version')
+    gui_formula = replace_exactly_one(gui_formula, r'^(\s*sha256\s+)"[0-9a-f]{64}"\s*$',
+                                      f'"{gui_src_hash}"', 'GUI Formula sha256')
+    gui_formula = replace_exactly_one(gui_formula,
+        r'^(\s*assert_match\s+)"rogue-gui [^"\n]+"(?=\s*,)',
+        f'"rogue-gui {version}"', 'GUI Formula test version')
+    (output / 'rogue-gui.rb').write_text(gui_formula, encoding='utf-8')
+
     notes = f"""# Rogue for macOS {version}
 
 GUI版とCUI版を同じソースコミットから作成した配布物です。
 
 - **GUI版**：`{gui_dest.name}` — Intel / Apple Silicon対応のRogue.app。9種類のRogue（実行ファイル10本）を収録。
 - **CUI版**：`{cui_dest.name}` — Homebrew向けのターミナルランチャー本体、CRT補助スクリプト、案内書。
-- **チェックサム**：`SHA256SUMS` — 上記2ファイルのSHA-256。
-- **Homebrew更新用**：`rogue-mac.rb` — CUI用Formulaの更新候補。公開後、リポジトリのFormulaと差し替えてください。
+- **Homebrew GUI用ソース**：`{gui_src_name}` — インストール先のMacでGUIを作成するためのソース。
+- **チェックサム**：`SHA256SUMS` — 上記3アーカイブのSHA-256。
+- **Homebrew Formula**：`rogue-mac.rb` および `rogue-gui.rb` — CUI・GUIの更新候補。Release公開後、GitHub Actionsが内容を検証してFormulaを自動更新します。
 
 GUI版は**アドホック署名**のみで、Developer ID署名・Apple公証は行っていません。macOSのGatekeeperにより、ダウンロード直後の起動が制限される場合があります。
 
@@ -211,14 +241,16 @@ CUI版は従来どおりHomebrewで各ゲームをインストールします。
 
 ---
 
-GUI and CUI launchers built from the same project commit. The GUI app contains ten Universal game executables; the CUI archive retains the Homebrew-compatible four-file layout. The GUI is ad hoc signed, **not notarized**. Update the `rogue-mac.rb` Formula manually **after** publishing this release.
+The standalone GUI includes ten Universal game executables. The Homebrew GUI source archive creates a local GUI app using separately installed Rogue Formulae. Both GUI and CUI Formula candidates are generated at Release preparation. Published releases trigger validation and automatic Formula updates (subject to GitHub Actions write permissions). The GUI is ad hoc signed, **not notarized**.
 """
     (output / "RELEASE_NOTES.md").write_text(notes, encoding="utf-8")
     metadata = {
         "project": "Rogue for macOS", "version": version, "tag": tag,
         "repository": repo, "commit": commit,
         "gui": gui_dest.name, "cui": cui_dest.name,
-        "sha256": {gui_dest.name: gui_hash, cui_dest.name: cui_hash},
+        "homebrew_gui_source": gui_src_name,
+        "sha256": {gui_dest.name: gui_hash, cui_dest.name: cui_hash,
+                   gui_src_name: gui_src_hash},
     }
     (output / "release_metadata.json").write_text(
         json.dumps(metadata, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
@@ -226,7 +258,8 @@ GUI and CUI launchers built from the same project commit. The GUI app contains t
     print(f"Release preparation OK: {tag} from {repo} {commit or '(local test)'}")
     print(f"GUI: {gui_dest.name} sha256={gui_hash}")
     print(f"CUI: {cui_dest.name} sha256={cui_hash}")
-    print("Formula: rogue-mac.rb (candidate only; source Formula untouched)")
+    print(f"Homebrew GUI source: {gui_src_name} sha256={gui_src_hash}")
+    print("Formula candidates: rogue-mac.rb and rogue-gui.rb (source Formulae untouched)")
     print("Release is NOT published by this script.")
 
 
