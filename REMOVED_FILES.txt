@@ -1,0 +1,2 @@
+Remove this obsolete script from the working tree:
+- gui/build/verify-local-stage3-release.py

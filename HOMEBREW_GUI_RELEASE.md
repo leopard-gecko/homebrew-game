@@ -10,7 +10,7 @@ GUI版のソースアーカイブとFormulaを個別に作成する必要はあ�
    - `rogue-mac.rb`、`rogue-gui.rb`
    - `SHA256SUMS`（3つのアーカイブを検証）
 3. GitHub上で非公開Release下書きを確認し、**Publish release** を押します。
-4. GitHub Actions「Update launcher Homebrew formulae after Release」が、公開済み添付物を検証し、`rogue-mac.rb` と `rogue-gui.rb` を更新します。
+4. GitHub Actions「Update launcher Homebrew formulae after Release」が、公開済み配布アーカイブのSHA-256を照合して、既定ブランチの `rogue-mac.rb` と `rogue-gui.rb` の配布URL・版数・SHA-256・テスト版数を更新します。
 
 Formula更新はGitHub Actionsの `contents: write` 権限と、既定ブランチへのpush許可が必要です。保護ルールでpushが制限されている場合、自動更新は失敗し、Actionsのログに理由が残ります。`rogue52-wizard.rb` 等のゲームFormulaは更新しません。
 

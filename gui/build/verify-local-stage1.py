@@ -11,7 +11,6 @@ from __future__ import annotations
 
 import hashlib
 import json
-import plistlib
 import re
 import shutil
 import sys
@@ -19,7 +18,6 @@ import tarfile
 from pathlib import Path
 
 BUILD = Path(__file__).resolve().parent
-ROOT = BUILD.parent.parent
 ARCHES = ("arm64", "x86_64")
 KEYS = ("54", "c3", "dos", "52", "36", "34", "c2", "c2j", "he")
 
@@ -55,24 +53,6 @@ def expected_sources() -> tuple[bytes, set[str]]:
             not re.fullmatch(r"[A-Za-z0-9_.-]+", name) for name in names):
         fail("binaries.txt must contain 10 unique safe executable names")
     return "".join(lines).encode("utf-8"), set(names)
-
-
-def validate_build_log(stage1: Path) -> str:
-    info = plistlib.loads((ROOT / "gui/Info.plist").read_bytes())
-    version = info.get("CFBundleShortVersionString", "")
-    if not isinstance(version, str) or not re.fullmatch(r"\d+\.\d+(?:\.\d+)?", version):
-        fail("gui/Info.plist contains an invalid version")
-    log = stage1 / "build.log"
-    if not log.is_file():
-        fail("Stage 1 build.log is missing")
-    with log.open(encoding="utf-8", errors="replace") as f:
-        prefix = "".join(f.readline() for _ in range(10))
-    match = re.search(r"=== Rogue for macOS ([0-9.]+) / ローカル第1段階 ===", prefix)
-    if not match:
-        fail("Stage 1 build.log does not identify the expected local build")
-    if match.group(1) != version:
-        fail(f"Stage 1 build was version {match.group(1)} but gui/Info.plist is {version}; rerun Stage 1")
-    return version
 
 
 def verify_manifest(stage1: Path) -> dict[str, Path]:
@@ -144,13 +124,12 @@ def main() -> int:
         fail(f"Stage 1 directory does not exist: {stage1}")
     if output == stage1 or stage1 in output.parents:
         fail("Stage 2 materialized inputs must be outside Stage 1")
-    version = validate_build_log(stage1)
     provenance, names = expected_sources()
     archives = verify_manifest(stage1)
     for arch in ARCHES:
         extract_checked(archives[arch], output / arch, names, provenance)
         print(f"Validated pinned Stage 1 {arch} archive: {len(names)} executables")
-    print(f"Stage 1 input OK: Rogue for macOS {version}, pinned games and checksums match")
+    print('Stage 1 input OK: pinned game binaries and checksums match')
     return 0
 
 

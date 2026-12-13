@@ -34,10 +34,8 @@ jobs:
             --pattern 'Rogue_for_macOS_Universal.zip' \
             --pattern 'rogue-mac-*.tar.gz' \
             --pattern 'rogue-gui-*-src.tar.gz' \
-            --pattern 'rogue-mac.rb' \
-            --pattern 'rogue-gui.rb' \
             --pattern 'SHA256SUMS'
-      - name: Check hashes, versions and Formula-only changes
+      - name: Verify Release checksums and update launcher Formula fields
         env:
           RELEASE_TAG: ${{ github.event.release.tag_name }}
         run: |

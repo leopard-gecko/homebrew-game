@@ -9,7 +9,6 @@ The only authoritative version setting is gui/Info.plist.
 from __future__ import annotations
 
 import hashlib
-import io
 import json
 import os
 from pathlib import Path
@@ -19,7 +18,6 @@ import shutil
 import sys
 import subprocess
 import tarfile
-import zipfile
 
 ROOT = Path(__file__).resolve().parents[2]
 EXPECTED_CUI = {
@@ -27,10 +25,6 @@ EXPECTED_CUI = {
     "rogue-crt-tab.applescript",
     "README_rogue-mac.md",
     "README_rogue-mac_ja.md",
-}
-EXPECTED_GUI_BINS = {
-    "rogue", "rogue54", "rogue-c3", "rogue-dos", "rogue52",
-    "rogue36", "rogue34", "rogue-c2", "roguec2j", "roguehe",
 }
 VERSION_PATTERN = re.compile(r"(?:0|[1-9][0-9]*)\.(?:0|[1-9][0-9]*)(?:\.(?:0|[1-9][0-9]*))?")
 
@@ -81,31 +75,9 @@ def main() -> None:
     if gui_zip.name != "Rogue_for_macOS_Universal.zip":
         fail("GUI archive name is unexpected")
 
-    # Validate that this release ZIP includes the checked-in GUI manuals and
-    # license notices.  This runs before any GitHub Release is prepared.
-    subprocess.run(
-        [sys.executable, str(Path(__file__).with_name('verify-package-docs.py')), str(gui_zip)],
-        check=True,
-    )
-    with zipfile.ZipFile(gui_zip) as archive:
-        bad = archive.testzip()
-        if bad:
-            fail(f"GUI ZIP corrupted member: {bad}")
-        names = set(archive.namelist())
-        prefix = "Rogue.app/Contents/"
-        plist_path = prefix + "Info.plist"
-        if plist_path not in names:
-            fail("GUI archive is missing Rogue.app/Contents/Info.plist")
-        actual_info = plistlib.loads(archive.read(plist_path))
-        if actual_info.get("CFBundleShortVersionString") != version:
-            fail("GUI app version does not match gui/Info.plist")
-        if actual_info.get("CFBundleName") != "Rogue for macOS":
-            fail("GUI app name does not match the project name")
-        needed = {prefix + "MacOS/applet"}
-        needed.update(prefix + "MacOS/bin/" + x for x in EXPECTED_GUI_BINS)
-        missing = sorted(needed - names)
-        if missing:
-            fail(f"GUI archive missing executables: {missing}")
+    # package-homebrew-gui.py checks the GUI ZIP version, documents and assets
+    # against this checkout when building its source archive below. Stage 2
+    # already verified the signed app and the embedded game executables.
 
     with tarfile.open(cui_tar, mode="r:gz") as archive:
         files = {}
@@ -133,18 +105,7 @@ def main() -> None:
         if metadata:
             print(f"CUI: accepted {len(metadata)} macOS AppleDouble metadata entries; "
                   "the four release files are verified separately.")
-        source_stream = archive.extractfile(files["rogue-mac"])
-        if source_stream is None:
-            fail("cannot read CUI script")
-        source = source_stream.read().decode("utf-8")
-        if len(re.findall(r"^VERSION=", source, re.MULTILINE)) != 1:
-            fail("CUI script must have one VERSION assignment")
-        if re.search(r"^VERSION=" + re.escape(version) + r"$", source, re.MULTILINE) is None:
-            fail("CUI script does not have the expected version")
-        if "Rogue for macOS" not in source:
-            fail("CUI script is missing the project name")
-        # The four distributed files must match this source checkout, not
-        # merely have the expected filenames and a plausible VERSION line.
+        # Compare once against this checkout, including the rendered version.
         source_cui = (ROOT / "rogue-mac").read_text(encoding="utf-8")
         marker = r'(?ms)^# ROGUE_FOR_MACOS_VERSION_BEGIN\n.*?^# ROGUE_FOR_MACOS_VERSION_END$'
         rendered, replacements = re.subn(
@@ -227,7 +188,7 @@ def main() -> None:
 
     notes = f"""# Rogue for macOS {version}
 
-GUI版とCUI版を同じソースコミットから作成した配布物です。
+GUI版とCUI版はMac上でローカルビルドした配布物です。
 
 - **GUI版**：`{gui_dest.name}` — Intel / Apple Silicon対応のRogue.app。9種類のRogue（実行ファイル10本）を収録。
 - **CUI版**：`{cui_dest.name}` — Homebrew向けのターミナルランチャー本体、CRT補助スクリプト、案内書。

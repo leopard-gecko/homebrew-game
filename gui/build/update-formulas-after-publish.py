@@ -1,9 +1,8 @@
 #!/usr/bin/env python3
-"""Verify published release assets, then update ONLY the two launcher Formulae.
+"""Update two launcher Formulae from verified published Release assets.
 
-Used by release:published workflow. Never download, evaluate or execute Ruby code
-from a release asset. Candidates must be identical to the corresponding Formula
-in the checked-out default branch except for its URL, version, SHA and test.
+Only URL, version, SHA-256 and test version are changed in the trusted
+checked-out Formulae. Attached Formula candidates are not used.
 """
 from __future__ import annotations
 
@@ -101,23 +100,15 @@ def update(tag: str, folder: Path) -> str:
     planned = {}
     for kind in ('rogue-mac', 'rogue-gui'):
         path = ROOT / f'{kind}.rb'
-        candidate_path = folder / f'{kind}.rb'
-        if not path.is_file() or not candidate_path.is_file():
-            raise ValueError(f'Missing source or published candidate for {kind}')
+        if not path.is_file():
+            raise ValueError(f'Missing checked-out Formula for {kind}')
         current = path.read_text(encoding='utf-8')
-        proposed = candidate_path.read_text(encoding='utf-8')
         current_version = formula_version(current)
         if version_key(current_version) > version_key(version):
             print(f'Skipping outdated publication {tag}: {kind} already at {current_version}')
             return 'skip'
         asset = f'rogue-mac-{version}.tar.gz' if kind == 'rogue-mac' else f'rogue-gui-{version}-src.tar.gz'
         expected = render(current, kind, version, manifest[asset])
-        if proposed != expected:
-            raise ValueError(f'{kind} candidate differs from the trusted Formula template beyond version/url/hash/test')
-        # A Formula template may already carry this yet-to-be-published version
-        # but an older locally prepared archive hash. Accept ONLY the four
-        # controlled fields changed by render(), never arbitrary Ruby edits.
-        # The Release tag itself is immutable and checked by the publishing job.
         planned[path] = expected
     changed = [str(p.relative_to(ROOT)) for p, value in planned.items()
                if p.read_text(encoding='utf-8') != value]

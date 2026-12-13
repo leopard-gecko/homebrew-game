@@ -109,9 +109,7 @@ done < "$script_dir/binaries.txt"
 
 echo 'Ad hoc signing the completed Rogue.app (after all resource changes)...'
 codesign --force --sign - --timestamp=none "$app"
-echo 'Verifying the complete bundle code signature...'
-codesign --verify --deep --strict --verbose=2 "$app"
-
+# verify-app.sh also performs the strict bundle signature check.
 bash "$script_dir/verify-app.sh" "$app"
 
 # Package the signed Rogue.app with standalone manuals and license notices.

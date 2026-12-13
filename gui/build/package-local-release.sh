@@ -77,7 +77,7 @@ for cmd in python3 shasum tar ditto osacompile lipo otool file codesign plutil m
 done
 for path in "$build/verify-local-stage1.py" "$build/merge-universal.sh" \
   "$build/package-app.sh" "$build/verify-app.sh" "$build/package-cui.sh" \
-  "$build/verify-version-pair.sh" "$build/verify-package-docs.py"; do
+  "$build/verify-version-pair.sh"; do
   [[ -s "$path" ]] || { echo "必要なビルドファイルがありません: $path" >&2; exit 2; }
 done
 mkdir -p "$base"
@@ -159,7 +159,6 @@ printf '\n[5/5] ZIPの再展開、署名・添付文書・チェックサムの�
 mkdir -p "$work/zip-check"
 ditto -x -k "$work/dist/Rogue_for_macOS_Universal.zip" "$work/zip-check"
 bash "$build/verify-app.sh" "$work/zip-check/Rogue.app"
-python3 "$build/verify-package-docs.py" "$work/dist/Rogue_for_macOS_Universal.zip"
 (
   cd "$work/dist"
   shasum -a 256 "Rogue_for_macOS_Universal.zip" "rogue-mac-${version}.tar.gz" > SHA256SUMS

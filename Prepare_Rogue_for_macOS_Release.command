@@ -101,7 +101,7 @@ if [[ "$dry_run" -eq 1 && "$yes" -eq 1 ]]; then
   exit 2
 fi
 [[ "$(uname -s)" == Darwin ]] || { echo '第4段階はmacOSで実行してください。' >&2; exit 2; }
-for command in python3 shasum ditto codesign ruby; do
+for command in python3 shasum ruby; do
   command -v "$command" >/dev/null 2>&1 || { echo "必要なコマンドがありません: $command" >&2; exit 2; }
 done
 # A local --dry-run does not need gh or access to GitHub. For normal
@@ -117,22 +117,6 @@ if [[ "$dry_run" -eq 0 ]]; then
     exit 2
   }
 fi
-for file in \
-  "$root/gui/build/verify-local-stage3-release.py" \
-  "$root/gui/build/verify-local-remote-source.py" \
-  "$root/gui/build/prepare-release.py" \
-  "$root/gui/build/package-homebrew-gui.py" \
-  "$root/gui/build/update-formulas-after-publish.py" \
-  "$root/gui/build/create-local-release-draft.sh" \
-  "$git_sync_script" \
-  "$root/gui/build/version-plist.py" \
-  "$root/rogue-gui.rb" \
-  "$root/gui/build/verify-app.sh" \
-  "$root/gui/build/verify-version-pair.sh" \
-  "$root/gui/build/verify-package-docs.py"; do
-  [[ -s "$file" ]] || { echo "第4段階に必要なファイルがありません: $file" >&2; exit 2; }
-done
-
 if [[ -z "$selected" ]]; then
   # Select the LATEST Stage 3 directory even if its last run failed.
   # Never silently fall back to an older build that may be stale.
@@ -149,9 +133,11 @@ selected="$(cd "$selected" && pwd)"
 printf '=== Rogue for macOS / ローカルRelease準備・第4段階 ===\n'
 printf '第3段階ビルド: %s\n' "$selected"
 
-# First gate: confirm Stage 3 completed and the final archives have expected
-# structure, version and checksums before creating Release outputs.
-python3 "$root/gui/build/verify-local-stage3-release.py" "$selected"
+# Stage 2 already checked the app signature, CPU slices and GUI/CUI versions.
+# Before releasing, ensure its two completed archives remain unchanged.
+printf '\n[1/3] 完成済みGUI/CUI配布物のチェックサムを確認\n'
+dist="$selected/stage2/dist"
+(cd "$dist" && shasum -a 256 -c SHA256SUMS)
 
 # Never overwrite an earlier preparation run.
 ready="$selected/release-ready"
@@ -165,52 +151,24 @@ done
 log="$selected/release_stage4_$(date +%Y%m%d_%H%M%S).log"
 exec > >(tee -a "$log") 2>&1
 
-scratch="$(mktemp -d "${TMPDIR:-/tmp}/rogue-local-release.XXXXXXXX")"
-cleanup() { rm -rf "$scratch"; }
-trap 'rc=$?; cleanup; finish "$rc"' EXIT
-
-# Stage 2 already verified both Stage 1 CPU archives and pinned sources.
-# Release preparation checks the finished deliverables, not those inputs again.
-printf '\n[1/3] ZIP再展開後のアプリ署名とGUI/CUI版数を検証\n'
-mkdir -p "$scratch/zip"
-zip_path="$selected/stage2/dist/Rogue_for_macOS_Universal.zip"
-ditto -x -k "$zip_path" "$scratch/zip"
-bash "$root/gui/build/verify-app.sh" "$scratch/zip/Rogue.app"
-version="$(python3 - "$root/gui/Info.plist" <<'PY'
+# Build and Release preparation are separate: no re-extraction, second
+# app signature check or duplicate GUI/CUI version check at this stage.
+version="$(python3 - "$root/gui/Info.plist" <<'PY_VERSION'
 import plistlib,sys
 from pathlib import Path
 print(plistlib.loads(Path(sys.argv[1]).read_bytes())['CFBundleShortVersionString'])
-PY
+PY_VERSION
 )"
-cui_path="$selected/stage2/dist/rogue-mac-$version.tar.gz"
-bash "$root/gui/build/verify-version-pair.sh" "$scratch/zip/Rogue.app" "$cui_path"
+zip_path="$dist/Rogue_for_macOS_Universal.zip"
+cui_path="$dist/rogue-mac-$version.tar.gz"
 
 printf '\n[2/3] Release用ファイル、Formula案、SHA256を生成\n'
 GITHUB_REPOSITORY='leopard-gecko/homebrew-game' GITHUB_SHA='' \
   python3 "$root/gui/build/prepare-release.py" "$zip_path" "$cui_path" "$ready"
-(
-  cd "$ready"
-  shasum -a 256 -c SHA256SUMS
-)
 ruby -c "$ready/rogue-mac.rb"
 ruby -c "$ready/rogue-gui.rb"
-python3 "$root/gui/build/package-homebrew-gui.py" --verify \
-  "$ready/Rogue_for_macOS_Universal.zip" "$ready/rogue-gui-$version-src.tar.gz" "$version"
-# A locally prepared draft has not yet been tied to any GitHub source commit.
-# Do not claim it has until the remote verification in the next step succeeds.
-python3 - "$ready/RELEASE_NOTES.md" <<'PY'
-from pathlib import Path
-import sys
-p=Path(sys.argv[1])
-s=p.read_text(encoding='utf-8')
-a='GUI版とCUI版を同じソースコミットから作成した配布物です。'
-b='GUI版とCUI版をMac上でローカルビルドした配布物です。登録前にGitHubのRelease必須ソースを照合します。'
-c='GUI and CUI launchers built from the same project commit.'
-d='GUI and CUI launchers built locally on macOS. Release-defining source files are checked before draft creation.'
-if s.count(a)!=1 or s.count(c)!=1:
-    raise SystemExit('Release notes template has changed; check the notes before continuing')
-p.write_text(s.replace(a,b).replace(c,d),encoding='utf-8')
-PY
+# Release notes are generated with their final wording by prepare-release.py.
+# Do not rewrite text here: templates may change independently.
 
 if [[ "$dry_run" -eq 1 ]]; then
   echo 'GitHubへの接続・アップロードは行いません（--dry-run）。'

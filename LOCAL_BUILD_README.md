@@ -1,17 +1,16 @@
 # Rogue for macOS — ローカルビルドとリリース
 
-GUI版・CUI版をMac上でビルドし、GitHub Releaseの非公開下書きを準備するための手順です。GitHub Actionsは使用しません。
+GUI版・CUI版をMac上でビルドし、GitHub Releaseの非公開下書きを準備するための手順です。ビルドとRelease下書きの作成はMac上で行い、公開後のFormula更新のみGitHub Actionsを使用します。
 
 ## リリースまでの操作手順
 
 1. **ビルド時に版数を入力する。** `Build_Rogue_for_macOS.command` の起動時に新しい版数（例：`0.69`）を入力します。Returnだけなら変更しません。`gui/Info.plist` の `CFBundleShortVersionString` がGUI・CUI共通の唯一の版数指定元です。必要に応じて `gui/docs/始めにお読みください.html` の更新履歴は手動で編集します。
 2. **ローカルでビルドする。** 9種類の各Rogueの最新公開Releaseを必ず取得し、ソース指定と同梱LICENSEを自動更新します。両CPU向けのゲーム、Universal Binary、GUI版ZIP、CUI版tar.gzを生成します。成功時のみ、版数・固定コミット・LICENSEの変更を対象限定で自動コミットします（**pushはしません**）。失敗時は固定コミット・LICENSEを元に戻し、入力した新しい版数は `Info.plist` に残ります。
 3. **完成品を確認し、その他の変更をコミットする。** GUI・CUIの動作をMacで確認し、GUI・CUIソース、案内書、ビルド補助スクリプトなど、上記以外の変更があれば必要に応じて手動でコミットします。
-4. **GitHubへ同期して非公開Release下書きを作る。** `Prepare_Rogue_for_macOS_Release.command` をダブルクリックします。未送信コミットの一覧を確認し、`PUSH master`（実際の標準ブランチ名に応じた表示）と入力すると通常のpushを行います。その後、GitHubの主要4ファイルを照合し、表示されたタグ名（例：`v0.69`）を入力して非公開下書きを作ります。既存タグ・Releaseは上書きしません。
-5. **GitHubのWeb画面でReleaseを公開する。** 下書きに添付されたGUI版ZIP・CUI版tar.gzを確認してから、手動で公開します。
-6. **Homebrew Formulaを更新する。** Release準備フォルダの `rogue-mac.rb` をリポジトリ直下の `rogue-mac.rb` に反映してコミットします。**Formulaの更新はRelease公開後**に行います。
+4. **GitHubへ同期して非公開Release下書きを作る。** `Prepare_Rogue_for_macOS_Release.command` をダブルクリックします。未送信コミットの一覧を確認し、`PUSH master`（実際の標準ブランチ名に応じた表示）と入力すると通常のpushを行います。その後、GitHubのRelease用主要ソースを照合し、表示されたタグ名（例：`v0.69`）を入力して非公開下書きを作ります。既存タグ・Releaseは上書きしません。
+5. **GitHubのWeb画面でReleaseを公開する。** 下書きに添付されたGUI・CUI・Homebrew GUI用アーカイブを確認してから、手動で公開します。公開後はGitHub Actionsがランチャー用Formula 2本を自動更新します。
 
-※ 版数を変えずにHTMLの更新履歴などを修正した場合も、配布ZIPに反映するには再ビルドが必要です。Release準備処理はFormulaの**更新候補を生成するだけ**で、Formulaを自動コミットしません。
+※ 版数を変えずにHTMLの更新履歴などを修正した場合も、配布ZIPに反映するには再ビルドが必要です。
 
 ## 準備とビルド
 
@@ -59,7 +58,7 @@ bash Prepare_Rogue_for_macOS_Release.command
 
 Release準備時は、標準ブランチ上で追跡対象の変更がすべてコミット済みであり、Git未登録の追加ファイルもないことを確認します（今回追加した内部スクリプト3本もGitへの登録が必要です）。GitHub側が先行している場合は自動マージせず停止します。push前には未送信コミット全体の一覧と変更ファイルを表示し、確認入力を求めます。**版数変更以外のコミットも含まれる可能性があるため、表示内容を必ず確認してください。** `--yes` は無人でのpushを許可せず、未送信コミットがあれば停止します。Git管理外のZIP展開版ではpushを省略し、従来どおりGitHub側の照合だけを行います。
 
-GitHubとの自動照合は **`gui/Info.plist`、`gui/build/sources.json`、`gui/Rogue_for_macOS.applescript`、`rogue-mac` の4ファイルのみ**です。ほかの変更もRelease公開前にGitHubへ反映してください。`--dry-run` ではGitHubとの照合・push・下書き作成を行いません。Releaseは自動公開されません。
+GitHubとの自動照合はGUI・CUIとHomebrew配布に必要な主要ソースが対象です。ほかの変更もRelease公開前にGitHubへ反映してください。`--dry-run` ではGitHubとの照合・push・下書き作成を行いません。Releaseは自動公開されません。
 
 ## エラー時・配布時の注意
 
@@ -74,6 +73,6 @@ GitHubとの自動照合は **`gui/Info.plist`、`gui/build/sources.json`、`gui
 
 `Prepare_Rogue_for_macOS_Release.command` は、GUI ZIPとCUI tar.gzに加えて `rogue-gui-<version>-src.tar.gz`、`rogue-gui.rb`、`rogue-mac.rb` を同時に生成します。`SHA256SUMS` には3つのアーカイブを記録します。`--dry-run` はGitHubに書き込みません。
 
-Release下書きをWebで公開すると、`.github/workflows/update-rogue-for-macos-formulas.yml` が公開済み添付物のSHA-256とFormula候補を照合し、2本のランチャー用Formulaだけを更新します。GitHub Actionsの `contents: write` が必要です。ブランチ保護等でpushに失敗した場合はActionsのログを確認してください。手動のFormula変更や既存Releaseの上書きは不要です。ゲーム各版のFormulaは対象外です。
+Release下書きをWebで公開すると、`.github/workflows/update-rogue-for-macos-formulas.yml` が公開済み添付物のSHA-256を照合し、既定ブランチのFormulaのURL・版数・SHA-256・テスト版数だけを更新して、2本のランチャー用Formulaだけを更新します。GitHub Actionsの `contents: write` が必要です。ブランチ保護等でpushに失敗した場合はActionsのログを確認してください。手動のFormula変更や既存Releaseの上書きは不要です。ゲーム各版のFormulaは対象外です。
 
 初回導入時は `rogue-gui.rb`、Homebrew GUI用スクリプト、Release生成スクリプト、GitHub Actionsのワークフローをリポジトリへコミットしてください。既存の `v0.69` は変更せず、新規の未使用バージョンを指定してReleaseを作成します。

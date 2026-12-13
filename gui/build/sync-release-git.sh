@@ -24,7 +24,7 @@ done
 # Exported source ZIPs are not Git checkouts. Keep the existing manual
 # GitHub verification usable, but do not try to create Git state here.
 if ! git -C "$root" rev-parse --show-toplevel >/dev/null 2>&1; then
-  echo 'Git作業コピーがないため、自動pushを省略します。従来のGitHub主要4ファイル照合に進みます。'
+  echo 'Git作業コピーがないため、自動pushを省略します。GitHubのRelease用主要ソース照合に進みます。'
   exit 0
 fi
 actual="$(cd "$(git -C "$root" rev-parse --show-toplevel)" && pwd)"
