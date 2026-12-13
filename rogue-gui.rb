@@ -5,7 +5,7 @@ class RogueGui < Formula
   homepage "https://github.com/leopard-gecko/homebrew-game"
   url "https://github.com/leopard-gecko/homebrew-game/releases/download/v0.70/rogue-gui-0.70-src.tar.gz"
   version "0.70"
-  sha256 "02658c81354ea130b1837e75b44357f2267b4b5a6aa84d33d5f36bc356ef8441"
+  sha256 "9af956218dc457930eb8a6e7426a6491414b5b60e24b53785be382b6a05344f9"
   depends_on :macos
 
   depends_on "leopard-gecko/game/rogue54"
