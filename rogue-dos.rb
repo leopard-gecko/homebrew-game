@@ -1,9 +1,9 @@
 class RogueDos < Formula
   desc "DOS Rogue 1.48 tribute with Japanese/English and color support"
   homepage "https://github.com/leopard-gecko/rogue_dos_tribute"
-  url "https://github.com/leopard-gecko/rogue_dos_tribute/releases/download/v094/rogue_dos_tribute_jec-src.tar.gz"
-  version "dos-1.4.8.jec.094"
-  sha256 "e78f3904f00cf7031b64593b33d95bb19bb0d27eff442ce5e9ff6aa6be326ffa"
+  url "https://github.com/leopard-gecko/rogue_dos_tribute/releases/download/v095/rogue_dos_tribute_jec-src.tar.gz"
+  version "dos-1.4.8.jec.095"
+  sha256 "d41bcf18e7c6d74dcb4529b557a0ac6a1a46610ccf90b5708bf7482e88481cfe"
 
   def install
     args = %W[
