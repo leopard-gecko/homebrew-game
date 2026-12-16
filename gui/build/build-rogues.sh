@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Build the 9 Rogue editions (10 executables) for the requested macOS CPU.
+# Build the 10 Rogue editions (11 executables) for the requested macOS CPU.
 # Execute Apple tools natively (arm64); the target is selected by clang -arch.
 # Each source is checked out at a pinned SHA from sources.json.
 # Usage: bash gui/build/build-rogues.sh arm64|x86_64 OUTPUT_DIRECTORY
@@ -143,6 +143,12 @@ copy_exe "$source/rogue-dos" rogue-dos
 source="$(source_dir 52)"
 (cd "$source" && make wizard PROG=rogue52 CC="$target_cc")
 copy_exe "$source/rogue52" rogue52
+
+# Rogue 5.3: compile the wizard-capable binary, but retain the bundled
+# executable name and shared save/score names expected by the GUI.
+source="$(source_dir 53)"
+(cd "$source" && make wizard JEC_TARGET=macos CC="$target_cc" SCOREFILE=rogue53.scr)
+copy_exe "$source/src/rogue53-wizard" rogue53
 
 source="$(source_dir 36)"
 (cd "$source" && make -j2 PROG=rogue36 CC="$target_cc")

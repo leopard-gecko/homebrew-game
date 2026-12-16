@@ -28,7 +28,7 @@ show_help() {
 Rogue for macOS — 完全ローカルビルド
 
 ダブルクリックすると、Mac上で以下を連続実行します。
-  (1) 公開済み最新Releaseを自動取得し、arm64とx86_64のRogue各10本をビルド
+  (1) 公開済み最新Releaseを自動取得し、arm64とx86_64のRogue各11本をビルド
   (2) Universal Binaryに結合、GUI ZIP・CUI tar.gzを作成して検証
 
 オプション:

@@ -13,6 +13,7 @@ class RogueGui < Formula
   depends_on "leopard-gecko/game/rogue-c3"
   depends_on "leopard-gecko/game/rogue-dos"
   depends_on "leopard-gecko/game/rogue52-wizard"
+  depends_on "leopard-gecko/game/rogue53-wizard"
   depends_on "leopard-gecko/game/rogue36"
   depends_on "leopard-gecko/game/rogue34"
   depends_on "leopard-gecko/game/rogue-c2"
@@ -28,6 +29,7 @@ class RogueGui < Formula
       "rogue-c3"  => ["rogue-c3", "rogue-c3"],
       "rogue-dos" => ["rogue-dos", "rogue-dos"],
       "rogue52"   => ["rogue52-wizard", "rogue52-wizard"],
+      "rogue53"   => ["rogue53-wizard", "rogue53-wizard"],
       "rogue36"   => ["rogue36", "rogue36"],
       "rogue34"   => ["rogue34", "rogue34"],
       "rogue-c2"  => ["rogue-c2", "rogue-c2"],

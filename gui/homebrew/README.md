@@ -19,7 +19,7 @@ rogue-gui setup
 
 ## インストールするゲーム
 
-GUIは`Rogue.app/Contents/Resources/GameLaunchers/`内の10個の小さな実行スクリプトを使い、既存の各RogueのHomebrew Formulaへ接続します。スクリプトはコード署名で保護されるリソースとして格納します。実際のゲーム本体は`.app`には複製しません。Homebrewの`opt`パスを使うため、各ゲームを`brew upgrade`で更新してもGUIの再ビルドは不要です。
+GUIは`Rogue.app/Contents/Resources/GameLaunchers/`内の11個の小さな実行スクリプトを使い、既存の各RogueのHomebrew Formulaへ接続します。スクリプトはコード署名で保護されるリソースとして格納します。実際のゲーム本体は`.app`には複製しません。Homebrewの`opt`パスを使うため、各ゲームを`brew upgrade`で更新してもGUIの再ビルドは不要です。
 
 | GUI内部の名前 | Homebrew Formula | Homebrew実行ファイル |
 |---|---|---|
@@ -28,13 +28,14 @@ GUIは`Rogue.app/Contents/Resources/GameLaunchers/`内の10個の小さな実行
 | `rogue-c3` | `rogue-c3` | `rogue-c3` |
 | `rogue-dos` | `rogue-dos` | `rogue-dos` |
 | `rogue52` | `rogue52-wizard` | `rogue52-wizard` |
+| `rogue53` | `rogue53-wizard` | `rogue53-wizard` |
 | `rogue36` | `rogue36` | `rogue36` |
 | `rogue34` | `rogue34` | `rogue34` |
 | `rogue-c2` | `rogue-c2` | `rogue-c2` |
 | `roguec2j` | `roguec2j` | `roguec2j` |
 | `roguehe` | `roguehe` | `roguehe` |
 
-特に5.2は、既存の内蔵GUIと同様にウィザード有効バイナリを使用します。通常版の `rogue52` を上書き・変更する必要はありません。
+5.2と5.3はGUI・CUIともにウィザード対応ビルドを使用します。通常版の `rogue52`・`rogue53` は変更しません。セーブ・スコアのファイル名は通常版と同じです。
 
 ## バージョンと更新
 
@@ -46,11 +47,11 @@ GUIは`Rogue.app/Contents/Resources/GameLaunchers/`内の10個の小さな実行
 
 ## 開発・検証
 
-`build-gui.sh OUTPUT_DIRECTORY GAME_MAP.tsv` は10本のHomebrew実行ファイルへのパスを引数に、Mac上でAppleScriptをコンパイルします。ゲームパスはタブ区切りの10行で、`gui/build/binaries.txt`の順序と一致させます。HomebrewのFormulaがこのマップを生成します。
+`build-gui.sh OUTPUT_DIRECTORY GAME_MAP.tsv` は11本のHomebrew実行ファイルへのパスを引数に、Mac上でAppleScriptをコンパイルします。ゲームパスはタブ区切りの11行で、`gui/build/binaries.txt`の順序と一致させます。HomebrewのFormulaがこのマップを生成します。
 
 アプリはアドホック署名で、Developer ID署名・Appleの公証は行っていません。作成したMacでの動作確認が必要です。`/Applications` への登録はFormulaによるインストールとは分離しています。
 
-Homebrew版はMac上で生成するため、従来のUniversal Binary用 `verify-app.sh`（Mach-O 10本を要求）とは別の `verify-gui.sh` を使用します。GUIのソースとアイコン・案内書は既存配布版と共通です。
+Homebrew版はMac上で生成するため、従来のUniversal Binary用 `verify-app.sh`（Mach-O 11本を要求）とは別の `verify-gui.sh` を使用します。GUIのソースとアイコン・案内書は既存配布版と共通です。
 
 ## Rogue for macOSのReleaseとの連動
 

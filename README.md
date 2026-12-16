@@ -4,7 +4,7 @@
 
 画面からゲームを選んで起動できる **GUI版** と、ターミナル上で操作する **CUI版（`rogue-mac`）** を用意しています。ゲームごとの日本語・英語表示やカラー表示などを設定できます。
 
-通常のメニューでは、Rogue 5.4、Clone III、DOS Tribute、5.2、3.6、3.4 の6種類から選べます。
+通常のメニューでは、Rogue 5.4、Clone III、DOS Tribute、5.2、3.6、3.4 の6種類から選べます。 隠しモードではRogue 5.3などの派生版も選べます。
 
 - [**Rogue for macOS 紹介・配布サイト**](https://leopard-gecko.github.io/jrogue/)
 

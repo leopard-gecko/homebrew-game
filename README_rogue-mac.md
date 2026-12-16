@@ -15,7 +15,7 @@ rogue-mac 34        # Rogue 3.4
 rogue-mac --help    # Show usage
 ```
 
-In the main menu, game settings, player settings, guidebook, replay and save-choice screens, enter **one displayed number or letter** and press Return. Additional characters are ignored; Backspace/Delete remove the entry and Ctrl-U clears it. Empty Return on the main menu launches the previously selected version. Version-selection screens accept **displayed numbers 1–9 only**, not names or aliases. The advanced options list retains multi-digit numbers (10 and above); free-text editing for names, fruit and file paths is unchanged.
+In the main menu, game settings, player settings, guidebook, replay and save-choice screens, enter **the displayed number or letter** and press Return. Hidden-menu version 10 accepts two digits; extra characters are otherwise ignored; Backspace/Delete remove the entry and Ctrl-U clears it. Empty Return on the main menu launches the previously selected version. Version-selection screens accept **displayed numbers 1–10 only**, not names or aliases. The advanced options list retains multi-digit numbers (10 and above); free-text editing for names, fruit and file paths is unchanged.
 
 Cursor keys do not move the menu selection. They are ignored and do not appear as escape sequences in the input.
 
@@ -29,13 +29,13 @@ Cursor keys do not move the menu selection. They are ignored and do not appear a
 | `S` | Change game settings |
 | `Q` | Quit |
 
-Hidden option: enter `+` in the main menu to unlock versions 7–9 after password confirmation.
+Hidden option: enter `+` in the main menu to unlock versions 7–10 after password confirmation.
 
 The normal menu uses a dark CRT-style background even with a light Terminal profile. Rogue itself follows each game's display settings, and the launcher restores the Terminal's normal appearance when it exits. To use your Terminal's default text and background colors for the menu, launch with `rogue-mac --mono`.
 
 ## Guidebooks
 
-Select `G` on the main menu, then choose `1`–`6` (or `1`–`9` in hidden mode) to open the corresponding guidebook in your browser. Press Return for the last selected version or `B` to return to the main menu. An internet connection is required.
+Select `G` on the main menu, then choose `1`–`6` (or `1`–`10` in hidden mode) to open the corresponding guidebook in your browser. Press Return for the last selected version or `B` to return to the main menu. An internet connection is required.
 
 ## Saved games and replay
 
@@ -81,6 +81,7 @@ Select `S` on the main menu. **Modern** and **Classic** apply ready-made setting
 | Clone II (wizard mode) | Jump, display language (Japanese/English) |
 | Japanese Rogue Clone II 1.3 (wizard mode) | Color, corner movement, jump (Japanese only) |
 | Hybrid Edition (wizard mode) | Game modes (5.4/5.2/DOS 1.48), monster rules, color, map characters, macro |
+| Rogue 5.3 (hidden mode) | Corner movement, jump, message length, terminal colors |
 
 Use the following keys in Game settings:
 
@@ -145,6 +146,7 @@ Save files are kept under `~/Library/Application Support/Rogue/`.
 | Clone III | `Clone III/` | `rogue-c3.save` |
 | DOS Tribute | `DOS 1.48/` | `rogue-dos.save` |
 | 5.2 | `5.2/` | `rogue52.save` |
+| Rogue 5.3 (hidden mode) | `5.3/` | `rogue53.save` |
 | 3.6 | `3.6/` | `rogue36.save` |
 | 3.4 | `3.4/` | `rogue34.save` |
 | Clone II (wizard mode) | `Clone II/` | `rogue-c2.save` |
@@ -155,9 +157,9 @@ Use `F` when resuming to choose a different saved game. To change the default sa
 
 The [GUI version](https://leopard-gecko.github.io/jrogue/) and CUI version share save files, so you can save a game in one and resume it in the other.
 
-### Terminal colors for Rogue 3.4 and 3.6
+### Terminal colors for Rogue 3.4, 3.6 and 5.3
 
-In **Game settings (S)** for Rogue 3.4 or 3.6, **Terminal color** offers Terminal setting, White monochrome, Green monochrome, and Amber monochrome. These colors recreate the look of vintage monochrome terminals, inspired by **white P4 phosphor**, **green P31 phosphor**, and **P134 phosphor**, respectively.
+In **Game settings (S)** for Rogue 3.4, 3.6 or 5.3, **Terminal color** offers Terminal setting, White monochrome, Green monochrome, and Amber monochrome. These colors recreate the look of vintage monochrome terminals, inspired by **white P4 phosphor**, **green P31 phosphor**, and **P134 phosphor**, respectively.
 
 The setting is shared between the GUI and CUI launchers and saved separately for 3.4 and 3.6. On macOS Terminal.app, the colors are applied temporarily and restored after the post-game Return prompt. No new Terminal profile is created.
 

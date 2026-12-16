@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Stage 4: Compile AppleScriptObjC GUI and bundle 10 validated Universal games.
+# Stage 4: Compile AppleScriptObjC GUI and bundle 11 validated Universal games.
 # Usage: bash gui/build/package-app.sh INPUT_BINARIES_DIRECTORY OUTPUT_DIRECTORY
 set -euo pipefail
 script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -97,7 +97,7 @@ plutil -lint "$app/Contents/Info.plist"
 #
 # Ad hoc signature is ONLY for development/testing.  It is NOT Developer ID
 # signing or Apple notarization.  Distribution signing must be a separate step.
-echo 'Ad hoc signing the ten embedded Universal Rogue executables...'
+echo 'Ad hoc signing the eleven embedded Universal Rogue executables...'
 : > "$app/Contents/Resources/BuildInfo/SHA256SUMS"
 while IFS= read -r name; do
   [[ -z "$name" || "$name" == \#* ]] && continue

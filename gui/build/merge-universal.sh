@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Combine two independent, pinned macOS builds into 10 Universal Mach-O files.
+# Combine two independent, pinned macOS builds into 11 Universal Mach-O files.
 # Usage: bash gui/build/merge-universal.sh ARM64_DIR X86_64_DIR OUTPUT_DIR
 set -euo pipefail
 
@@ -72,7 +72,7 @@ count="$(find "$output" -maxdepth 1 -type f ! -name 'source-commits.tsv' | wc -l
 cat > "$output/README.txt" <<'TXT'
 Rogue for macOS: Universal game binaries (build stages 1 and 2)
 =================================================================
-These are 10 arm64+x86_64 Mach-O executables for nine Rogue editions.
+These are 11 arm64+x86_64 Mach-O executables for ten Rogue editions.
 Rogue 5.4.5 JEC has two different executables:
   rogue    = normal build
   rogue54  = wizard-enabled build

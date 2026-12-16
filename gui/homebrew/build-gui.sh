@@ -74,8 +74,8 @@ while IFS= read -r name || [[ -n "$name" ]]; do
   sh -n "$launchers/$name"
   printf '%s\t%s\n' "$name" "$target" >> "$app/Contents/Resources/BuildInfo/homebrew-game-paths.tsv"
 done < "$expected"
-[[ "$index" -eq 10 && "$(wc -l < "$game_map" | tr -d ' ')" -eq 10 ]] || {
-  echo "Expected exactly ten game mappings; found $index." >&2; exit 1;
+[[ "$index" -eq 11 && "$(wc -l < "$game_map" | tr -d ' ')" -eq 11 ]] || {
+  echo "Expected exactly eleven game mappings; found $index." >&2; exit 1;
 }
 
 # osacompile signs its initial bundle. All resources/Info.plist modifications

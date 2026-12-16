@@ -130,7 +130,7 @@ on normalizeSavedSettings()
 	end if
 	
 	if mywizardmode is "on" then
-		if mygameversion is not "5.4" and mygameversion is not "Hybrid" and mygameversion is not "Clone III" and mygameversion is not "DOS Tribute" and mygameversion is not "3.6" and mygameversion is not "5.2" and mygameversion is not "3.4" and mygameversion is not "Clone II" and mygameversion is not "クローン２" then
+		if mygameversion is not "5.4" and mygameversion is not "Hybrid" and mygameversion is not "Clone III" and mygameversion is not "DOS Tribute" and mygameversion is not "3.6" and mygameversion is not "5.2" and mygameversion is not "3.4" and mygameversion is not "5.3" and mygameversion is not "Clone II" and mygameversion is not "クローン２" then
 			set mygameversion to "5.4"
 			my writeDefaults("Savedmygameversion", mygameversion)
 		end if
@@ -203,6 +203,9 @@ on applyGameVersionSettings()
 	else if mygameversion is "3.4" then
 		set execName to "rogue34"
 		set saveFileName to "rogue34.save"
+	else if mygameversion is "5.3" then
+		set execName to "rogue53"
+		set saveFileName to "rogue53.save"
 	else if mygameversion is "5.2" then
 		set execName to "rogue52"
 		set saveFileName to "rogue52.save"
@@ -283,7 +286,7 @@ on versionHasColor()
 end versionHasColor
 
 on versionHasPassgo()
-	if mygameversion is "5.4" or mygameversion is "Clone III" or mygameversion is "5.2" or mygameversion is "クローン２" then
+	if mygameversion is "5.4" or mygameversion is "Clone III" or mygameversion is "5.2" or mygameversion is "5.3" or mygameversion is "クローン２" then
 		return true
 	else
 		return false
@@ -291,7 +294,7 @@ on versionHasPassgo()
 end versionHasPassgo
 
 on versionHasTerse()
-	if mygameversion is "5.4" or mygameversion is "Hybrid" or mygameversion is "DOS Tribute" or mygameversion is "3.6" or mygameversion is "5.2" or mygameversion is "3.4" then
+	if mygameversion is "5.4" or mygameversion is "Hybrid" or mygameversion is "DOS Tribute" or mygameversion is "3.6" or mygameversion is "5.2" or mygameversion is "3.4" or mygameversion is "5.3" then
 		return true
 	else
 		return false
@@ -299,7 +302,7 @@ on versionHasTerse()
 end versionHasTerse
 
 on versionHasJump()
-	if mygameversion is "5.4" or mygameversion is "Clone III" or mygameversion is "3.6" or mygameversion is "3.4" or mygameversion is "Clone II" or mygameversion is "クローン２" then
+	if mygameversion is "5.4" or mygameversion is "Clone III" or mygameversion is "3.6" or mygameversion is "3.4" or mygameversion is "5.3" or mygameversion is "Clone II" or mygameversion is "クローン２" then
 		return true
 	else
 		return false
@@ -348,7 +351,7 @@ end versionHasMacro
 
 on localizedVersionItems()
 	if mywizardmode is "on" then
-		return {"5.4", "Clone III", "DOS Tribute", "5.2", "3.6", "3.4", "Clone II", "クローン２", "Hybrid"}
+		return {"5.4", "Clone III", "DOS Tribute", "5.2", "3.6", "3.4", "Clone II", "クローン２", "Hybrid", "5.3"}
 	else
 		return {"5.4", "Clone III", "DOS Tribute", "5.2", "3.6", "3.4"}
 	end if
@@ -1187,7 +1190,7 @@ on refreshMainWindowControls()
 			askmePopup's setHidden:true
 		end if
 		
-		set crtVisible to (mygameversion is "3.4" or mygameversion is "3.6" or mygameversion is "Clone II")
+		set crtVisible to (mygameversion is "3.4" or mygameversion is "3.6" or mygameversion is "5.3" or mygameversion is "Clone II")
 		terminalDisplayLabel's setHidden:(not crtVisible)
 		terminalDisplayPopup's setHidden:(not crtVisible)
 		
@@ -1289,6 +1292,16 @@ on refreshMainWindowControls()
 			askmePopup's setFrame:(current application's NSMakeRect(215 + layoutXOffset, layoutChildControlY2, 150, 28))
 			terminalDisplayLabel's setFrame:(current application's NSMakeRect(390 + layoutXOffset, layoutChildY2, 130, 28))
 			terminalDisplayPopup's setFrame:(current application's NSMakeRect(530 + layoutXOffset, layoutChildControlY2, 150, 28))
+		else if mygameversion is "5.3" then
+			-- 5.3はカラー表示ではなく、4項目を2列に配置する。
+			passgoLabel's setFrame:(current application's NSMakeRect(90 + layoutXOffset, layoutChildY1, 110, 28))
+			passgoPopup's setFrame:(current application's NSMakeRect(215 + layoutXOffset, layoutChildControlY1, 150, 28))
+			jumpLabel's setFrame:(current application's NSMakeRect(90 + layoutXOffset, layoutChildY2, 110, 28))
+			jumpPopup's setFrame:(current application's NSMakeRect(215 + layoutXOffset, layoutChildControlY2, 150, 28))
+			terseLabel's setFrame:(current application's NSMakeRect(390 + layoutXOffset, layoutChildY1, 130, 28))
+			tersePopup's setFrame:(current application's NSMakeRect(530 + layoutXOffset, layoutChildControlY1, 150, 28))
+			terminalDisplayLabel's setFrame:(current application's NSMakeRect(390 + layoutXOffset, layoutChildY2, 130, 28))
+			terminalDisplayPopup's setFrame:(current application's NSMakeRect(530 + layoutXOffset, layoutChildControlY2, 150, 28))
 		else if mygameversion is "5.2" then
 			-- 5.4と同じ左列：上段「カラー表示」、下段「曲がり角」。
 			colorLabel's setFrame:(current application's NSMakeRect(90 + layoutXOffset, layoutChildY1, 110, 28))
@@ -1315,7 +1328,7 @@ on refreshMainWindowControls()
 	end if
 	
 	if tombstoneButton is not missing value then
-		if mygameversion is "5.4" or mygameversion is "Hybrid" then
+		if mygameversion is "5.4" or mygameversion is "Hybrid" or mygameversion is "5.3" then
 			tombstoneButton's setEnabled:true
 		else
 			tombstoneButton's setEnabled:false
@@ -1628,6 +1641,10 @@ on applyModePreset()
 			set myterse to "ふつう"
 			set myjump to "False"
 			set myaskme to "True"
+		else if mygameversion is "5.3" then
+			set mypassgo to "止まらない"
+			set myjump to "False"
+			set myterse to "ふつう"
 		else if mygameversion is "5.2" then
 			set mycolor to "カラー"
 			set mypassgo to "止まらない"
@@ -1654,6 +1671,10 @@ on applyModePreset()
 			set myterse to "ふつう"
 			set myjump to "False"
 			set myaskme to "False"
+		else if mygameversion is "5.3" then
+			set mypassgo to "止まる"
+			set myjump to "False"
+			set myterse to "ふつう"
 		else if mygameversion is "5.2" then
 			set mycolor to "モノクロ"
 			set mypassgo to "止まる"
@@ -1694,6 +1715,8 @@ on versionSettingsPrefix(v)
 		return "SavedVersion36"
 	else if v is "3.4" then
 		return "SavedVersion34"
+	else if v is "5.3" then
+		return "SavedVersion53"
 	else if v is "5.2" then
 		return "SavedVersion52"
 	else if v is "Clone II" then
@@ -1736,7 +1759,7 @@ on defaultPassgoForVersion(v)
 end defaultPassgoForVersion
 
 on defaultJumpForVersion(v)
-	if v is "5.4" or v is "Clone III" or v is "3.6" or v is "5.2" or v is "3.4" or v is "クローン２" then
+	if v is "5.4" or v is "Clone III" or v is "3.6" or v is "5.2" or v is "3.4" or v is "5.3" or v is "クローン２" then
 		return "False"
 	else
 		return "True"
@@ -1803,7 +1826,7 @@ on loadVersionSettings(v)
 	set mycommands to my readDefaults(settingsPrefix & "_mycommands", my defaultCommandsForVersion(v))
 	set mymacro to my readDefaults(settingsPrefix & "_mymacro", my defaultMacroForVersion(v))
 	set myterminaldisplay to my readDefaults(settingsPrefix & "_terminalDisplay", "normal")
-	if v is not "3.4" and v is not "3.6" and v is not "Clone II" then set myterminaldisplay to "normal"
+	if v is not "3.4" and v is not "3.6" and v is not "5.3" and v is not "Clone II" then set myterminaldisplay to "normal"
 	if myterminaldisplay is not in {"normal", "white", "green", "amber"} then set myterminaldisplay to "normal"
 	
 	if v is "Hybrid" then
@@ -2106,6 +2129,8 @@ on executeAction(actionTag)
 			open location "https://leopard-gecko.github.io/jrogue/guide.html?version=36"
 		else if mygameversion is "3.4" then
 			open location "https://leopard-gecko.github.io/jrogue/guide.html?version=34"
+		else if mygameversion is "5.3" then
+			open location "https://leopard-gecko.github.io/jrogue/guide.html?version=53"
 		else if mygameversion is "5.2" then
 			open location "https://leopard-gecko.github.io/jrogue/guide.html?version=52"
 		else if mygameversion is "Clone II" then
@@ -2268,6 +2293,8 @@ on gameDataDir()
 		return baseDir & "3.6/"
 	else if mygameversion is "3.4" then
 		return baseDir & "3.4/"
+	else if mygameversion is "5.3" then
+		return baseDir & "5.3/"
 	else if mygameversion is "5.2" then
 		return baseDir & "5.2/"
 	else if mygameversion is "Clone II" then
@@ -2375,7 +2402,7 @@ end showScores
 
 on showTombstone()
 	my applyGameVersionSettings()
-	if mygameversion is not "5.4" and mygameversion is not "Hybrid" then
+	if mygameversion is not "5.4" and mygameversion is not "Hybrid" and mygameversion is not "5.3" then
 		run me
 		error number -128
 	end if
@@ -2685,7 +2712,7 @@ end applyExternalOptionsForVersion
 -- ============================================================
 on allOptionsButtonClicked:sender
 	if allOptionsSheet is not missing value then return
-	if mygameversion is not in {"5.4", "Clone III", "DOS Tribute", "3.6", "5.2", "3.4", "Clone II", "クローン２", "Hybrid"} then return
+	if mygameversion is not in {"5.4", "Clone III", "DOS Tribute", "3.6", "5.2", "3.4", "5.3", "Clone II", "クローン２", "Hybrid"} then return
 	-- 基本GUI設定はすでに変更時に保存されている。外部側だけ最新に更新する。
 	set externalRogueOpts to my readExternalRogueOpts()
 	my showAllOptionsSheet()
@@ -2703,6 +2730,8 @@ on allOptionsKeysForVersion()
 		return {"color", "cursor", "extchars", "terse", "jump", "doskeys", "menu", "macro", "name", "fruit", "language", "file"}
 	else if mygameversion is "3.6" or mygameversion is "3.4" then
 		return {"terse", "flush", "jump", "step", "askme", "name", "fruit", "language", "file"}
+	else if mygameversion is "5.3" then
+		return {"terse", "jump", "passgo", "name", "fruit", "language", "file"}
 	else if mygameversion is "5.2" then
 		return {"color", "cursor", "terse", "flush", "jump", "step", "askme", "passgo", "name", "fruit", "language", "file"}
 	else if mygameversion is "Hybrid" then
@@ -2723,9 +2752,9 @@ end allOptionsKeysForVersion
 on allOptionsSharedTarget(optKey)
 	if optKey is "name" or optKey is "fruit" or optKey is "language" then return optKey
 	if optKey is "color" and mygameversion is in {"5.4", "Clone III", "DOS Tribute", "5.2", "Hybrid", "クローン２"} then return "color"
-	if optKey is "terse" and mygameversion is in {"5.4", "DOS Tribute", "3.6", "5.2", "3.4", "Hybrid"} then return "terse"
-	if optKey is "passgo" and mygameversion is in {"5.4", "Clone III", "5.2", "クローン２"} then return "passgo"
-	if optKey is "jump" and mygameversion is in {"5.4", "Clone III", "3.6", "3.4", "Clone II", "クローン２"} then return "jump"
+	if optKey is "terse" and mygameversion is in {"5.4", "DOS Tribute", "3.6", "5.2", "3.4", "5.3", "Hybrid"} then return "terse"
+	if optKey is "passgo" and mygameversion is in {"5.4", "Clone III", "5.2", "5.3", "クローン２"} then return "passgo"
+	if optKey is "jump" and mygameversion is in {"5.4", "Clone III", "3.6", "3.4", "5.3", "Clone II", "クローン２"} then return "jump"
 	if optKey is "askme" and mygameversion is in {"3.6", "5.2", "3.4"} then return "askme"
 	if optKey is "extchars" and mygameversion is in {"DOS Tribute", "Hybrid"} then return "mapchars"
 	if optKey is "doskeys" and mygameversion is "DOS Tribute" then return "commands"
@@ -3448,6 +3477,8 @@ on cuiAdditionalOptionNamesForVersion()
 		return {"cursor", "jump", "menu", "file"}
 	else if mygameversion is "3.6" or mygameversion is "3.4" then
 		return {"flush", "step", "file"}
+	else if mygameversion is "5.3" then
+		return {"file"}
 	else if mygameversion is "5.2" then
 		return {"cursor", "flush", "jump", "step", "file"}
 	else if mygameversion is "Hybrid" then
@@ -3747,6 +3778,11 @@ on buildRogueOpts()
 		return my rogueOptsEnv(opcolor & "," & opmapchars & opcommands & opmacro & "," & opterse & ",fruit=" & myfruit & ",name=" & myname)
 	else if mygameversion is "3.6" or mygameversion is "3.4" then
 		return my rogueOptsEnv(opjump & opaskme & opterse & ",fruit=" & myfruit & ",name=" & myname)
+	else if mygameversion is "5.3" then
+		-- 標準のrogue53.saveを保存先ディレクトリに置く。
+		set fileOption to ""
+		if (my cuiSavedAdditionalOptionMode("file")) is "inherit" then set fileOption to ",file=rogue53.save"
+		return my rogueOptsEnv(opjump & opterse & "," & oppassgo & fileOption & ",fruit=" & myfruit & ",name=" & myname)
 	else if mygameversion is "5.2" then
 		-- jump/nojumpは基本GUIから指定せず、CUI版の明示設定か外部設定のみ反映。
 		return my rogueOptsEnv(opcolor & "," & oppassgo & "," & opaskme & opterse & ",fruit=" & myfruit & ",name=" & myname)
@@ -3928,7 +3964,7 @@ on setTerminalWindow(targetWindow)
 end setTerminalWindow
 
 on applyRogueCRTColors(targetWindow)
-	if mygameversion is not "3.4" and mygameversion is not "3.6" and mygameversion is not "Clone II" then return
+	if mygameversion is not "3.4" and mygameversion is not "3.6" and mygameversion is not "5.3" and mygameversion is not "Clone II" then return
 	if myterminaldisplay is "normal" then return
 	if myterminaldisplay is "white" then
 		set palette to {{53970, 56540, 59624}, {59110, 60909, 62451}, {1799, 2056, 2056}, {18504, 23130, 27242}}

@@ -26,13 +26,13 @@ while IFS= read -r name || [[ -n "$name" ]]; do
   sh -n "$wrapper" || exit 1
   grep -q '^exec ' "$wrapper" || { echo "Invalid wrapper: $name" >&2; exit 1; }
 done < "$root/gui/build/binaries.txt"
-[[ "$count" -eq 10 ]] || { echo "Expected 10 game launchers, got $count" >&2; exit 1; }
-[[ "$(find "$app/Contents/Resources/GameLaunchers" -type f -maxdepth 1 | wc -l | tr -d ' ')" -eq 10 ]] || {
+[[ "$count" -eq 11 ]] || { echo "Expected 11 game launchers, got $count" >&2; exit 1; }
+[[ "$(find "$app/Contents/Resources/GameLaunchers" -type f -maxdepth 1 | wc -l | tr -d ' ')" -eq 11 ]] || {
   echo 'Unexpected executables in the Homebrew app.' >&2; exit 1;
 }
-[[ "$(wc -l < "$map" | tr -d ' ')" -eq 10 ]] || {
-  echo 'Expected 10 game paths in the provenance record.' >&2; exit 1;
+[[ "$(wc -l < "$map" | tr -d ' ')" -eq 11 ]] || {
+  echo 'Expected 11 game paths in the provenance record.' >&2; exit 1;
 }
 /usr/bin/plutil -lint "$app/Contents/Info.plist"
 /usr/bin/codesign --verify --deep --strict --verbose=2 "$app"
-echo 'Verified Homebrew Rogue.app: 10 wrappers, resources, metadata and code signature.'
+echo 'Verified Homebrew Rogue.app: 11 wrappers, resources, metadata and code signature.'

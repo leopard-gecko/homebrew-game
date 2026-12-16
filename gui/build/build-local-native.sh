@@ -172,9 +172,9 @@ p = Path(sys.argv[1])
 m = json.loads(p.read_text(encoding='utf-8'))
 if m.get('schema') != 1:
     raise SystemExit('sources.json: unsupported schema')
-keys = ['54', 'c3', 'dos', '52', '36', '34', 'c2', 'c2j', 'he']
+keys = ['54', 'c3', 'dos', '52', '53', '36', '34', 'c2', 'c2j', 'he']
 if set(m['sources']) != set(keys):
-    raise SystemExit('sources.json: expected exactly nine Rogue source entries')
+    raise SystemExit('sources.json: expected exactly ten Rogue source entries')
 for key in keys:
     item = m['sources'][key]
     repo, commit = item['repository'], item['commit']
@@ -249,11 +249,11 @@ while IFS="$(printf '\t')" read -r key repo sha; do
   printf 'キャッシュ確認: %-8s %s\n' "$key" "${sha:0:12}"
 done < "$work/pinned-sources.tsv"
 
-printf '\n[1/2] arm64版Rogue 10本をビルド\n'
+printf '\n[1/2] arm64版Rogue 11本をビルド\n'
 mkdir -p "$work/native"
 /usr/bin/arch -arm64 /bin/bash "$builder" arm64 "$work/native/arm64"
 
-printf '\n[2/2] x86_64版Rogue 10本をarm64ツールチェーンからクロスビルド\n'
+printf '\n[2/2] x86_64版Rogue 11本をarm64ツールチェーンからクロスビルド\n'
 /usr/bin/arch -arm64 /bin/bash "$builder" x86_64 "$work/native/x86_64"
 
 cmp "$work/native/arm64/source-commits.tsv" "$work/native/x86_64/source-commits.tsv" || {
@@ -272,7 +272,7 @@ done
   shasum -a 256 -c SHA256SUMS
 )
 printf '\n=============================================\n'
-printf '第1段階 完了: CPU別のRogue実行ファイル 各10本\n'
+printf '第1段階 完了: CPU別のRogue実行ファイル 各11本\n'
 printf 'arm64:  %s\n' "$work/native/arm64"
 printf 'x86_64: %s\n' "$work/native/x86_64"
 printf 'ログ:    %s\n' "$work/build.log"

@@ -3,7 +3,7 @@
 
 Usage: verify-local-stage1.py STAGE1_DIR OUTPUT_DIR
 
-This verifier performs no network access. Only 10 known executable names and
+This verifier performs no network access. Only 11 known executable names and
 source-commits.tsv can be extracted; traversal, links, and unknown files are
 rejected. Sources must match the local sources.json pinned revisions.
 """
@@ -19,7 +19,7 @@ from pathlib import Path
 
 BUILD = Path(__file__).resolve().parent
 ARCHES = ("arm64", "x86_64")
-KEYS = ("54", "c3", "dos", "52", "36", "34", "c2", "c2j", "he")
+KEYS = ("54", "c3", "dos", "52", "53", "36", "34", "c2", "c2j", "he")
 
 
 def fail(msg: str) -> None:
@@ -37,7 +37,7 @@ def sha256(path: Path) -> str:
 def expected_sources() -> tuple[bytes, set[str]]:
     manifest = json.loads((BUILD / "sources.json").read_text(encoding="utf-8"))
     if manifest.get("schema") != 1 or set(manifest.get("sources", {})) != set(KEYS):
-        fail("sources.json must describe exactly nine pinned games")
+        fail("sources.json must describe exactly ten pinned games")
     lines = []
     for key in KEYS:
         src = manifest["sources"][key]
@@ -49,9 +49,9 @@ def expected_sources() -> tuple[bytes, set[str]]:
         lines.append(f"{key}\t{repo}\t{commit}\n")
     names = [line.strip() for line in (BUILD / "binaries.txt").read_text(encoding="utf-8").splitlines()
              if line.strip() and not line.lstrip().startswith("#")]
-    if len(names) != 10 or len(names) != len(set(names)) or any(
+    if len(names) != 11 or len(names) != len(set(names)) or any(
             not re.fullmatch(r"[A-Za-z0-9_.-]+", name) for name in names):
-        fail("binaries.txt must contain 10 unique safe executable names")
+        fail("binaries.txt must contain 11 unique safe executable names")
     return "".join(lines).encode("utf-8"), set(names)
 
 

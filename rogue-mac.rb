@@ -4,12 +4,13 @@ class RogueMac < Formula
   url "https://github.com/leopard-gecko/homebrew-game/releases/download/v0.71/rogue-mac-0.71.tar.gz"
   version "0.71"
   sha256 "603b52a77474e33fcc41ca1a821b68a8a85a081040e4593f08c53d1cb9a74cb8"
+
   depends_on :macos
   depends_on "leopard-gecko/game/rogue54"
   depends_on "leopard-gecko/game/rogue-c3"
   depends_on "leopard-gecko/game/rogue-dos"
   depends_on "leopard-gecko/game/rogue36"
-  depends_on "leopard-gecko/game/rogue52"
+  depends_on "leopard-gecko/game/rogue52-wizard"
   depends_on "leopard-gecko/game/rogue34"
 
   def install

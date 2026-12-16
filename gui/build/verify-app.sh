@@ -50,7 +50,7 @@ while IFS= read -r name; do
   }
   count=$((count+1))
 done < "$script_dir/binaries.txt"
-[[ "$count" -eq 10 ]] || { echo "Expected 10 games, found $count" >&2; exit 1; }
+[[ "$count" -eq 11 ]] || { echo "Expected 11 executables, found $count" >&2; exit 1; }
 (cd "$macos/bin" && shasum -a 256 -c "$res/BuildInfo/SHA256SUMS")
 # Bin is only for the declared games: no extra executable or surprising input.
 actual_count="$(find "$macos/bin" -maxdepth 1 -type f | wc -l | tr -d ' ')"

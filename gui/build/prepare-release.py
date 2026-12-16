@@ -190,7 +190,7 @@ def main() -> None:
 
 GUI版とCUI版はMac上でローカルビルドした配布物です。
 
-- **GUI版**：`{gui_dest.name}` — Intel / Apple Silicon対応のRogue.app。9種類のRogue（実行ファイル10本）を収録。
+- **GUI版**：`{gui_dest.name}` — Intel / Apple Silicon対応のRogue.app。10種類のRogue（実行ファイル11本）を収録。
 - **CUI版**：`{cui_dest.name}` — Homebrew向けのターミナルランチャー本体、CRT補助スクリプト、案内書。
 - **Homebrew GUI用ソース**：`{gui_src_name}` — インストール先のMacでGUIを作成するためのソース。
 - **チェックサム**：`SHA256SUMS` — 上記3アーカイブのSHA-256。
@@ -202,7 +202,7 @@ CUI版は従来どおりHomebrewで各ゲームをインストールします。
 
 ---
 
-The standalone GUI includes ten Universal game executables. The Homebrew GUI source archive creates a local GUI app using separately installed Rogue Formulae. Both GUI and CUI Formula candidates are generated at Release preparation. Published releases trigger validation and automatic Formula updates (subject to GitHub Actions write permissions). The GUI is ad hoc signed, **not notarized**.
+The standalone GUI includes eleven Universal game executables. The Homebrew GUI source archive creates a local GUI app using separately installed Rogue Formulae. Both GUI and CUI Formula candidates are generated at Release preparation. Published releases trigger validation and automatic Formula updates (subject to GitHub Actions write permissions). The GUI is ad hoc signed, **not notarized**.
 """
     (output / "RELEASE_NOTES.md").write_text(notes, encoding="utf-8")
     metadata = {

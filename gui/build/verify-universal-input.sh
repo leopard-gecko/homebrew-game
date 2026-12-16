@@ -2,7 +2,7 @@
 # Check the output from the preceding merge job before adding it to Rogue.app.
 set -euo pipefail
 script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-input="${1:?Path to directory containing 10 Universal executables}"
+input="${1:?Path to directory containing 11 Universal executables}"
 [[ -d "$input" && -f "$input/source-commits.tsv" && -f "$input/SHA256SUMS" ]] || {
   echo 'Missing Universal input directory, checksums or source provenance.' >&2; exit 1;
 }
@@ -19,5 +19,5 @@ while IFS= read -r name; do
   esac
   count=$((count+1))
 done < "$script_dir/binaries.txt"
-[[ "$count" -eq 10 ]] || exit 1
+[[ "$count" -eq 11 ]] || exit 1
 printf 'Verified input: %d Universal binaries and source checksums.\n' "$count"

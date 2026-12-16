@@ -5,7 +5,7 @@ GUI版・CUI版をMac上でビルドし、GitHub Releaseの非公開下書きを
 ## リリースまでの操作手順
 
 1. **ビルド時に版数を入力する。** `Build_Rogue_for_macOS.command` の起動時に新しい版数（例：`0.69`）を入力します。Returnだけなら変更しません。`gui/Info.plist` の `CFBundleShortVersionString` がGUI・CUI共通の唯一の版数指定元です。必要に応じて `gui/docs/始めにお読みください.html` の更新履歴は手動で編集します。
-2. **ローカルでビルドする。** 9種類の各Rogueの最新公開Releaseを必ず取得し、ソース指定と同梱LICENSEを自動更新します。両CPU向けのゲーム、Universal Binary、GUI版ZIP、CUI版tar.gzを生成します。成功時のみ、版数・固定コミット・LICENSEの変更を対象限定で自動コミットします（**pushはしません**）。失敗時は固定コミット・LICENSEを元に戻し、入力した新しい版数は `Info.plist` に残ります。
+2. **ローカルでビルドする。** 10種類の各Rogueの最新公開Releaseを必ず取得し、ソース指定と同梱LICENSEを自動更新します。両CPU向けのゲーム、Universal Binary、GUI版ZIP、CUI版tar.gzを生成します。成功時のみ、版数・固定コミット・LICENSEの変更を対象限定で自動コミットします（**pushはしません**）。失敗時は固定コミット・LICENSEを元に戻し、入力した新しい版数は `Info.plist` に残ります。
 3. **完成品を確認し、その他の変更をコミットする。** GUI・CUIの動作をMacで確認し、GUI・CUIソース、案内書、ビルド補助スクリプトなど、上記以外の変更があれば必要に応じて手動でコミットします。
 4. **GitHubへ同期して非公開Release下書きを作る。** `Prepare_Rogue_for_macOS_Release.command` をダブルクリックします。未送信コミットの一覧を確認し、`PUSH master`（実際の標準ブランチ名に応じた表示）と入力すると通常のpushを行います。その後、GitHubのRelease用主要ソースを照合し、表示されたタグ名（例：`v0.69`）を入力して非公開下書きを作ります。既存タグ・Releaseは上書きしません。
 5. **GitHubのWeb画面でReleaseを公開する。** 下書きに添付されたGUI・CUI・Homebrew GUI用アーカイブを確認してから、手動で公開します。公開後はGitHub Actionsがランチャー用Formula 2本を自動更新します。
@@ -28,7 +28,7 @@ bash Build_Rogue_for_macOS.command --set-version 0.69
 
 ```
 
-版数入力は空欄のReturnで変更なしとなります。通常ビルドでは9種類の最新公開Releaseを常に採用し、古い固定ソースを使う選択肢はありません。GitHubとの通信やLICENSE取得に失敗した場合は、古い版で代替せずに停止します。ゲームの更新状況についての確認入力もありません。`--check-only` は開発環境の検査専用で、版数変更・最新版取得・コミットは行わず、`--set-version` と併用できません。Git管理外のZIP展開版では自動コミットを省略します。`Info.plist` に版数以外の差分や既存のステージ済み変更がある場合、誤コミット防止のため停止します。Gitコミットには `git config user.name` / `git config user.email` の設定が必要です。
+版数入力は空欄のReturnで変更なしとなります。通常ビルドでは10種類の最新公開Releaseを常に採用し、古い固定ソースを使う選択肢はありません。GitHubとの通信やLICENSE取得に失敗した場合は、古い版で代替せずに停止します。ゲームの更新状況についての確認入力もありません。`--check-only` は開発環境の検査専用で、版数変更・最新版取得・コミットは行わず、`--set-version` と併用できません。Git管理外のZIP展開版では自動コミットを省略します。`Info.plist` に版数以外の差分や既存のステージ済み変更がある場合、誤コミット防止のため停止します。Gitコミットには `git config user.name` / `git config user.email` の設定が必要です。
 
 完成品は `~/Downloads/Rogue_for_macOS_Builds/Rogue_for_macOS_<版数>/` に保存されます。同じ版数で再ビルドした場合は、このフォルダ内の完成品3ファイルと `build.log` を更新し、同じような日時付きフォルダは増やしません。Release準備済みファイルなど、それ以外の項目は削除しません。
 

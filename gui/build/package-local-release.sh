@@ -17,7 +17,7 @@ show_help() {
 Rogue for macOS - 完全ローカルビルド 第2段階
 
 第1段階でビルドしたCPU別バイナリを再利用して、Mac上で以下を生成します。
-  - arm64+x86_64のUniversal Rogue 10本
+  - arm64+x86_64のUniversal Rogue 11本
   - Rogue.app（アドホック署名・検証済み）
   - Rogue_for_macOS_Universal.zip（案内書・LICENSE同梱）
   - rogue-mac-0.xx.tar.gz（CUI版）
@@ -131,7 +131,7 @@ if [[ "$check_only" -eq 1 ]]; then
   exit 0
 fi
 
-printf '\n[2/5] Universal Binary 10本へ結合し、依存ライブラリを検証\n'
+printf '\n[2/5] Universal Binary 11本へ結合し、依存ライブラリを検証\n'
 bash "$build/merge-universal.sh" "$work/native/arm64" "$work/native/x86_64" "$work/universal"
 bash "$build/verify-universal-input.sh" "$work/universal"
 mkdir -p "$work/archives"

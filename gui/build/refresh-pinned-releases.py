@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Automatically pin the nine Rogue sources to their latest published releases.
+"""Automatically pin the ten Rogue sources to their latest published releases.
 
 Only public, published, non-prerelease releases are eligible. The *tag's commit*
 (not target_commitish/main) becomes the pin; an annotated tag is peeled. Exact
@@ -31,6 +31,7 @@ SOURCES = {
     'c3': ('Clone III JEC', 'leopard-gecko/rogue_clone_iii_jec', 'LICENSE.txt', 'rogue-clone-iii/LICENSE.txt'),
     'dos': ('DOS Tribute', 'leopard-gecko/rogue_dos_tribute', 'LICENSE.TXT', 'rogue-dos-tribute/LICENSE.TXT'),
     '52': ('5.2 JEC', 'leopard-gecko/rogue_5.2_jec', 'LICENSE.TXT', 'rogue5.2/LICENSE.TXT'),
+    '53': ('5.3 JEC', 'leopard-gecko/rogue_5.3_jec', 'LICENSE', 'rogue5.3/LICENSE'),
     '36': ('3.6 JEC', 'leopard-gecko/rogue_3.6_jec', 'LICENSE.txt', 'rogue3.6/LICENSE.txt'),
     '34': ('3.4 JEC', 'leopard-gecko/rogue_3.4_jec', 'LICENSE', 'rogue3.4/LICENSE'),
     'c2': ('Clone II JEC', 'leopard-gecko/rogue_clone_ii_jec', 'LICENSE.txt', 'rogue-clone-ii/LICENSE.txt'),
@@ -103,7 +104,7 @@ def load_manifest() -> tuple[bytes, dict]:
     original = (ROOT / MANIFEST).read_bytes()
     document = json.loads(original.decode('utf-8'))
     if document.get('schema') != 1 or set(document.get('sources', {})) != set(SOURCES):
-        fail('sources.json: 固定ソース9件の構成が一致しません')
+        fail('sources.json: 固定ソース10件の構成が一致しません')
     for key, (_, repo, _, _) in SOURCES.items():
         item = document['sources'][key]
         if item.get('repository') != repo or not re.fullmatch('[a-f0-9]{40}', item.get('commit', '')):
@@ -309,7 +310,7 @@ def main() -> int:
 
     updates = [release for release in releases if release['old'] != release['new']]
     if not updates:
-        print('9種類すべて最新公開Releaseを使用します（変更ファイルなし）。')
+        print('10種類すべて最新公開Releaseを使用します（変更ファイルなし）。')
         return 0
     paths = write_changes(updates, changes_file)
     print(f'最新Releaseへの固定コミット・LICENSE更新: {len(updates)}種類、{len(paths)}ファイル')

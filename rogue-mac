@@ -62,7 +62,7 @@ Usage: rogue-mac [54|clone|dos|36|52|34] [game-arguments...]
        rogue-mac --show-rogueopts
        rogue-mac --help
 
-Select a version by its displayed number (1-9) in interactive menus.
+Select a version by its displayed number (1-10) in interactive menus.
 A version name or alias may still be used as a command-line argument.
 When a default saved game exists, choose Resume, New, another File, or Back.
 After the game ends, press Y or Return to replay, M for Menu, or N to Quit.
@@ -78,11 +78,11 @@ The menu follows the AppleScript GUI preferences in com.leopard.rogue.
 Game arguments are passed directly to the selected Rogue executable.
 
 The launcher uses the same directories as the Rogue for macOS GUI:
-  ~/Library/Application Support/Rogue/{5.4,Clone III,DOS 1.48,3.6,5.2,3.4}/
+  ~/Library/Application Support/Rogue/{5.4,Clone III,DOS 1.48,3.6,5.2,5.3,3.4}/
 EOF
 }
 
-# Use the same 1-9 numbering as the main and guide menus. A normal menu
+# Use the same 1-10 numbering as the main and guide menus. A normal menu
 # remains a single column; the optional group occupies the right column only
 # while the shared hidden switch is active. Names in the left column are ASCII.
 list_versions() {
@@ -90,7 +90,8 @@ list_versions() {
         printf '  %-25s  %s\n' '1. Rogue 5.4' '7. Rogue Clone II'
         printf '  %-25s  %s\n' '2. Rogue Clone III' '8. ローグ・クローン２'
         printf '  %-25s  %s\n' '3. Rogue DOS Tribute' '9. Rogue Hybrid Edition'
-        printf '  %s\n' '4. Rogue 5.2' '5. Rogue 3.6' '6. Rogue 3.4'
+        printf '  %-25s  %s\n' '4. Rogue 5.2' '10. Rogue 5.3'
+        printf '  %s\n' '5. Rogue 3.6' '6. Rogue 3.4'
     else
         printf '1. Rogue 5.4\n'
         printf '2. Rogue Clone III\n'
@@ -118,6 +119,9 @@ resolve_version() {
         9|hybrid|he|roguehe|"Hybrid")
             wizard_enabled || return 1
             GAME_ID=hybrid ;;
+        10|53|5.3|rogue53|"Rogue 5.3")
+            wizard_enabled || return 1
+            GAME_ID=53 ;;
         *) return 1 ;;
     esac
     return 0
@@ -128,7 +132,7 @@ resolve_version() {
 # The hidden wizard-only entries remain inaccessible when the mode is off.
 resolve_menu_version() {
     case "$1" in
-        [1-9]) resolve_version "$1" ;;
+        [1-9]|10) resolve_version "$1" ;;
         *) return 1 ;;
     esac
 }
@@ -236,6 +240,7 @@ version_settings_prefix() {
         dos) printf 'SavedVersionDOS148' ;;
         36) printf 'SavedVersion36' ;;
         52) printf 'SavedVersion52' ;;
+        53) printf 'SavedVersion53' ;;
         34) printf 'SavedVersion34' ;;
         clone2) printf 'SavedVersionCloneII' ;;
         clone2j) printf 'SavedVersionClone2Ja' ;;
@@ -269,9 +274,15 @@ setup_game() {
             GAME_DIR=$BASE_DIR/3.6
             GUI_VERSION='3.6'
             SAVE_FILE=rogue36.save ;;
+        53)
+            GAME_TITLE='Rogue 5.3'
+            GAME_BIN=rogue53-wizard
+            GAME_DIR=$BASE_DIR/5.3
+            GUI_VERSION='5.3'
+            SAVE_FILE=rogue53.save ;;
         52)
             GAME_TITLE='Rogue 5.2'
-            GAME_BIN=rogue52
+            GAME_BIN=rogue52-wizard
             GAME_DIR=$BASE_DIR/5.2
             GUI_VERSION='5.2'
             SAVE_FILE=rogue52.save ;;
@@ -1056,7 +1067,7 @@ game_setting_default() {
         color) printf 'カラー' ;;
         terse) printf 'ふつう' ;;
         passgo) printf '止まらない' ;;
-        jump) case "$GAME_ID" in 54|clone|36|52|34|clone2j) printf False ;; *) printf True ;; esac ;;
+        jump) case "$GAME_ID" in 54|clone|36|52|53|34|clone2j) printf False ;; *) printf True ;; esac ;;
         askme) case "$GAME_ID" in 36|52|34) printf True ;; *) printf False ;; esac ;;
         mapchars) if [ "$GAME_ID" = hybrid ]; then printf '基本'; else printf '拡張'; fi ;;
         commands) printf '5.4風' ;;
@@ -1161,7 +1172,7 @@ load_game_settings() {
     S_TERMINAL_DISPLAY=$(read_game_setting terminalDisplay)
     normalize_game_settings
     # Do not overwrite stored values here.
-    if [ "$GAME_ID" = 54 ] || [ "$GAME_ID" = 36 ] || [ "$GAME_ID" = 52 ] || [ "$GAME_ID" = 34 ] || [ "$GAME_ID" = hybrid ]; then
+    if [ "$GAME_ID" = 54 ] || [ "$GAME_ID" = 36 ] || [ "$GAME_ID" = 52 ] || [ "$GAME_ID" = 53 ] || [ "$GAME_ID" = 34 ] || [ "$GAME_ID" = hybrid ]; then
         case "$S_MODE" in
             モダン|クラシック) apply_mode_preset ;;
             5.4|5.2|'DOS 1.48') [ "$GAME_ID" = hybrid ] && apply_mode_preset ;;
@@ -1182,6 +1193,8 @@ apply_mode_preset() {
         34:モダン) S_TERSE=ふつう; S_JUMP=False; S_ASKME=True ;;
         36:クラシック) S_TERSE=ふつう; S_JUMP=False; S_ASKME=False ;;
         34:クラシック) S_TERSE=ふつう; S_JUMP=False; S_ASKME=False ;;
+        53:モダン) S_PASSGO=止まらない; S_JUMP=False; S_TERSE=ふつう ;;
+        53:クラシック) S_PASSGO=止まる; S_JUMP=False; S_TERSE=ふつう ;;
         52:モダン) S_COLOR=カラー; S_PASSGO=止まらない; S_TERSE=ふつう; S_JUMP=False; S_ASKME=True ;;
         52:クラシック) S_COLOR=モノクロ; S_PASSGO=止まる; S_TERSE=ふつう; S_JUMP=False; S_ASKME=False ;;
         clone2j:モダン) S_COLOR=カラー; S_PASSGO=止まらない; S_JUMP=False ;;
@@ -1262,6 +1275,7 @@ fields_for_version() {
         clone2j) printf '%s' 'color passgo jump' ;;
         hybrid) printf '%s' 'color mapchars monster macro terse' ;;
         52) printf '%s' 'color passgo terse askme' ;;
+        53) printf '%s' 'passgo jump terse terminalDisplay' ;;
     esac
 }
 field_label() {
@@ -1403,7 +1417,7 @@ choose_setting_version() {
     clear_screen
     list_versions
     if [ "$LANG_JA" -eq 1 ]; then printf '\n%s' '設定するバージョン（空欄でキャンセル）› '; else printf '\n%s' 'Choose version (blank cancels) › '; fi
-    read_selection 1 || return 1
+    read_selection 2 || return 1
     [ -n "$ANSWER" ] || return 0
     if resolve_menu_version "$ANSWER"; then
         load_game_settings
@@ -1423,6 +1437,7 @@ advanced_option_keys() {
         36) printf '%s' 'terse flush jump step askme name fruit language file' ;;
         34) printf '%s' 'terse flush jump step askme name fruit language file' ;;
         52) printf '%s' 'color cursor terse flush jump step askme passgo name fruit language file' ;;
+        53) printf '%s' 'terse jump passgo name fruit language file' ;;
         clone2) printf '%s' 'jump noaskquit noskull name fruit language file' ;;
         clone2j) printf '%s' 'color askquit jump passgo tombstone map name fruit file' ;;
         hybrid) printf '%s' 'terse jump passgo macro color extchars cursor monster name fruit language file' ;;
@@ -1438,9 +1453,9 @@ advanced_shared_target() {
     esac
     case "$GAME_ID:$1" in
         54:color|clone:color|dos:color|52:color|clone2j:color|hybrid:color) printf 'color' ;;
-        54:terse|dos:terse|36:terse|52:terse|34:terse|hybrid:terse) printf 'terse' ;;
-        54:passgo|clone:passgo|52:passgo|clone2j:passgo) printf 'passgo' ;;
-        54:jump|clone:jump|36:jump|34:jump|clone2:jump|clone2j:jump) printf 'jump' ;;
+        54:terse|dos:terse|36:terse|52:terse|53:terse|34:terse|hybrid:terse) printf 'terse' ;;
+        54:passgo|clone:passgo|52:passgo|53:passgo|clone2j:passgo) printf 'passgo' ;;
+        54:jump|clone:jump|36:jump|34:jump|53:jump|clone2:jump|clone2j:jump) printf 'jump' ;;
         36:askme|52:askme|34:askme) printf 'askme' ;;
         dos:extchars|hybrid:extchars) printf 'mapchars' ;;
         dos:doskeys) printf 'commands' ;;
@@ -2209,13 +2224,14 @@ show_version_entries() (
     entry_index=1
     if wizard_enabled; then
         # The six standard games stay on the left. The optional games form a
-        # separate right column in rows 1-3, with numbers 7-9 throughout.
+        # separate right column in rows 1-3, with numbers 7-10 throughout.
         for entry_id in 54 clone dos 52 36 34; do
             print_version_entry "$entry_id" "$entry_index" "$entry_mode" left
             case "$entry_index" in
                 1) print_version_entry clone2 7 "$entry_mode" right ;;
                 2) print_version_entry clone2j 8 "$entry_mode" right ;;
                 3) print_version_entry hybrid 9 "$entry_mode" right ;;
+                4) print_version_entry 53 10 "$entry_mode" right ;;
             esac
             printf '\n'
             entry_index=$((entry_index+1))
@@ -2289,6 +2305,7 @@ guide_url_for_version() {
         36)    printf '%s' 'https://leopard-gecko.github.io/jrogue/guide.html?version=36' ;;
         52)    printf '%s' 'https://leopard-gecko.github.io/jrogue/guide.html?version=52' ;;
         34)    printf '%s' 'https://leopard-gecko.github.io/jrogue/guide.html?version=34' ;;
+        53)    printf '%s' 'https://leopard-gecko.github.io/jrogue/' ;;
         clone2) printf '%s' 'https://leopard-gecko.github.io/jrogue/guide.html?version=clone2' ;;
         clone2j) printf '%s' 'https://leopard-gecko.github.io/jrogue/guide.html?version=clone2j' ;;
         hybrid) printf '%s' 'https://leopard-gecko.github.io/jrogue/guide.html?version=hybrid' ;;
@@ -2318,11 +2335,11 @@ show_guide_menu() {
             printf '  %sReturn: open guide for %s%s\n' "$DIM" "$LAST_TITLE" "$RST"
             printf '  %sChoose a guide › %s' "$TITLE" "$TEXT"
         fi
-        read_selection 1 || return 0
+        read_selection 2 || return 0
         case "$ANSWER" in
             [bB]|[qQ]) return 0 ;;
             '') guide_id=$LAST_ID ;;
-            1|2|3|4|5|6|7|8|9)
+            1|2|3|4|5|6|7|8|9|10)
                 if ! resolve_menu_version "$ANSWER"; then continue; fi
                 guide_id=$GAME_ID ;;
             *) continue ;;
@@ -2359,6 +2376,7 @@ missing_game() {
 # Return 0 only when the executable is actually available after install.
 install_missing_wizard_game() {
     case "$GAME_ID" in
+        53) optional_formula='leopard-gecko/game/rogue53-wizard' ;;
         clone2) optional_formula='leopard-gecko/game/rogue-c2' ;;
         clone2j) optional_formula='leopard-gecko/game/roguec2j' ;;
         hybrid) optional_formula='leopard-gecko/game/roguehe' ;;
@@ -2439,12 +2457,12 @@ install_missing_wizard_game() {
 ensure_game_available() {
     # Recheck the shared preference immediately before launching, including
     # when the GUI changes wizard mode while this CUI session is open.
-    case "$GAME_ID" in clone2|clone2j|hybrid) wizard_enabled || return 1 ;; esac
+    case "$GAME_ID" in clone2|clone2j|hybrid|53) wizard_enabled || return 1 ;; esac
     # Shell command-path caches may retain a binary removed after selection.
     # Revalidate the live PATH rather than trusting a remembered location.
     hash -r 2>/dev/null || :
     if command -v "$GAME_BIN" >/dev/null 2>&1; then return 0; fi
-    case "$GAME_ID" in clone2|clone2j|hybrid)
+    case "$GAME_ID" in clone2|clone2j|hybrid|53)
         install_missing_wizard_game ;;
         *) missing_game || :; return 1 ;;
     esac
@@ -2653,6 +2671,10 @@ new_game_options() {
     case "$S_PASSGO" in 止まらない) passgo_opt=passgo ;; *) passgo_opt=nopassgo ;; esac
     case "$S_MAPCHARS" in 拡張) map_opt=extchars ;; *) map_opt=noextchars ;; esac
     case "$GAME_ID" in
+        53)
+            append_game_option "$terse_opt"
+            append_game_option "$passgo_opt"
+            if [ "$S_JUMP" = True ]; then append_game_option jump; else append_game_option nojump; fi ;;
         54)
             append_game_option "$display_color"
             if [ "$S_JUMP" = True ]; then append_game_option jump; else append_game_option nojump; fi
@@ -2698,6 +2720,11 @@ new_game_options() {
             if [ "$S_ASKME" = True ]; then append_game_option askme; else append_game_option noaskme; fi
             append_game_option "$terse_opt" ;;
     esac
+    # Rogue 5.3 normally defaults to a save under HOME. Keep the GUI/CUI
+    # standard save inside the selected game's Application Support directory.
+    if [ "$GAME_ID" = 53 ] && [ "$(advanced_pref_read file)" = inherit ]; then
+        append_game_option 'file=rogue53.save'
+    fi
     append_additional_game_options
     if valid_profile_value "$PLAYER_FRUIT"; then append_game_option "fruit=$PLAYER_FRUIT"; fi
     if valid_profile_value "$PLAYER_NAME"; then append_game_option "name=$PLAYER_NAME"; fi
@@ -2876,7 +2903,7 @@ crt_message() {
 apply_game_crt_colors() {
     CRT_TTY='' CRT_SNAPSHOT='' CRT_MODE='' CRT_WARNING=0
     case "$GAME_ID:$S_TERMINAL_DISPLAY" in
-        34:white|34:green|34:amber|36:white|36:green|36:amber|\
+        34:white|34:green|34:amber|36:white|36:green|36:amber|53:white|53:green|53:amber|\
         clone2:white|clone2:green|clone2:amber) : ;;
         *) return 0 ;;
     esac
@@ -3050,12 +3077,12 @@ prepare_interactive_launch() {
 
 play_version() {
     # Recheck at launch to close a stale-session wizard-mode loophole.
-    case "$GAME_ID" in clone2|clone2j|hybrid) wizard_enabled || return 1 ;; esac
+    case "$GAME_ID" in clone2|clone2j|hybrid|53) wizard_enabled || return 1 ;; esac
     setup_game || return 1
     # All three optional editions use their per-version GUI language for
     # prompts. The Japanese Clone II edition remains Japanese-only.
     case "$GAME_ID" in
-        clone2|clone2j|hybrid)
+        clone2|clone2j|hybrid|53)
             load_game_settings || return 1
             apply_ui_language "$S_LANGUAGE" ;;
     esac
@@ -3191,7 +3218,7 @@ main() {
     while :; do
         show_main_menu
         # One menu key, then Return. Other menus retain their own width.
-        read_selection 1 || { goodbye_message; return 0; }
+        read_selection 2 || { goodbye_message; return 0; }
         handle_main_selection "$ANSWER"
         case "$?" in
             2) goodbye_message; return 0 ;;
