@@ -1,9 +1,9 @@
 class Rogue52 < Formula
   desc "Rogue 5.2 with Japanese/English, color, and modern OS support"
   homepage "https://github.com/leopard-gecko/rogue_5.2_jec"
-  url "https://github.com/leopard-gecko/rogue_5.2_jec/releases/download/v008/rogue52-src.tar.gz"
-  sha256 "6b44a0f297d71cb6a9d737745aebb788599b4442533fae0be24f40484d545979"
-  version "5.2.008"
+  url "https://github.com/leopard-gecko/rogue_5.2_jec/releases/download/v009/rogue52-src.tar.gz"
+  sha256 "a807e3f997cdddd845faf7d917ccd628004281ffe4dbf95573b3d2c2d2b220e3"
+  version "5.2.009"
 
   def install
     args = %W[
