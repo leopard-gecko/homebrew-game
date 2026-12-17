@@ -8,7 +8,7 @@
 |---|---|---|---|
 | `rogue5.4.5` | https://github.com/leopard-gecko/rogue_5.4.5_jec | `746ae4d420626222a020581ef181855cee3de3ee` | `rogue5.4.5/LICENSE.TXT` |
 | `rogue5.2` | https://github.com/leopard-gecko/rogue_5.2_jec | `97ac0ba119c890be6e99597aa126c74c7fed8153` | `rogue5.2/LICENSE.TXT` |
-| `rogue5.3` | https://github.com/leopard-gecko/rogue_5.3_jec | `629e3479a4ca3aa4b5448450aff53f4fc40b5b11` | `rogue5.3/LICENSE` |
+| `rogue5.3` | https://github.com/leopard-gecko/rogue_5.3_jec | `d8d4dca3f3b805642439a0c694bc3a0a89ccb50f` | `rogue5.3/LICENSE` |
 | `rogue3.6` | https://github.com/leopard-gecko/rogue_3.6_jec | `bd5506b0046c772d8b8039bde4befc1b553fe824` | `rogue3.6/LICENSE.txt` |
 | `rogue3.4` | https://github.com/leopard-gecko/rogue_3.4_jec | `28b0ccd6882f89bca1825ad459565dde7b3ec89e` | `rogue3.4/LICENSE` |
 | `rogue-clone-iii` | https://github.com/leopard-gecko/rogue_clone_iii_jec | `d0e320e2bdbde9828f19b2295c00ef25e5549858` | `rogue-clone-iii/LICENSE.txt` |
