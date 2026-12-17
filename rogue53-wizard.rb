@@ -1,17 +1,14 @@
 class Rogue53Wizard < Formula
   desc "Rogue 5.3 with wizard mode and Japanese/English support"
-  homepage "https://github.com/leopard-gecko/rogue_5.3_jec"
-  url "https://github.com/leopard-gecko/rogue_5.3_jec/releases/download/v003/rogue-5.3jec-src.tar.gz"
-  version "5.3jec.003"
-  sha256 "c50b82a68cce0b67ee09d8f39cf2d227f3e31a80470ecc73f5309f2bc3cb11b9"
+  homepage "https://leopard-gecko.github.io/jrogue/"
+  url "https://github.com/leopard-gecko/rogue_5.3_jec/releases/download/v004/rogue-5.3jec-src.tar.gz"
+  version "5.3jec.004"
+  sha256 "d1965d3d27ecdcc94370cf091b7b670b7dc1d86beed740e7fe88cdd9c0057199"
 
   def install
-    # MASTER enables the original wizard password handler. Use a separate
-    # executable name while keeping the standard save and score filenames.
-    system "make", "-C", "src",
-           "JEC_TARGET=macos", "PROGRAM=rogue53-wizard",
-           "BUILD_DIR=build/macos-wizard", "CPPFLAGS=-DMASTER",
-           "SCOREFILE=rogue53.scr", "PREFIX=#{prefix}", "install"
+    system "make", "install", "PREFIX=#{prefix}",
+           "PROGRAM=rogue53-wizard", "BUILD_DIR=build/macos-wizard",
+           "CPPFLAGS=-DMASTER"
   end
 
   test do
