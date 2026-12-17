@@ -990,7 +990,7 @@ on refreshMainWindowControls()
 	end if
 	if allOptionsButton is not missing value then
 		allOptionsButton's setTitle:(my labelText("詳細設定", "More Options…"))
-		set allOptionsSupported to (mygameversion is in {"5.4", "Clone III", "DOS Tribute", "3.6", "5.2", "3.4", "Clone II", "クローン２", "Hybrid"})
+		set allOptionsSupported to (mygameversion is in {"5.4", "Clone III", "DOS Tribute", "3.6", "5.3", "5.2", "3.4", "Clone II", "クローン２", "Hybrid"})
 		-- 非対応版でも右端のボタン位置を変えず、無効表示で統一する。
 		allOptionsButton's setHidden:false
 		allOptionsButton's setEnabled:allOptionsSupported
@@ -1370,7 +1370,7 @@ on settingChanged:sender
 	end if
 	
 	if sender is terminalDisplayPopup then
-		if mygameversion is "3.4" or mygameversion is "3.6" or mygameversion is "Clone II" then
+		if mygameversion is "3.4" or mygameversion is "3.6" or mygameversion is "5.3" or mygameversion is "Clone II" then
 			set myterminaldisplay to my internalTerminalDisplay(terminalDisplayPopup's titleOfSelectedItem() as string)
 			my writeCurrentSettings()
 		end if
