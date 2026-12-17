@@ -2,15 +2,15 @@
   "schema": 1,
   "description": "Pinned source commits for Rogue for macOS Universal binary build",
   "sources": {
-    "54":  {"repository": "leopard-gecko/rogue_5.4.5_jec",       "commit": "746ae4d420626222a020581ef181855cee3de3ee"},
-    "c3":  {"repository": "leopard-gecko/rogue_clone_iii_jec",   "commit": "d0e320e2bdbde9828f19b2295c00ef25e5549858"},
-    "dos": {"repository": "leopard-gecko/rogue_dos_tribute",    "commit": "651e677e6ee479893d78d257e9c3e37558c772aa"},
-    "52":  {"repository": "leopard-gecko/rogue_5.2_jec",         "commit": "97ac0ba119c890be6e99597aa126c74c7fed8153"},
+    "54":  {"repository": "leopard-gecko/rogue_5.4.5_jec",       "commit": "23eec079a0b71f31aa37de63ae7f59717a7197ff"},
+    "c3":  {"repository": "leopard-gecko/rogue_clone_iii_jec",   "commit": "892dd4db7cbb42bccdfb5cce30d1b970119eda0c"},
+    "dos": {"repository": "leopard-gecko/rogue_dos_tribute",    "commit": "6507ce3dc053fb951e7b43327ab608b325f82f72"},
+    "52":  {"repository": "leopard-gecko/rogue_5.2_jec",         "commit": "d4f8e2593e492e41a8c96a7189a31b115c343778"},
     "53":  {"repository": "leopard-gecko/rogue_5.3_jec",         "commit": "629e3479a4ca3aa4b5448450aff53f4fc40b5b11"},
-    "36":  {"repository": "leopard-gecko/rogue_3.6_jec",         "commit": "bd5506b0046c772d8b8039bde4befc1b553fe824"},
-    "34":  {"repository": "leopard-gecko/rogue_3.4_jec",         "commit": "28b0ccd6882f89bca1825ad459565dde7b3ec89e"},
-    "c2":  {"repository": "leopard-gecko/rogue_clone_ii_jec",    "commit": "927d29ec58c17fc8957573974c7da6f9114f0290"},
-    "c2j": {"repository": "leopard-gecko/rogue_clone_ii_j_1.3", "commit": "da8eb3d137e64ee74f05974e20c3cca4963ecc13"},
-    "he":  {"repository": "leopard-gecko/rogue_hybrid_edition",  "commit": "b6f5054df2d7223d6cca4b2b3929e4d251c99f84"}
+    "36":  {"repository": "leopard-gecko/rogue_3.6_jec",         "commit": "a0bfb90d285427a58a96ab70a38da4ab79c58ee5"},
+    "34":  {"repository": "leopard-gecko/rogue_3.4_jec",         "commit": "d287ac94d3f1c7cb05f2dea6bab2a8e3ee1a3ef4"},
+    "c2":  {"repository": "leopard-gecko/rogue_clone_ii_jec",    "commit": "0d993ade653f5947037f853f326e5f2cec8ec430"},
+    "c2j": {"repository": "leopard-gecko/rogue_clone_ii_j_1.3", "commit": "316fb96231e82e04489736aaca3ab66d7858f360"},
+    "he":  {"repository": "leopard-gecko/rogue_hybrid_edition",  "commit": "265406218c48d77db05af4af9f5fd5fc8eccfb17"}
   }
 }

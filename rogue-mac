@@ -3022,8 +3022,8 @@ run_selected_game() {
             printf '\nGame exited with status %s.\n' "$result"
         fi
     fi
-    # Keep the post-score-screen pause for 3.4, 3.6 and 5.2.
-    if [ "$GAME_ID" = 36 ] || [ "$GAME_ID" = 52 ] || [ "$GAME_ID" = 34 ]; then
+    # Keep the post-score-screen pause for 3.4, 3.6, 5.2 and 5.3.
+    if [ "$GAME_ID" = 36 ] || [ "$GAME_ID" = 52 ] || [ "$GAME_ID" = 34 ] || [ "$GAME_ID" = 53 ]; then
         if [ -t 1 ]; then
             printf '\033[24;1H\033[2K'
         fi

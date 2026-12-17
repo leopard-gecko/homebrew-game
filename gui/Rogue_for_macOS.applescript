@@ -3803,7 +3803,7 @@ on startgame(argument, resumeopts)
 		set againPrompt to "もう一度遊びますか？ ( y または n )"
 	end if
 	
-	if mygameversion is "3.6" or mygameversion is "5.2" or mygameversion is "3.4" then
+	if mygameversion is "3.6" or mygameversion is "5.2" or mygameversion is "3.4" or mygameversion is "5.3" then
 		-- Rogueは80×24固定なので、ゲーム終了後のリターン待ちは
 		-- curses終了時のカーソル位置に依存せず、24行目先頭へ固定する。
 		if mylanguage is "English" then
