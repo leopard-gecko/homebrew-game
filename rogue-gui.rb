@@ -3,9 +3,9 @@ require "shellwords"
 class RogueGui < Formula
   desc "Rogue for macOS GUI launcher built locally with Homebrew Rogue editions"
   homepage "https://github.com/leopard-gecko/homebrew-game"
-  url "https://github.com/leopard-gecko/homebrew-game/releases/download/v0.71/rogue-gui-0.71-src.tar.gz"
-  version "0.71"
-  sha256 "e9b26ba367863d37420d2f122d86856e9f18f0f0a597f81a0be05f3b59e25e89"
+  url "https://github.com/leopard-gecko/homebrew-game/releases/download/v0.72/rogue-gui-0.72-src.tar.gz"
+  version "0.72"
+  sha256 "ec1906975f3b0861f6d6fe856e2623af4920319eeb11b64359d88072511fa20b"
   depends_on :macos
 
   depends_on "leopard-gecko/game/rogue54"
@@ -64,7 +64,7 @@ class RogueGui < Formula
   test do
     assert_predicate libexec/"Rogue.app/Contents/MacOS/applet", :executable?
     assert_match "Rogue for macOS", shell_output("#{bin}/rogue-gui --help")
-    assert_match "rogue-gui 0.71", shell_output("#{bin}/rogue-gui --version")
+    assert_match "rogue-gui 0.72", shell_output("#{bin}/rogue-gui --version")
     system "/usr/bin/codesign", "--verify", "--deep", "--strict", "#{libexec}/Rogue.app"
   end
 end
