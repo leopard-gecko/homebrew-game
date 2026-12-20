@@ -2,7 +2,7 @@
   "schema": 1,
   "description": "Pinned source commits for Rogue for macOS Universal binary build",
   "sources": {
-    "54":  {"repository": "leopard-gecko/rogue_5.4_jec",         "commit": "120371d2e60c5f45fbcab3e796ce619328df7cc4"},
+    "54":  {"repository": "leopard-gecko/rogue_5.4_jec",         "commit": "5ee85714e4d8805c48737a449e6439d375233b8c"},
     "c3":  {"repository": "leopard-gecko/rogue_clone_iii_jec",   "commit": "d0e320e2bdbde9828f19b2295c00ef25e5549858"},
     "dos": {"repository": "leopard-gecko/rogue_dos_tribute",    "commit": "651e677e6ee479893d78d257e9c3e37558c772aa"},
     "52":  {"repository": "leopard-gecko/rogue_5.2_jec",         "commit": "97ac0ba119c890be6e99597aa126c74c7fed8153"},

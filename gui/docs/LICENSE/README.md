@@ -6,7 +6,7 @@
 
 | バージョン | リポジトリ | 固定コミット | ライセンスファイル |
 |---|---|---|---|
-| `rogue5.4` | https://github.com/leopard-gecko/rogue_5.4_jec | `120371d2e60c5f45fbcab3e796ce619328df7cc4` | `rogue5.4/LICENSE.TXT` |
+| `rogue5.4` | https://github.com/leopard-gecko/rogue_5.4_jec | `5ee85714e4d8805c48737a449e6439d375233b8c` | `rogue5.4/LICENSE.TXT` |
 | `rogue5.2` | https://github.com/leopard-gecko/rogue_5.2_jec | `97ac0ba119c890be6e99597aa126c74c7fed8153` | `rogue5.2/LICENSE.TXT` |
 | `rogue5.3` | https://github.com/leopard-gecko/rogue_5.3_jec | `d8d4dca3f3b805642439a0c694bc3a0a89ccb50f` | `rogue5.3/LICENSE` |
 | `rogue3.6` | https://github.com/leopard-gecko/rogue_3.6_jec | `bd5506b0046c772d8b8039bde4befc1b553fe824` | `rogue3.6/LICENSE.txt` |
