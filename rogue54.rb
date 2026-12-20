@@ -1,10 +1,10 @@
 class Rogue54 < Formula
   desc "Rogue 5.4 with Japanese/English, color, and modern OS support"
   homepage "https://github.com/leopard-gecko/rogue_5.4_jec"
-  url "https://github.com/leopard-gecko/rogue_5.4_jec/releases/download/v001/rogue-src.tar.gz"
-  version "5.4jec.001"
+  url "https://github.com/leopard-gecko/rogue_5.4_jec/releases/download/v002/rogue-src.tar.gz"
+  version "5.4jec.002"
   version_scheme 1
-  sha256 "820a73803b7aecd779c88787c821d5c402a1d852d55dfa48443f51121230df73"
+  sha256 "f804ea0d5e1266740a30597ff6474a521e93c50840ec7480cd24658285059bb1"
 
   on_linux do
     depends_on "libxcrypt"
