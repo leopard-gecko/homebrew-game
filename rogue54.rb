@@ -1,24 +1,34 @@
 class Rogue54 < Formula
-  desc "Rogue 5.4.5 with Japanese/English, color, and macOS fixes"
-  homepage "https://leopard-gecko.github.io/jrogue/"
-  url "https://github.com/leopard-gecko/rogue_5.4.5_jec/releases/download/v062/rogue-5.4.5jec-src.tar.gz"
-  version "5.4.5jec.062"
-  sha256 "f98426b555ad16d8f58592883d6098ae54ec007c4af695fc87081de5280cc1c8"
+  desc "Rogue 5.4 with Japanese/English, color, and modern OS support"
+  homepage "https://github.com/leopard-gecko/rogue_5.4_jec"
+  url "https://github.com/leopard-gecko/rogue_5.4_jec/releases/download/v001/rogue-src.tar.gz"
+  version "5.4jec.001"
+  version_scheme 1
+  sha256 "820a73803b7aecd779c88787c821d5c402a1d852d55dfa48443f51121230df73"
+
+  on_linux do
+    depends_on "libxcrypt"
+    depends_on "ncurses"
+  end
 
   def install
-    args = %W[
-      --prefix=#{prefix}
-      --program=rogue54
-      --docdir=#{share}/doc/rogue54
-      --save-file=rogue.save
-      --score-file=rogue.scr
-    ]
+    system "make", "PROGRAM=rogue", "FILEDIR=."
+    # Keep the standard data basename; rename only the installed executable.
+    bin.install "rogue" => "rogue54"
+    doc.install "README_mac_linux_ja.md", "README_mac_linux_en.md",
+                "rogue_ja.html", "rogue_en.html", "rogue_ja.txt", "rogue_en.txt", "LICENSE.TXT"
+  end
 
-    system "./configure", *args
-    system "make", "install"
+  def caveats
+    <<~EOS
+      Rogue 5.4.5 save and score files are not compatible with this edition.
+      Use a separate working directory for each version when launching directly.
+      If using Rogue for macOS, update the launcher together with this Formula.
+    EOS
   end
 
   test do
     system "#{bin}/rogue54", "-s"
+    assert_predicate testpath/"rogue.scr", :file?
   end
 end
