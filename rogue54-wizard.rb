@@ -1,10 +1,10 @@
 class Rogue54Wizard < Formula
   desc "Rogue 5.4 with wizard mode, Japanese/English, and color"
   homepage "https://github.com/leopard-gecko/rogue_5.4_jec"
-  url "https://github.com/leopard-gecko/rogue_5.4_jec/releases/download/v002/rogue-src.tar.gz"
-  version "5.4jec.002"
+  url "https://github.com/leopard-gecko/rogue_5.4_jec/releases/download/v003/rogue-src.tar.gz"
+  version "5.4jec.003"
   version_scheme 1
-  sha256 "f804ea0d5e1266740a30597ff6474a521e93c50840ec7480cd24658285059bb1"
+  sha256 "7ca81b24cead0aec4918d28fb74c296ca39d6fc5c9fe69e3b0390fd948cf0df4"
 
   on_linux do
     depends_on "libxcrypt"
