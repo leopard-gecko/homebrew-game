@@ -65,7 +65,8 @@ Usage: rogue-mac [54|clone|dos|36|52|34] [game-arguments...]
 Select a version by its displayed number (1-10) in interactive menus.
 A version name or alias may still be used as a command-line argument.
 When a default saved game exists, choose Resume, New, another File, or Back.
-For Rogue 5.4, use R at the game's own replay prompt; exit returns to Menu.
+For Rogue 5.4, use R at the game's own replay prompt; after exit,
+use M/Return for the version menu or N to Quit.
 For other games, use Y/Return to replay, M for Menu, or N to Quit.
 Return selects the last version chosen by either launcher.
 P edits the shared player name/fruit; S edits per-version game settings.
@@ -3116,6 +3117,30 @@ post_game_menu() {
     done
 }
 
+# Rogue 5.4 already asks for replay (r) on its own final score screen.
+# Ask only where to go once the game has really exited (including a save).
+post_54_exit_menu() {
+    while :; do
+        clear_screen
+        if [ "$LANG_JA" -eq 1 ]; then
+            printf '%s\n\n' 'ゲームを終了しました。'
+            printf '%s\n' '  M / Return  バージョン選択に戻る' \
+                '  N. 終了'
+            printf '\n選択: '
+        else
+            printf '%s\n\n' 'Game finished.'
+            printf '%s\n' '  M / Return  Version menu' \
+                '  N. Quit'
+            printf '\nSelect: '
+        fi
+        read_selection 1 || return 2
+        case "$ANSWER" in
+            ''|[mM]) return 1 ;;
+            [nN]|[qQ]) return 2 ;;
+        esac
+    done
+}
+
 # A normal launch always rechecks the configured save on every new round;
 # explicit CLI arguments bypass this chooser for the first round only.
 # Availability is verified in play_version before the chooser and again
@@ -3182,11 +3207,12 @@ play_version() {
             run_status=$?
             [ "$run_status" -ne 3 ] || return 1
         fi
-        # 5.4 owns the end-of-game replay choice (r at the score screen).
-        # Once it exits, go directly back to version selection. Do not
-        # ask a second time; preserve the menu for standalone -s output.
+        # 5.4 owns replay within its score screen; ask only whether to
+        # return to version selection or leave the launcher after it exits.
+        # Standalone -s still uses the usual launcher menu.
         if [ "$GAME_ID" = 54 ] && [ "$launch_was_score_listing" -eq 0 ]; then
-            return 1
+            post_54_exit_menu
+            return "$?"
         fi
         post_game_menu
         case "$?" in

@@ -50,7 +50,7 @@ When a saved game exists, you can choose how to start:
 
 If no save exists, a new adventure starts.
 
-For Rogue 5.4, press **`r`** at the game’s own final scoreboard to replay. Leaving the game returns directly to the main menu. For other editions, press **`Y` or Return** to play again, `M` for the main menu, or `N` to quit.
+For Rogue 5.4, press **`r`** at the game’s own final scoreboard to replay. After the game exits, choose **`M` or Return** for the version menu, or `N` to quit the launcher. For other editions, press **`Y` or Return** to play again, `M` for the main menu, or `N` to quit.
 
 ## Player information (shared with the [GUI](https://leopard-gecko.github.io/jrogue/))
 

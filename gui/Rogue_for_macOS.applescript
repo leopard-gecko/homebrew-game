@@ -2447,9 +2447,15 @@ on showTombstone()
 	set myarg to "-d"
 	setoption()
 	
-	-- 5.4's -d demonstration also has the game's own score/replay prompt.
+	-- 5.4's -d demonstration already provides its own replay prompt.
+	-- Once it ends, offer only the usual return-to-app choice for this GUI button.
 	if mygameversion is "5.4" then
-		runTerminalScript("sleep 0.3; " & rogueopts & my gameDataDirCommand() & "clear ; " & roguepath & "/" & execName & " " & myarg & " ; open " & appBundlePath & " ; " & my restartMessage() & quitTerminal)
+		if mylanguage is "English" then
+			set backPrompt to "Return to Rogue? ( y or n )"
+		else
+			set backPrompt to "アプリに戻りますか？ ( y または n )"
+		end if
+		runTerminalScript("sleep 0.3; " & rogueopts & my gameDataDirCommand() & "clear ; " & roguepath & "/" & execName & " " & myarg & " ; while true; do clear ; echo \"" & backPrompt & "\" ; read -sn 1 input ; if [ \"$input\" = \"y\" ]; then open " & appBundlePath & ";" & my restartMessage() & quitTerminal & " ; elif [ \"$input\" = \"n\" ]; then " & my goodbyeMessage() & quitTerminal & " ; fi ; done")
 		my quitLauncher()
 		error number -128
 	end if
@@ -3864,10 +3870,10 @@ end buildRogueOpts
 
 on startgame(argument, resumeopts)
 	my applyGameVersionSettings()
-	-- New 5.4 JEC handles replay inside the game (r on the final scoreboard).
-	-- Once it really exits, return to the GUI rather than asking a second time.
+	-- 5.4 handles replay itself (r on the final score screen).
+	-- Do not reopen the GUI after a normal game: show the usual goodbye and quit Terminal.
 	if mygameversion is "5.4" then
-		runTerminalScript(rogueopts & my gameDataDirCommand() & "clear ; " & roguepath & "/" & execName & " " & argument & " ; open " & appBundlePath & " ; " & my restartMessage() & quitTerminal)
+		runTerminalScript(rogueopts & my gameDataDirCommand() & "clear ; " & roguepath & "/" & execName & " " & argument & " ; clear ; " & my goodbyeMessage() & quitTerminal)
 		return
 	end if
 	if mylanguage is "English" then
