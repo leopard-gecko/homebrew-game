@@ -1,3 +1,32 @@
+Copyright (c) 1980, 1981, 1982, 1983, 1984, 1985, Michael Toy, Ken Arnold, Glenn Wichman
+
+Redistribution and use in source and binary forms, with or without
+modification, are permitted provided that the following conditions are met:
+
+1. Redistributions of source code must retain the above copyright notice, this
+   list of conditions and the following disclaimer.
+
+2. Redistributions in binary form must reproduce the above copyright notice,
+   this list of conditions and the following disclaimer in the documentation
+   and/or other materials provided with the distribution.
+
+3. Neither the name of the copyright holder nor the names of its
+   contributors may be used to endorse or promote products derived from
+   this software without specific prior written permission.
+
+THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS"
+AND ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE
+IMPLIED WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE
+DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT HOLDER OR CONTRIBUTORS BE LIABLE
+FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL
+DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR
+SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER
+CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY,
+OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
+OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+
+===========================================================================
+
 Rogue: Exploring the Dungeons of Doom
 Copyright (C) 1980-1983, 1985, 1999 Michael Toy, Ken Arnold and Glenn Wichman
 All rights reserved.
@@ -94,7 +123,7 @@ SUCH DAMAGE.
 
 
 ====================================================================
-ROGUE 5.4.5 JEC: ADDITIONAL NOTICE
+ROGUE 5.4 JEC: ADDITIONAL NOTICE
 ====================================================================
 
 JEC contributions
@@ -114,7 +143,7 @@ fully applicable. No endorsement by other contributors is implied.
 
 --------------------------------------------------------------------
 
-Rogue 5.4.5 JEC：追加表示
+Rogue 5.4 JEC：追加表示
 ============================
 
 JECの追加・変更部分
@@ -129,3 +158,31 @@ Copyright (c) 2026 leopardgecko
 
 Windowsで使用するPDCursesModなどの外部コンポーネントには、それぞれの
 ライセンスが適用されます。前半の著作権・ライセンス表示はそのまま有効です。
+
+===========================================================================
+
+Rogue 5.4 JEC — Third-party notices / 外部ライブラリ
+
+The Windows distribution statically links the VT backend of PDCursesMod.
+The core and the VT backend are released into the public domain according
+to their upstream notices. Other components of PDCursesMod may have
+separate license terms; see the upstream notices for those components.
+
+PDCursesMod:
+https://github.com/Bill-Gray/PDCursesMod
+VT backend:
+https://github.com/Bill-Gray/PDCursesMod/tree/master/vt
+
+The MSYS2 UCRT64 build dependency is mingw-w64-ucrt-x86_64-pdcurses
+(the version depends on the installed build environment).
+https://packages.msys2.org/package/mingw-w64-ucrt-x86_64-pdcurses
+
+macOS/Linux source builds use external system or locally installed curses
+libraries and, where required, libcrypt. Those libraries are not bundled
+in the source archive and remain under their respective terms.
+
+Windows配布版ではPDCursesModのVTバックエンドを静的リンクします。
+上流の表示によれば、主要部分とVTバックエンドはパブリックドメインです。
+その他の構成要素には別の条件が適用される場合があります。
+上記の上流リポジトリで各構成要素の表示をご確認ください。
+macOS/Linuxの外部ライブラリにも、それぞれの条件が適用されます。

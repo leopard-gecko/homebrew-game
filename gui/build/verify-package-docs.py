@@ -13,7 +13,7 @@ DOCUMENTS = (
     '始めにお読みください.html',
     '運命の洞窟への案内書.html',
     'LICENSE/NOTICE.txt',
-    'LICENSE/rogue5.4.5/LICENSE.TXT',
+    'LICENSE/rogue5.4/LICENSE.TXT',
     'LICENSE/ローグ・クローン２ 日本語版１.３/README.doc.txt',
 )
 

@@ -104,7 +104,7 @@ list_versions() {
 
 resolve_version() {
     case "$1" in
-        1|54|5.4|5.4.5|rogue54) GAME_ID=54 ;;
+        1|54|5.4|rogue54) GAME_ID=54 ;;
         2|clone|c3|clone3|rogue-c3|"Clone III") GAME_ID=clone ;;
         3|dos|dos148|rogue-dos|"DOS Tribute"|"DOS 1.48風") GAME_ID=dos ;;
         4|52|5.2|rogue52) GAME_ID=52 ;;
@@ -884,12 +884,12 @@ external_option_key() {
         no*) ex_key_candidate=${ex_key_candidate#no} ;;
     esac
     case "$ex_key_candidate" in
-        color|cursor|idscrl|terse|passgo|jump|askme|extchars|monster|macro|doskeys|name|fruit|language|file|flush|step|seefloor|tombstone|inven|menu|askquit|map)
+        color|cursor|idscrl|terse|passgo|jump|askme|extchars|monster|macro|doskeys|name|fruit|language|file|flush|step|seefloor|tombstone|score|inven|menu|askquit|map)
             printf '%s' "$ex_key_candidate"; return ;;
     esac
     [ "${#ex_key_candidate}" -ge 2 ] || { printf '%s' "$ex_key_raw"; return; }
     ex_key_hits=0 ex_key_found=''
-    for ex_key_known in color cursor idscrl terse passgo jump askme extchars monster macro doskeys name fruit language file flush step seefloor tombstone inven menu askquit map; do
+    for ex_key_known in color cursor idscrl terse passgo jump askme extchars monster macro doskeys name fruit language file flush step seefloor tombstone score inven menu askquit map; do
         case "$ex_key_known" in
             "$ex_key_candidate"*) ex_key_hits=$((ex_key_hits+1)); ex_key_found=$ex_key_known ;;
         esac
@@ -1431,7 +1431,7 @@ choose_setting_version() {
 # Saved additional options affect new games; resume still uses language only.
 advanced_option_keys() {
     case "$GAME_ID" in
-        54) printf '%s' 'color cursor seefloor terse flush jump passgo tombstone inven name fruit language file' ;;
+        54) printf '%s' 'color cursor seefloor terse flush jump passgo tombstone inven name fruit language file' ;; # Saved pref key tombstone maps to native score
         clone) printf '%s' 'color cursor jump passgo noaskquit noskull name fruit language file' ;;
         dos) printf '%s' 'color cursor extchars terse jump doskeys menu macro name fruit language file' ;;
         36) printf '%s' 'terse flush jump step askme name fruit language file' ;;
@@ -1479,7 +1479,7 @@ advanced_option_label() {
             color) printf 'カラー表示' ;; cursor) printf 'カーソル表示' ;;
             seefloor) printf '照明範囲の床表示' ;; terse) printf '表示の長さ' ;;
             flush) printf '戦闘時の先行入力取消' ;; jump) printf '移動中の表示省略' ;;
-            passgo) printf '通路の角を自動で曲がる' ;; tombstone) printf '死亡時の墓標表示' ;;
+            passgo) printf '通路の角を自動で曲がる' ;; tombstone) if [ "$GAME_ID" = 54 ]; then printf '死亡時の墓標・スコア表示'; else printf '死亡時の墓標表示'; fi ;;
             inven) printf '持ち物の表示方式' ; ;;
             noaskquit) printf '終了時の確認' ;; noskull) printf '死亡時の骸骨表示' ;;
             extchars) printf '拡張文字' ;; doskeys) printf 'DOS版キー操作' ;;
@@ -1494,7 +1494,7 @@ advanced_option_label() {
             color) printf 'Color' ;; cursor) printf 'Cursor' ;;
             seefloor) printf 'Lit floor' ;; terse) printf 'Message length' ;;
             flush) printf 'Flush typeahead' ;; jump) printf 'Skip run frames' ;;
-            passgo) printf 'Follow corners' ;; tombstone) printf 'Tombstone' ;;
+            passgo) printf 'Follow corners' ;; tombstone) if [ "$GAME_ID" = 54 ]; then printf 'Death tombstone and score'; else printf 'Tombstone'; fi ;;
             inven) printf 'Inventory style' ; ;;
             noaskquit) printf 'Quit confirmation' ;; noskull) printf 'Skull on death' ;;
             extchars) printf 'Extended characters' ;; doskeys) printf 'DOS key bindings' ;;
@@ -1550,6 +1550,8 @@ advanced_external_mode() {
             case "$ae_key" in noskull|notomb) ae_result=off ;; esac
         elif [ "$ae_requested" = noaskquit ]; then
             [ "$ae_key" != noaskquit ] || ae_result=off
+        elif [ "$GAME_ID" = 54 ] && [ "$ae_requested" = tombstone ] && { [ "$ae_key" = score ] || [ "$ae_key" = tombstone ]; }; then
+            if external_option_off "$ae_item"; then ae_result=off; else ae_result=on; fi
         elif [ "$ae_requested" = "$ae_key" ]; then
             case "$ae_requested" in
                 inven)
@@ -2570,6 +2572,7 @@ without_profile_options() {
         # The GUI's SavedVersion52_myjump is deliberately not consulted.
         # A user's explicit detailed-menu selection overrides the login shell.
         case "$GAME_ID:$opt" in
+            54:score|54:tombstone) extra_override=$(advanced_pref_read tombstone) ;;
             clone:noskull|clone:notomb|clone2:noskull|clone2:notomb) extra_override=$(advanced_pref_read noskull) ;;
             *) extra_override=$(advanced_pref_read "$opt") ;;
         esac
@@ -2588,7 +2591,12 @@ without_profile_options() {
                     continue
                 fi ;;
         esac
-        append_game_option "$item"
+        # Translate the 5.4.5-only tombstone token to 5.4's combined score flag.
+        if [ "$GAME_ID" = 54 ] && [ "$opt" = tombstone ]; then
+            if external_option_off "$item"; then append_game_option noscore; else append_game_option score; fi
+        else
+            append_game_option "$item"
+        fi
     done
 }
 
@@ -2620,6 +2628,8 @@ append_additional_game_options() {
                 # Clone III does not recognize `nojump`, so for that version
                 # removing any external `jump` leaves modern build's default.
                 if [ "$GAME_ID" != clone ]; then append_game_option nojump; fi ;;
+            tombstone:on) if [ "$GAME_ID" = 54 ]; then append_game_option score; else append_game_option tombstone; fi ;;
+            tombstone:off) if [ "$GAME_ID" = 54 ]; then append_game_option noscore; else append_game_option notombstone; fi ;;
             *:on) append_game_option "$add_opt" ;;
             *:off) append_game_option "no$add_opt" ;;
         esac
@@ -2774,9 +2784,46 @@ report_directory_error() {
         printf 'Unable to access game directory: %s\n' "$GAME_DIR" >&2
     fi
 }
+# Migrate 5.4.5 data only once. Both launchers use the same marker and
+# lock; never merge, overwrite, or interpret old scores as new 5.4 scores.
+migrate_54_directory() (
+    set -eu
+    [ "$GAME_ID" = 54 ] || exit 0
+    mkdir -p "$BASE_DIR"
+    lock="$BASE_DIR/.rogue54-jec-migration.lock"
+    if ! mkdir "$lock" 2>/dev/null; then
+        echo 'Rogue 5.4 migration is locked. Close the other launcher and retry.' >&2
+        exit 1
+    fi
+    trap 'rmdir "$lock"' 0
+    old="$BASE_DIR/5.4"
+    legacy="$BASE_DIR/5.4.5"
+    marker="$old/.rogue54-jec-v001"
+    if [ -L "$old" ] || [ -L "$legacy" ]; then
+        echo 'Rogue 5.4 data directory is a symbolic link; manual inspection required.' >&2
+        exit 1
+    fi
+    [ ! -e "$marker" ] || exit 0
+    if [ -e "$old" ]; then
+        [ -d "$old" ] || exit 1
+        if [ -e "$legacy" ]; then
+            echo 'Both 5.4 and 5.4.5 data directories exist; nothing was moved.' >&2
+            exit 1
+        fi
+        mv "$old" "$legacy"
+    fi
+    mkdir -p "$old"
+    : > "$marker"
+)
+
 # Both the pre-save chooser and the actual launch validate the directory:
 # the second check also catches changes that occur after save selection.
 ensure_game_directory() {
+    if [ "$GAME_ID" = 54 ] && ! migrate_54_directory; then
+        report_directory_error
+        wait_for_return || :
+        return 1
+    fi
     if ! mkdir -p "$GAME_DIR" || ! (cd "$GAME_DIR") 2>/dev/null; then
         report_directory_error
         wait_for_return || :
@@ -3023,7 +3070,10 @@ run_selected_game() {
         fi
     fi
     # Keep the post-score-screen pause for 3.4, 3.6, 5.2 and 5.3.
-    if [ "$GAME_ID" = 36 ] || [ "$GAME_ID" = 52 ] || [ "$GAME_ID" = 34 ] || [ "$GAME_ID" = 53 ]; then
+    # Rogue 5.4 waits internally after a finished game, but a standalone
+    # -s score listing exits immediately, so pause only for that command.
+    if [ "$GAME_ID" = 36 ] || [ "$GAME_ID" = 52 ] || [ "$GAME_ID" = 34 ] || [ "$GAME_ID" = 53 ] || \
+       { [ "$GAME_ID" = 54 ] && [ "${1:-}" = -s ]; }; then
         if [ -t 1 ]; then
             printf '\033[24;1H\033[2K'
         fi

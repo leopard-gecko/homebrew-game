@@ -153,6 +153,8 @@ Save files are kept under `~/Library/Application Support/Rogue/`.
 | Japanese Rogue Clone II 1.3 (wizard mode) | `クローン２/` | `roguec2j.save` |
 | Hybrid Edition (wizard mode) | `Hybrid/` | `roguehe.save` |
 
+New Rogue 5.4 JEC save and score files are incompatible with 5.4.5 JEC. On the first 5.4 launch the updated launcher preserves the old `5.4/` folder as `5.4.5/`, then creates a fresh `5.4/`. If both already exist it stops rather than overwrite data. The GUI wizard build uses `rogue-wizard.save` while both builds share `rogue.scr` scores.
+
 Use `F` when resuming to choose a different saved game. To change the default save filename, use **Advanced game options**.
 
 The [GUI version](https://leopard-gecko.github.io/jrogue/) and CUI version share save files, so you can save a game in one and resume it in the other.

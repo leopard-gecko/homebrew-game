@@ -7,6 +7,7 @@ set -euo pipefail
 repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
 manifest="$repo_root/gui/build/sources.json"
 builder="$repo_root/gui/build/build-rogues.sh"
+cache_helper="$repo_root/gui/build/source-cache.sh"
 binaries="$repo_root/gui/build/binaries.txt"
 check_only=0
 offline=0
@@ -64,9 +65,11 @@ while [[ "$#" -gt 0 ]]; do
 done
 
 [[ "$(uname -s)" == Darwin ]] || { echo 'この処理はmacOS専用です。' >&2; exit 2; }
-for path in "$manifest" "$builder" "$binaries"; do
+for path in "$manifest" "$builder" "$cache_helper" "$binaries"; do
   [[ -s "$path" ]] || { printf '必要なファイルがありません: %s\n' "$path" >&2; exit 2; }
 done
+
+source "$cache_helper"
 
 # Use Apple's native arm64 development tools for BOTH targets. With some
 # versions of Command Line Tools (notably Xcode/CLT 27), libxcrun.dylib has
@@ -196,8 +199,11 @@ printf '\nソースキャッシュ: %s\n' "$cache_root"
 # and move atomically so network errors cannot leave a usable-looking cache.
 while IFS="$(printf '\t')" read -r key repo sha; do
   [[ -n "$key" ]] || continue
-  cache="$cache_root/$key.git"
   remote="https://github.com/${repo}.git"
+  cache="$(rogue_source_cache_path "$cache_root" "$key" "$repo")" || exit 1
+  if [[ "$cache" != "$cache_root/$key.git" && -d "$cache_root/$key.git" ]]; then
+    printf '旧リポジトリのキャッシュを保持し、新しい取得先を使用: %s\n' "$cache"
+  fi
   if [[ ! -d "$cache" ]]; then
     if [[ "$offline" -eq 1 ]]; then
       printf '未取得のソースです (--offline): %s\n' "$repo" >&2; exit 1

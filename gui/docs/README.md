@@ -11,7 +11,7 @@ Rogue.app/
 LICENSE/
   NOTICE.txt
   README.md
-  rogue5.4.5/
+  rogue5.4/
   rogue5.2/
   rogue3.6/
   rogue3.4/

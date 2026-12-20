@@ -8,7 +8,7 @@ Rogue各版の著作権表示、ライセンス条件、原典文書をまとめ
 
 【収録しているゲームと確認先】
 
-  Rogue 5.4.5 JEC          rogue5.4.5/LICENSE.TXT
+  Rogue 5.4 JEC            rogue5.4/LICENSE.TXT
   Rogue 5.2 JEC            rogue5.2/LICENSE.TXT
   Rogue 5.3 JEC            rogue5.3/LICENSE
   Rogue 3.6 JEC            rogue3.6/LICENSE.txt
@@ -23,7 +23,7 @@ Rogue各版の著作権表示、ライセンス条件、原典文書をまとめ
 
 【特に留意する条件】
 
-1. Rogue 5.4.5、5.2、5.3、3.6、3.4、DOS Tribute、Hybrid Edition
+1. Rogue 5.4、5.2、5.3、3.6、3.4、DOS Tribute、Hybrid Edition
    それぞれの配布元のLICENSE文書に記載されたBSD系の再配布条件、
    著作権表示・免責文言・第三者のコードに関する表示などを守ってください。
    各版の条文は必ずしも同一ではありません。原文が優先します。

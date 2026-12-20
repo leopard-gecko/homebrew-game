@@ -15,7 +15,7 @@
 | `homebrew/` | Homebrew GUI用のローカルコンパイル・Finder登録・検証 |
 | `docs/` | HTML案内書とライセンス・原典文書 |
 
-Universal配布用GUIアプリは10種類のRogueを11本のUniversal Binaryとして内蔵します（Rogue 5.4.5の通常版・ウィザード版を含む）。CUI版は、ゲーム本体を別途Homebrewから起動します。両ランチャーはプレイヤー設定とセーブ・スコア保存先を共有します。
+Universal配布用GUIアプリは10種類のRogueを11本のUniversal Binaryとして内蔵します（Rogue 5.4 JECの通常版・ウィザード版を含む）。CUI版は、ゲーム本体を別途Homebrewから起動します。両ランチャーはプレイヤー設定とセーブ・スコア保存先を共有します。
 
 ## 配布アプリの構成
 

@@ -73,10 +73,12 @@ cat > "$output/README.txt" <<'TXT'
 Rogue for macOS: Universal game binaries (build stages 1 and 2)
 =================================================================
 These are 11 arm64+x86_64 Mach-O executables for ten Rogue editions.
-Rogue 5.4.5 JEC has two different executables:
+Rogue 5.4 JEC has two different executables:
   rogue    = normal build
   rogue54  = wizard-enabled build
-Both 5.4 executables use rogue.save and rogue.scr.
+Both 5.4 binaries compile with rogue.save / rogue.scr defaults.
+The GUI wizard launcher overrides its save name to rogue-wizard.save;
+score data (rogue.scr) is shared between normal and wizard.
 
 This archive DOES NOT contain the AppleScript GUI, an app bundle, or a signature.
 Use it as an input to the subsequent packaging stage. Do not treat these

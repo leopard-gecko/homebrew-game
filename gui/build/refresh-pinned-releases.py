@@ -27,7 +27,7 @@ MANIFEST = Path('gui/build/sources.json')
 LEGAL_README = Path('gui/docs/LICENSE/README.md')
 # Key order matches the two launcher menus / sources.json.
 SOURCES = {
-    '54': ('5.4.5 JEC', 'leopard-gecko/rogue_5.4.5_jec', 'LICENSE.TXT', 'rogue5.4.5/LICENSE.TXT'),
+    '54': ('5.4 JEC', 'leopard-gecko/rogue_5.4_jec', 'LICENSE.TXT', 'rogue5.4/LICENSE.TXT'),
     'c3': ('Clone III JEC', 'leopard-gecko/rogue_clone_iii_jec', 'LICENSE.txt', 'rogue-clone-iii/LICENSE.txt'),
     'dos': ('DOS Tribute', 'leopard-gecko/rogue_dos_tribute', 'LICENSE.TXT', 'rogue-dos-tribute/LICENSE.TXT'),
     '52': ('5.2 JEC', 'leopard-gecko/rogue_5.2_jec', 'LICENSE.TXT', 'rogue5.2/LICENSE.TXT'),

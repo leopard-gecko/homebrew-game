@@ -22,7 +22,7 @@ report=json.loads(Path(sys.argv[1]).read_text(encoding='utf-8'))
 allowed={
  'gui/build/sources.json',
  'gui/docs/LICENSE/README.md',
- 'gui/docs/LICENSE/rogue5.4.5/LICENSE.TXT',
+ 'gui/docs/LICENSE/rogue5.4/LICENSE.TXT',
  'gui/docs/LICENSE/rogue-clone-iii/LICENSE.txt',
  'gui/docs/LICENSE/rogue-dos-tribute/LICENSE.TXT',
  'gui/docs/LICENSE/rogue5.2/LICENSE.TXT',

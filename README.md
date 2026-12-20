@@ -62,6 +62,8 @@ GUI版とCUI版は設定を共有します。セーブファイルやスコア�
 ~/Library/Application Support/Rogue/
 ```
 
+新しいRogue 5.4 JECは、旧5.4.5 JECのセーブ・スコアと互換性がありません。新ランチャーの初回起動時に、以前の `5.4/` は `5.4.5/` に移動し、新5.4の `5.4/` を用意します。既に両フォルダが存在している場合はデータを上書きせず停止します。GUIの5.4ウィザード版は `rogue-wizard.save`、通常版は `rogue.save`、共通スコアは `rogue.scr` を使用します。
+
 ## 更新
 
 - **ダウンロード版GUI**：[Rogue for macOS 配布サイト](https://leopard-gecko.github.io/jrogue/)から最新版をダウンロードし、`Rogue.app` を更新してください。

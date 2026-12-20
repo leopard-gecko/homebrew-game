@@ -222,13 +222,14 @@ on applyGameVersionSettings()
 	else
 		set mygameversion to "5.4"
 		-- 5.4通常版は rogue、ランチャーの隠しモードでは rogue54 を使用する。
-		-- 両バイナリのセーブ／スコア名は同じ rogue.save / rogue.scr。
+		-- 5.4 JECではウィザードのセーブを通常版から分け、スコアは共用。
 		if mywizardmode is "on" then
 			set execName to "rogue54"
+			set saveFileName to "rogue-wizard.save"
 		else
 			set execName to "rogue"
+			set saveFileName to "rogue.save"
 		end if
-		set saveFileName to "rogue.save"
 	end if
 end applyGameVersionSettings
 
@@ -2306,6 +2307,40 @@ on gameDataDir()
 	end if
 end gameDataDir
 
+-- 5.4.5旧データを残したまま、新5.4専用の領域を作成する。
+-- GUI/CUI共通の排他ディレクトリとマーカーで二重移行を防止する。
+on ensure54DataMigration()
+	if mygameversion is not "5.4" then return
+	set baseDir to POSIX path of (path to application support folder from user domain) & "Rogue"
+	set migrateScript to "set -eu" & linefeed & ¬
+		"base=" & quoted form of baseDir & linefeed & ¬
+		"mkdir -p \"$base\"" & linefeed & ¬
+		"lock=\"$base/.rogue54-jec-migration.lock\"" & linefeed & ¬
+		"mkdir \"$lock\" || { echo 'migration is locked' >&2; exit 1; }" & linefeed & ¬
+		"trap 'rmdir \"$lock\"' 0" & linefeed & ¬
+		"old=\"$base/5.4\"; legacy=\"$base/5.4.5\"" & linefeed & ¬
+		"if [ -L \"$old\" ] || [ -L \"$legacy\" ]; then echo 'symbolic-link data directory' >&2; exit 1; fi" & linefeed & ¬
+		"if [ -e \"$old/.rogue54-jec-v001\" ]; then exit 0; fi" & linefeed & ¬
+		"if [ -e \"$old\" ]; then" & linefeed & ¬
+		"  [ -d \"$old\" ] || exit 1" & linefeed & ¬
+		"  if [ -e \"$legacy\" ]; then echo '5.4 and 5.4.5 both exist, no overwrite' >&2; exit 1; fi" & linefeed & ¬
+		"  mv \"$old\" \"$legacy\"" & linefeed & ¬
+		"fi" & linefeed & ¬
+		"mkdir -p \"$old\"" & linefeed & ¬
+		": > \"$old/.rogue54-jec-v001\""
+	try
+		do shell script migrateScript
+	on error errMsg
+		if mylanguage is "English" then
+			set alertText to "Rogue 5.4 JEC cannot prepare its data directory safely. Existing files were not overwritten." & return & return & errMsg & return & return & baseDir
+		else
+			set alertText to "Rogue 5.4 JECの保存先を安全に準備できません。既存データの上書きは行っていません。" & return & return & errMsg & return & return & baseDir
+		end if
+		display dialog alertText buttons {"OK"} default button "OK" with icon caution
+		error number -128
+	end try
+end ensure54DataMigration
+
 -- CUI版と共通のSavedVersionXX_rogueopt_file[_value]を新規作成と再開検索に使う。
 -- 外部file=はGUIの検索先と不一致になり得るため、従来どおり無視する。
 on configuredSaveFileValue()
@@ -2328,6 +2363,7 @@ on configuredSavePath()
 end configuredSavePath
 
 on chooseResumeSavePath()
+	my ensure54DataMigration()
 	set standardPath to my configuredSavePath()
 	set saveDir to my gameDataDir()
 	do shell script "mkdir -p " & quoted form of saveDir
@@ -2362,6 +2398,7 @@ on chooseResumeSavePath()
 end chooseResumeSavePath
 
 on gameDataDirCommand()
+	my ensure54DataMigration()
 	return "mkdir -p " & quoted form of (my gameDataDir()) & " ; cd " & quoted form of (my gameDataDir()) & " ; "
 end gameDataDirCommand
 
@@ -2541,7 +2578,7 @@ end externalOptionValue
 on externalOptionKey(optionText)
 	set rawName to my externalRawOptionName(optionText)
 	set rawName to ((current application's NSString's stringWithString:rawName)'s lowercaseString()) as text
-	set allNames to {"color", "cursor", "idscrl", "terse", "passgo", "jump", "askme", "extchars", "monster", "macro", "doskeys", "name", "fruit", "language", "file", "flush", "step", "seefloor", "tombstone", "inven", "menu"}
+	set allNames to {"color", "cursor", "idscrl", "terse", "passgo", "jump", "askme", "extchars", "monster", "macro", "doskeys", "name", "fruit", "language", "file", "flush", "step", "seefloor", "tombstone", "score", "inven", "menu"}
 	set candidateName to rawName
 	if (length of rawName) > 2 and rawName starts with "no" then
 		set candidateName to text 3 thru -1 of rawName
@@ -2772,7 +2809,10 @@ on allOptionsLabelForKey(optKey)
 		if optKey is "flush" then return "Flush typeahead"
 		if optKey is "jump" then return "Skip run frames"
 		if optKey is "passgo" then return "Follow corners"
-		if optKey is "tombstone" then return "Tombstone"
+		if optKey is "tombstone" then
+			if mygameversion is "5.4" then return "Death tombstone and score"
+			return "Tombstone"
+		end if
 		if optKey is "inven" then return "Inventory style"
 		if optKey is "noaskquit" or optKey is "askquit" then return "Quit confirmation"
 		if optKey is "noskull" then return "Skull on death"
@@ -2796,7 +2836,10 @@ on allOptionsLabelForKey(optKey)
 		if optKey is "flush" then return "戦闘時の先行入力取消"
 		if optKey is "jump" then return "移動中の表示省略"
 		if optKey is "passgo" then return "通路の角を自動で曲がる"
-		if optKey is "tombstone" then return "死亡時の墓標表示"
+		if optKey is "tombstone" then
+			if mygameversion is "5.4" then return "死亡時の墓標・スコア表示"
+			return "死亡時の墓標表示"
+		end if
 		if optKey is "inven" then return "持ち物の表示方式"
 		if optKey is "noaskquit" or optKey is "askquit" then return "終了時の確認"
 		if optKey is "noskull" then return "死亡時の骸骨表示"
@@ -3554,6 +3597,8 @@ on cuiKeyForExternalOption(optionText)
 		if rawName is "map" or rawName starts with "map:" then return "map"
 	end if
 	set normalizedName to my externalOptionKey(optionText)
+	-- Shared CUI preference key remains tombstone, but new 5.4 accepts score.
+	if mygameversion is "5.4" and normalizedName is "score" then return "tombstone"
 	if normalizedName is in (my cuiAdditionalOptionNamesForVersion()) then return normalizedName
 	return ""
 end cuiKeyForExternalOption
@@ -3577,6 +3622,10 @@ on cuiAdditionalOptionToken(optionName, selectedMode)
 	if optionName is "noaskquit" or optionName is "noskull" then
 		if selectedMode is "off" then return optionName
 		return ""
+	end if
+	if mygameversion is "5.4" and optionName is "tombstone" then
+		if selectedMode is "on" then return "score"
+		if selectedMode is "off" then return "noscore"
 	end if
 	if selectedMode is "on" then return optionName
 	if selectedMode is "off" then return "no" & optionName
@@ -3641,6 +3690,13 @@ on externalExtraOptionsForVersion()
 			if optText does not contain linefeed and optText does not contain return then
 				if mygameversion is "5.4" and optName is "inven" then
 					set optText to my normalizeExternalInventoryOption(optText)
+				else if mygameversion is "5.4" and optName is "tombstone" then
+					-- Old shell ROGUEOPTS accepts tombstone; new source uses score.
+					if my externalOptionIsOff(optText) then
+						set optText to "noscore"
+					else
+						set optText to "score"
+					end if
 				end if
 				set end of retainedItems to optText
 			end if
@@ -3791,7 +3847,11 @@ on buildRogueOpts()
 	else if mygameversion is "クローン２" then
 		return my rogueOptsEnv(opcolor & "," & oppassgo & "," & opjump & "fruit=" & myfruit & ",name=" & myname)
 	else
-		return my rogueOptsEnv(opcolor & "," & opjump & opterse & "," & oppassgo & ",fruit=" & myfruit & ",name=" & myname)
+		set wizardSaveOption to ""
+		if mygameversion is "5.4" and mywizardmode is "on" then
+			if (my cuiSavedAdditionalOptionMode("file")) is "inherit" then set wizardSaveOption to ",file=rogue-wizard.save"
+		end if
+		return my rogueOptsEnv(opcolor & "," & opjump & opterse & "," & oppassgo & wizardSaveOption & ",fruit=" & myfruit & ",name=" & myname)
 	end if
 end buildRogueOpts
 

@@ -7,6 +7,9 @@ set -euo pipefail
 
 script_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 manifest="$script_dir/sources.json"
+cache_helper="$script_dir/source-cache.sh"
+[[ -s "$cache_helper" ]] || { echo "Missing source cache helper: $cache_helper" >&2; exit 2; }
+source "$cache_helper"
 expected_list="$script_dir/binaries.txt"
 arch="${1:?Specify arm64 or x86_64}"
 output="${2:?Specify an output directory}"
@@ -66,7 +69,8 @@ source_dir() {
     # Local stage-1 builder populates this persistent cache once, then both
     # architecture builds reuse the exact same pinned Git objects. This also
     # allows later builds to run offline without relying on GitHub Actions.
-    local cache_repo="${ROGUE_SOURCE_CACHE}/${key}.git"
+    local cache_repo
+    cache_repo="$(rogue_source_cache_path "$ROGUE_SOURCE_CACHE" "$key" "$repo")" || return 1
     [[ -d "$cache_repo" ]] || {
       echo "Pinned source cache is missing: $cache_repo" >&2; return 1;
     }
@@ -110,26 +114,33 @@ copy_exe() {
   echo "OK: $name ($arch)"
 }
 
-# Rogue 5.4.5: two different builds, identical save/score file names.
-# make wizard runs make clean internally, so copy the ordinary binary FIRST.
+# Rogue 5.4 JEC v001: build the same 'rogue' data basename for both
+# editions, preserving rogue.save and rogue.scr. The Makefile uses separate
+# .obj/normal and .obj/wizard trees and compiles MASTER=1 for make wizard.
+# The GUI needs 'rogue' and 'rogue54' as its internal executable names.
 source="$(source_dir 54)"
 (
   cd "$source"
-  make -j2 PROGRAM=rogue SAVEFILE=rogue.save SCOREFILE=rogue.scr CC="$target_cc"
+  make -j2 PROGRAM=rogue FILEDIR=. CC="$target_cc"
 )
 copy_exe "$source/rogue" rogue
 (
   cd "$source"
-  make wizard PROGRAM=rogue54 SAVEFILE=rogue.save SCOREFILE=rogue.scr CC="$target_cc"
+  make wizard PROGRAM=rogue FILEDIR=. CC="$target_cc"
 )
-copy_exe "$source/rogue54" rogue54
-# A distinct compiled-in command confirms that we did not accidentally
-# package two copies of the same variant. The wizard entry is _passwd.
-if nm -g "$output/rogue" | grep -Eq ' [Tt] _passwd$'; then
-  echo 'Normal rogue unexpectedly contains the wizard password handler.' >&2; exit 1
+copy_exe "$source/rogue" rogue54
+# The two editions must have been compiled under distinct settings.
+[[ -s "$source/.obj/normal/build.flags" && -s "$source/.obj/wizard/build.flags" ]] || {
+  echo 'Missing distinct 5.4 build settings.' >&2; exit 1;
+}
+if grep -Fq -- '-DMASTER' "$source/.obj/normal/build.flags"; then
+  echo 'Normal Rogue 5.4 unexpectedly enables MASTER.' >&2; exit 1
 fi
-if ! nm -g "$output/rogue54" | grep -Eq ' [Tt] _passwd$'; then
-  echo 'Wizard rogue54 lacks the wizard password handler.' >&2; exit 1
+if ! grep -Fq -- '-DMASTER' "$source/.obj/wizard/build.flags"; then
+  echo 'Wizard Rogue 5.4 has not enabled MASTER.' >&2; exit 1
+fi
+if cmp -s "$output/rogue" "$output/rogue54"; then
+  echo 'Normal and wizard 5.4 executables are identical.' >&2; exit 1
 fi
 
 source="$(source_dir c3)"
