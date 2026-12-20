@@ -65,7 +65,8 @@ Usage: rogue-mac [54|clone|dos|36|52|34] [game-arguments...]
 Select a version by its displayed number (1-10) in interactive menus.
 A version name or alias may still be used as a command-line argument.
 When a default saved game exists, choose Resume, New, another File, or Back.
-After the game ends, press Y or Return to replay, M for Menu, or N to Quit.
+For Rogue 5.4, use R at the game's own replay prompt; exit returns to Menu.
+For other games, use Y/Return to replay, M for Menu, or N to Quit.
 Return selects the last version chosen by either launcher.
 P edits the shared player name/fruit; S edits per-version game settings.
 Within S, A opens advanced game options, using GUI-shared values where available.
@@ -3162,7 +3163,11 @@ play_version() {
     launch_with_args=0
     [ "$#" -eq 0 ] || launch_with_args=1
     while :; do
+        launch_was_score_listing=0
         if [ "$launch_with_args" -eq 1 ]; then
+            # -s only lists scores; unlike a completed 5.4 game, it has
+            # no in-game replay prompt. Retain the launcher menu for -s.
+            if [ "${1:-}" = -s ]; then launch_was_score_listing=1; fi
             START_MODE=new
             START_PATH=
             run_selected_game "$@"
@@ -3176,6 +3181,12 @@ play_version() {
             run_selected_game
             run_status=$?
             [ "$run_status" -ne 3 ] || return 1
+        fi
+        # 5.4 owns the end-of-game replay choice (r at the score screen).
+        # Once it exits, go directly back to version selection. Do not
+        # ask a second time; preserve the menu for standalone -s output.
+        if [ "$GAME_ID" = 54 ] && [ "$launch_was_score_listing" -eq 0 ]; then
+            return 1
         fi
         post_game_menu
         case "$?" in
