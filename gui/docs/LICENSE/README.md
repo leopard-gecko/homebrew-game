@@ -6,16 +6,16 @@
 
 | バージョン | リポジトリ | 固定コミット | ライセンスファイル |
 |---|---|---|---|
-| `rogue5.4` | https://github.com/leopard-gecko/rogue_5.4_jec | `4bbc664d60f93c18fbce6c5c6b8f8e79f102289d` | `rogue5.4/LICENSE.TXT` |
-| `rogue5.2` | https://github.com/leopard-gecko/rogue_5.2_jec | `d4f8e2593e492e41a8c96a7189a31b115c343778` | `rogue5.2/LICENSE.TXT` |
-| `rogue5.3` | https://github.com/leopard-gecko/rogue_5.3_jec | `629e3479a4ca3aa4b5448450aff53f4fc40b5b11` | `rogue5.3/LICENSE` |
-| `rogue3.6` | https://github.com/leopard-gecko/rogue_3.6_jec | `a0bfb90d285427a58a96ab70a38da4ab79c58ee5` | `rogue3.6/LICENSE.txt` |
-| `rogue3.4` | https://github.com/leopard-gecko/rogue_3.4_jec | `d287ac94d3f1c7cb05f2dea6bab2a8e3ee1a3ef4` | `rogue3.4/LICENSE` |
-| `rogue-clone-iii` | https://github.com/leopard-gecko/rogue_clone_iii_jec | `892dd4db7cbb42bccdfb5cce30d1b970119eda0c` | `rogue-clone-iii/LICENSE.txt` |
-| `rogue-clone-ii` | https://github.com/leopard-gecko/rogue_clone_ii_jec | `0d993ade653f5947037f853f326e5f2cec8ec430` | `rogue-clone-ii/LICENSE.txt` |
-| `rogue-dos-tribute` | https://github.com/leopard-gecko/rogue_dos_tribute | `6507ce3dc053fb951e7b43327ab608b325f82f72` | `rogue-dos-tribute/LICENSE.TXT` |
-| `rogue-hybrid-edition` | https://github.com/leopard-gecko/rogue_hybrid_edition | `265406218c48d77db05af4af9f5fd5fc8eccfb17` | `rogue-hybrid-edition/LICENSE.TXT` |
-| `rogue-clone-ii-ja-1.3` | https://github.com/leopard-gecko/rogue_clone_ii_j_1.3 | `316fb96231e82e04489736aaca3ab66d7858f360` | `ローグ・クローン２ 日本語版１.３/LICENSE.txt` |
+| `rogue5.4` | https://github.com/leopard-gecko/rogue_5.4_jec | `5ee85714e4d8805c48737a449e6439d375233b8c` | `rogue5.4/LICENSE.TXT` |
+| `rogue5.2` | https://github.com/leopard-gecko/rogue_5.2_jec | `97ac0ba119c890be6e99597aa126c74c7fed8153` | `rogue5.2/LICENSE.TXT` |
+| `rogue5.3` | https://github.com/leopard-gecko/rogue_5.3_jec | `d8d4dca3f3b805642439a0c694bc3a0a89ccb50f` | `rogue5.3/LICENSE` |
+| `rogue3.6` | https://github.com/leopard-gecko/rogue_3.6_jec | `bd5506b0046c772d8b8039bde4befc1b553fe824` | `rogue3.6/LICENSE.txt` |
+| `rogue3.4` | https://github.com/leopard-gecko/rogue_3.4_jec | `28b0ccd6882f89bca1825ad459565dde7b3ec89e` | `rogue3.4/LICENSE` |
+| `rogue-clone-iii` | https://github.com/leopard-gecko/rogue_clone_iii_jec | `d0e320e2bdbde9828f19b2295c00ef25e5549858` | `rogue-clone-iii/LICENSE.txt` |
+| `rogue-clone-ii` | https://github.com/leopard-gecko/rogue_clone_ii_jec | `927d29ec58c17fc8957573974c7da6f9114f0290` | `rogue-clone-ii/LICENSE.txt` |
+| `rogue-dos-tribute` | https://github.com/leopard-gecko/rogue_dos_tribute | `651e677e6ee479893d78d257e9c3e37558c772aa` | `rogue-dos-tribute/LICENSE.TXT` |
+| `rogue-hybrid-edition` | https://github.com/leopard-gecko/rogue_hybrid_edition | `b6f5054df2d7223d6cca4b2b3929e4d251c99f84` | `rogue-hybrid-edition/LICENSE.TXT` |
+| `rogue-clone-ii-ja-1.3` | https://github.com/leopard-gecko/rogue_clone_ii_j_1.3 | `da8eb3d137e64ee74f05974e20c3cca4963ecc13` | `ローグ・クローン２ 日本語版１.３/LICENSE.txt` |
 
 ## クローン２日本語版1.3の原典文書
 
