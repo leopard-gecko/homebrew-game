@@ -2,8 +2,8 @@
 """Automatically pin the ten Rogue sources to their latest published releases.
 
 Only public, published, non-prerelease releases are eligible. The *tag's commit*
-(not target_commitish/main) becomes the pin; an annotated tag is peeled. Exact
-LICENSE bytes at that same SHA are copied into the GUI distribution docs.
+(not target_commitish/main) becomes the pin; an annotated tag is peeled. LICENSE bytes at that same SHA are copied into the GUI distribution docs,
+except for JEC distribution sequence numbers in selected title lines.
 Game guides are intentionally not rewritten: a manual-review list is printed.
 """
 from __future__ import annotations
@@ -133,6 +133,26 @@ def preflight_git(paths: list[Path]) -> None:
             fail(f'未コミット・ステージ済みの変更を上書きしません: {rel}')
 
 
+def omit_distribution_number(key: str, body: bytes) -> bytes:
+    """Remove only JEC release counters from selected license title lines.
+
+    Original attribution, redistribution requirements and disclaimer text
+    must remain intact, including its original line-ending style.
+    """
+    if key == 'c3':
+        return re.sub(rb'(?m)^(Rogue Clone III JEC) [0-9]+(?=\r?$)', rb'\1', body, count=1)
+    if key == 'dos':
+        return re.sub(rb'(?m)^(Rogue DOS Tribute) \(JEC\.[0-9]+\)(?= \xe2\x80\x94 project notes\r?$)',
+                      rb'\1', body, count=1)
+    if key == 'he':
+        body = re.sub(rb'(?m)^(ROGUE HYBRID EDITION) [0-9]+(?=: ADDITIONAL NOTICES AND ACKNOWLEDGMENTS\r?$)',
+                      rb'\1', body, count=1)
+        title = ' 追加・変更部分のライセンスと謝辞'.encode('utf-8')
+        return re.sub(rb'(?m)^(Rogue Hybrid Edition) [0-9]+(?=' + re.escape(title) + rb'\r?$)',
+                      rb'\1', body, count=1)
+    return body
+
+
 def plan_changes(original: bytes, updates: list[dict]) -> dict[Path, bytes]:
     # Prepare every file in memory before touching the working tree.
     changes: dict[Path, bytes] = {}
@@ -148,7 +168,7 @@ def plan_changes(original: bytes, updates: list[dict]) -> dict[Path, bytes]:
         destination = Path('gui/docs/LICENSE') / local_license
         if not (ROOT / destination).is_file():
             fail(f'{label}: 同梱LICENSEが見つかりません: {destination}')
-        changes[destination] = body
+        changes[destination] = omit_distribution_number(key, body)
         # Avoid unrelated formatting changes in the pinned-source manifest.
         needle = f'"commit": "{old}"'
         if text.count(needle) != 1:

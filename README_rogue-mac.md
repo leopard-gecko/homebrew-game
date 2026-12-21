@@ -102,14 +102,15 @@ From Game settings, select `A` to access additional options. Select an **option 
 
 | Version | Main additional options |
 | --- | --- |
-| 5.4 | Cursor, lit-floor display, combat input, movement display, tombstone, inventory style |
+| 5.4 | Cursor, lit-floor display, combat input, tombstone and score (`score`), inventory style |
+| 5.3 | Combat input, lit-floor display, tombstone, inventory style |
 | Clone III | Cursor, quit confirmation, skull on death |
 | DOS Tribute | Cursor, movement display, inventory menu |
 | 5.2 | Cursor, combat input, movement display, step-by-step inventory |
 | 3.6 | Combat input, step-by-step inventory |
 | 3.4 | Combat input, step-by-step inventory |
 | Clone II (wizard mode) | Quit confirmation, skull on death |
-| Japanese Rogue Clone II 1.3 (wizard mode) | Quit confirmation, tombstone, map colors |
+| Japanese Rogue Clone II 1.3 (wizard mode) | Tombstone, map colors |
 | Hybrid Edition (wizard mode) | Cursor, jump, corner movement |
 
 Most options are switched **On / Off**. You can also change the default save filename here.

@@ -1345,6 +1345,24 @@ on refreshMainWindowControls()
 end refreshMainWindowControls
 
 on textFieldChanged:sender
+	-- Main-window fields obey each game's ROGUEOPTS and display limits.
+	if sender is nameField or sender is fruitField or sender is macroField then
+		set settingName to "name"
+		if sender is fruitField then set settingName to "fruit"
+		if sender is macroField then set settingName to "macro"
+		set enteredText to sender's stringValue() as text
+		if enteredText is not "" and not (my allOptionsValidText(enteredText, settingName)) then
+			display dialog (my labelText("この版の文字数制限を超えているか、使用できない文字が含まれています。", "This value exceeds the selected game's limits or contains unsupported characters.")) buttons {"OK"} default button "OK" with icon caution
+			if settingName is "name" then
+				sender's setStringValue:myname
+			else if settingName is "fruit" then
+				sender's setStringValue:myfruit
+			else
+				sender's setStringValue:mymacro
+			end if
+			return
+		end if
+	end if
 	my markCurrentVersionEdited()
 	my updateSettingsFromControls()
 	if sender is macroField then
@@ -2048,6 +2066,16 @@ on buttonClicked:sender
 	set actionTag to sender's tag() as integer
 	
 	my updateSettingsFromControls()
+	if actionTag is in {101, 104} then
+		if not (my allOptionsValidText(myname, "name")) or not (my allOptionsValidText(myfruit, "fruit")) then
+			display dialog (my labelText("プレイヤー名・果物名がゲーム本体の文字数制限を超えているか、使用できない文字を含んでいます。詳細設定で修正してください。", "Player name or fruit exceeds this game's limits or contains unsupported characters. Please correct it in Advanced Options.")) buttons {"OK"} default button "OK" with icon caution
+			return
+		end if
+		if my versionHasMacro() and not (my allOptionsValidText(mymacro, "macro")) then
+			display dialog (my labelText("この版のマクロには長すぎる文字列や実行キー x を指定できません。", "This game's macro cannot contain overlong input or the x execution key.")) buttons {"OK"} default button "OK" with icon caution
+			return
+		end if
+	end if
 	my writeCurrentSettings()
 	-- 新規開始／セーブ再開／墓標表示では、押された時点のシェル設定から
 	-- GUI未対応オプションだけを更新する。画面で選択した値は変更しない。
@@ -2781,7 +2809,7 @@ on allOptionsKeysForVersion()
 	else if mygameversion is "3.6" or mygameversion is "3.4" then
 		return {"terse", "flush", "jump", "step", "askme", "name", "fruit", "language", "file"}
 	else if mygameversion is "5.3" then
-		return {"terse", "jump", "passgo", "name", "fruit", "language", "file"}
+		return {"terse", "flush", "jump", "seefloor", "passgo", "tombstone", "inven", "name", "fruit", "language", "file"}
 	else if mygameversion is "5.2" then
 		return {"color", "cursor", "terse", "flush", "jump", "step", "askme", "passgo", "name", "fruit", "language", "file"}
 	else if mygameversion is "Hybrid" then
@@ -2791,9 +2819,8 @@ on allOptionsKeysForVersion()
 		-- Clone II JEC: 日本語・英語切替 (language=ja/en) と旧来の追加オプションを併用。
 		return {"jump", "noaskquit", "noskull", "name", "fruit", "language", "file"}
 	else if mygameversion is "クローン２" then
-		-- Japanese Clone II 002: ROGUEOPTSに askquit, tombstone, map を追加。
-		-- directoryはランチャーの保存先管理に任せ、fileのみ共通の機能で編集する。
-		return {"color", "askquit", "jump", "passgo", "tombstone", "map", "name", "fruit", "file"}
+		-- この版のROGUEOPTSにはaskquitがない。directoryは保存先管理に任せる。
+		return {"color", "jump", "passgo", "tombstone", "map", "name", "fruit", "file"}
 	end if
 	return {}
 end allOptionsKeysForVersion
@@ -2812,6 +2839,12 @@ on allOptionsSharedTarget(optKey)
 	if optKey is "monster" and mygameversion is "Hybrid" then return "monster"
 	return ""
 end allOptionsSharedTarget
+
+on allOptionsDisplayedKey(optionKey)
+	-- The existing preference key remains tombstone, but 5.4's native ROGUEOPTS key is score.
+	if mygameversion is "5.4" and optionKey is "tombstone" then return "score"
+	return optionKey
+end allOptionsDisplayedKey
 
 on allOptionsLabelForKey(optKey)
 	if mylanguage is "English" then
@@ -2981,7 +3014,8 @@ on allOptionsGameDefault(optKey)
 	if optKey is "monster" then return "54"
 	if mygameversion is "Hybrid" and optKey is in {"cursor", "jump", "terse"} then return "off"
 	if mygameversion is "クローン２" and optKey is "jump" then return "off"
-	if mygameversion is "5.4" and optKey is in {"cursor", "flush", "jump", "terse"} then return "off"
+	if mygameversion is "5.4" and optKey is in {"cursor", "flush", "jump", "terse", "passgo"} then return "off"
+	if mygameversion is "5.3" and optKey is in {"flush", "jump", "terse", "passgo"} then return "off"
 	if mygameversion is "Clone III" and optKey is in {"cursor", "jump"} then return "off"
 	if mygameversion is "DOS Tribute" and optKey is in {"cursor", "jump", "terse"} then return "off"
 	if mygameversion is in {"3.6", "3.4"} and optKey is in {"flush", "step", "terse", "jump", "askme"} then return "off"
@@ -3164,7 +3198,7 @@ on addAllOptionsRow(parentView, optionKey, yPos, isShared)
 	-- 選択メニューを十分に広く確保する（標準のファイル名を省略しない）。
 	set labelWidth to 288
 	if optionKey is "file" then set labelWidth to 220
-	my allOptionsBuildLabel(parentView, 18, yPos, labelWidth, 22, (my allOptionsLabelForKey(optionKey)) & "  (" & optionKey & ")", false)
+	my allOptionsBuildLabel(parentView, 18, yPos, labelWidth, 22, (my allOptionsLabelForKey(optionKey)) & "  (" & (my allOptionsDisplayedKey(optionKey)) & ")", false)
 	if isShared then
 		set initialValue to my allOptionsSharedMode(optionKey)
 	else
@@ -3331,33 +3365,119 @@ on closeAllOptionsSheet()
 	set allOptionsPendingFileValue to ""
 end closeAllOptionsSheet
 
+-- UTF-8の文字列を端末で表示するおおよその桁数に換算する。
+-- 5.3本体のNAME(32桁)/FRUIT(50桁)の入力上限と照合する。
+on utf8DisplayCells(rawValue)
+	set widthScript to "use utf8; my $s = shift; my $w = 0; for my $g ($s =~ /\\X/g) { next if $g =~ /^\\p{Mark}+$/; $w += ($g =~ /[\\p{East_Asian_Width=Wide}\\p{East_Asian_Width=Fullwidth}]/) ? 2 : 1; } print $w;"
+	set shellCmd to "/usr/bin/perl -CSDA -e " & my shellQuote(widthScript) & " -- " & my shellQuote(rawValue)
+	return (do shell script shellCmd) as integer
+end utf8DisplayCells
+
 on allOptionsValidText(rawValue, optionName)
 	if rawValue is "" or rawValue contains "," or rawValue contains return or rawValue contains linefeed then return false
 	if optionName is "map" then
-		-- Clone 2 Japanese の配色文字列。5分類に最大1文字ずつ指定する。
+		-- Japanese Clone II recognizes only the eight original palette codes.
 		if (length of rawValue) > 5 then return false
 		repeat with i from 1 to (length of rawValue)
-			if "wrgybmc?WRGYBMCkK" does not contain (character i of rawValue) then return false
+			if "wrgybmc?WRGYBMC" does not contain (character i of rawValue) then return false
 		end repeat
 		return true
 	end if
 	set textObj to current application's NSString's stringWithString:rawValue
 	set controlParts to textObj's componentsSeparatedByCharactersInSet:(current application's NSCharacterSet's controlCharacterSet())
 	if (controlParts's |count|() as integer) > 1 then return false
+	set widthMax to 0
 	if optionName is "file" then
-		-- ディレクトリそのものはセーブファイルとして指定できない。
 		if rawValue ends with "/" then return false
-		set byteMax to 1023
+		set pathMax to 1023
+		if mygameversion is "5.4" then
+			set byteMax to 79
+			set pathMax to 79
+		else if mygameversion is "Clone III" then
+			set byteMax to 80
+			set pathMax to 80
+		else if mygameversion is "DOS Tribute" or mygameversion is "Hybrid" then
+			-- Their ROGUEOPTS string parser copies at most 48 bytes.
+			set byteMax to 48
+		else if mygameversion is "3.6" then
+			set byteMax to 255
+			set pathMax to 255
+		else if mygameversion is "3.4" then
+			set byteMax to 511
+			set pathMax to 511
+		else if mygameversion is "Clone II" then
+			set byteMax to 253
+			set pathMax to 253
+		else if mygameversion is "クローン２" then
+			set byteMax to 4095
+			set pathMax to 4095
+		else
+			set byteMax to 1023
+		end if
+		if rawValue starts with "~/" then
+			set expandedValue to (POSIX path of (path to home folder)) & (text 3 thru -1 of rawValue)
+			set expandedObj to current application's NSString's stringWithString:expandedValue
+			if ((expandedObj's lengthOfBytesUsingEncoding:(current application's NSUTF8StringEncoding)) as integer) > pathMax then return false
+		end if
 	else if optionName is "macro" then
 		set byteMax to 40
+		-- Both DOS Tribute and Hybrid Edition use x to execute a macro.
 		if rawValue contains "x" then return false
-	else if optionName is "name" then
-		set byteMax to 128
+	else if optionName is "name" or optionName is "fruit" then
+		if mygameversion is "5.4" then
+			set byteMax to 50
+		else if mygameversion is "5.3" then
+			set byteMax to 79
+			if optionName is "name" then
+				set widthMax to 32
+			else
+				set widthMax to 50
+			end if
+		else if mygameversion is "Clone III" then
+			set byteMax to 80
+		else if mygameversion is "DOS Tribute" then
+			if optionName is "name" then
+				set byteMax to 1023
+				set widthMax to 23
+			else
+				set byteMax to 48
+			end if
+		else if mygameversion is "Hybrid" then
+			set byteMax to 48
+		else if mygameversion is "3.6" then
+			set byteMax to 255
+			set widthMax to 40
+		else if mygameversion is "5.2" then
+			set byteMax to 79
+		else if mygameversion is "3.4" then
+			set byteMax to 79
+			set widthMax to 50
+		else if mygameversion is "Clone II" then
+			if optionName is "name" then
+				set byteMax to 29
+			else
+				set byteMax to 30
+			end if
+		else if mygameversion is "クローン２" then
+			set byteMax to 79
+			if optionName is "name" then set widthMax to 28
+		else
+			set byteMax to 79
+		end if
 	else
-		set byteMax to 256
+		return false
 	end if
 	set byteCount to (textObj's lengthOfBytesUsingEncoding:(current application's NSUTF8StringEncoding)) as integer
-	return (byteCount is less than or equal to byteMax)
+	if byteCount > byteMax then return false
+	if widthMax > 0 then
+		try
+			set cells to my utf8DisplayCells(rawValue)
+			if cells > widthMax then return false
+		on error
+			return false
+		end try
+	end if
+	return true
 end allOptionsValidText
 
 on allOptionsSetSharedMode(optionName, newMode)
@@ -3440,7 +3560,7 @@ on allOptionsOKClicked:sender
 		if (not (sharedRow of rowInfo)) and ((optionName of rowInfo) is "map") then
 			set newMapValue to my allOptionsRowValue(rowInfo)
 			if not (my allOptionsValidText(newMapValue, "map")) then
-				display dialog (my labelText("マップの配色は1～5文字の色記号（k/w/r/g/y/b/m/c/?）で指定してください。", "Use 1–5 color letters (k/w/r/g/y/b/m/c/?) for the map palette.")) buttons {"OK"} default button "OK" with icon caution
+				display dialog (my labelText("マップの配色は1～5文字の色記号（w/r/g/y/b/m/c/?）で指定してください。", "Use 1–5 color letters (w/r/g/y/b/m/c/?) for the map palette.")) buttons {"OK"} default button "OK" with icon caution
 				return
 			end if
 		end if
@@ -3534,7 +3654,7 @@ on cuiAdditionalOptionNamesForVersion()
 	else if mygameversion is "3.6" or mygameversion is "3.4" then
 		return {"flush", "step", "file"}
 	else if mygameversion is "5.3" then
-		return {"file"}
+		return {"flush", "seefloor", "tombstone", "inven", "file"}
 	else if mygameversion is "5.2" then
 		return {"cursor", "flush", "jump", "step", "file"}
 	else if mygameversion is "Hybrid" then
@@ -3542,7 +3662,7 @@ on cuiAdditionalOptionNamesForVersion()
 	else if mygameversion is "Clone II" then
 		return {"noaskquit", "noskull", "file"}
 	else if mygameversion is "クローン２" then
-		return {"askquit", "tombstone", "map", "file"}
+		return {"tombstone", "map", "file"}
 	else
 		return {}
 	end if
@@ -3573,12 +3693,9 @@ on cuiSavedAdditionalOptionMode(optionName)
 	return "inherit"
 end cuiSavedAdditionalOptionMode
 
--- CUI版の5.4「持ち物の表示方式」は、ゲームの言語で値の綴りが異なる。
+-- 5.4/5.3 の ROGUEOPTS inven は表示言語に関係なく英語値を用いる。
+-- UIラベルは allOptionsChoiceTitle が日本語化する。
 on cuiLocalizedInventoryValue(modeName)
-	if mylanguage is "English" then return modeName
-	if modeName is "Overwrite" then return "上書き"
-	if modeName is "Slow" then return "低速"
-	if modeName is "Clear" then return "クリア"
 	return modeName
 end cuiLocalizedInventoryValue
 
@@ -3606,7 +3723,6 @@ on cuiKeyForExternalOption(optionText)
 		if rawName is "noaskquit" then return "noaskquit"
 	end if
 	if mygameversion is "クローン２" then
-		if rawName is "askquit" or rawName is "noaskquit" then return "askquit"
 		if rawName is "map" or rawName starts with "map:" then return "map"
 	end if
 	set normalizedName to my externalOptionKey(optionText)
@@ -3701,7 +3817,7 @@ on externalExtraOptionsForVersion()
 		-- CUIで明示的に保存された追加設定があれば、シェルの古い値は通さない。
 		if not isExplicitAdditional and not (my isLauncherManagedExternalOption(optName)) then
 			if optText does not contain linefeed and optText does not contain return then
-				if mygameversion is "5.4" and optName is "inven" then
+				if mygameversion is in {"5.4", "5.3"} and optName is "inven" then
 					set optText to my normalizeExternalInventoryOption(optText)
 				else if mygameversion is "5.4" and optName is "tombstone" then
 					-- Old shell ROGUEOPTS accepts tombstone; new source uses score.

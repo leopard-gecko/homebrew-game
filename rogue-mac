@@ -918,9 +918,8 @@ next_rogueopts_item() {
     return 0
 }
 
-# 5.4's inventory parser accepts names in the *current game language*.
-# Normalize the historical English/Japanese spellings once for both the
-# external-option inspector and the new-game environment builder.
+# Both 5.4 and 5.3 accept English ROGUEOPTS inventory tokens.
+# Normalize old Japanese/English spellings to canonical ASCII values.
 inventory_mode_from_value() {
     case "$1" in
         [Oo]*|上書き*) printf 'Overwrite' ;;
@@ -929,15 +928,7 @@ inventory_mode_from_value() {
     esac
 }
 inventory_mode_for_game() {
-    if [ "$S_LANGUAGE" = English ]; then
-        printf '%s' "$1"
-    else
-        case "$1" in
-            Overwrite) printf '上書き' ;;
-            Slow) printf '低速' ;;
-            Clear) printf 'クリア' ;;
-        esac
-    fi
+    printf '%s' "$1"
 }
 external_language_from_initial() {
     ex_l_remaining=$EXTERNAL_INITIAL_ROGUEOPTS
@@ -1439,9 +1430,9 @@ advanced_option_keys() {
         36) printf '%s' 'terse flush jump step askme name fruit language file' ;;
         34) printf '%s' 'terse flush jump step askme name fruit language file' ;;
         52) printf '%s' 'color cursor terse flush jump step askme passgo name fruit language file' ;;
-        53) printf '%s' 'terse jump passgo name fruit language file' ;;
+        53) printf '%s' 'terse flush jump seefloor passgo tombstone inven name fruit language file' ;;
         clone2) printf '%s' 'jump noaskquit noskull name fruit language file' ;;
-        clone2j) printf '%s' 'color askquit jump passgo tombstone map name fruit file' ;;
+        clone2j) printf '%s' 'color jump passgo tombstone map name fruit file' ;;
         hybrid) printf '%s' 'terse jump passgo macro color extchars cursor monster name fruit language file' ;;
     esac
 }
@@ -1474,6 +1465,9 @@ advanced_option_type() {
         jump) [ "$GAME_ID" = clone ] && printf 'ononly' || printf 'bool' ;;
         *) printf 'bool' ;;
     esac
+}
+advanced_option_display_key() {
+    if [ "$GAME_ID" = 54 ] && [ "$1" = tombstone ]; then printf 'score'; else printf '%s' "$1"; fi
 }
 advanced_option_label() {
     if [ "$LANG_JA" -eq 1 ]; then
@@ -1524,14 +1518,15 @@ advanced_default_mode() {
     # sources.  Saved games and an external ROGUEOPTS may have other values.
     case "$1" in file|map) printf 'inherit'; return ;; esac
     case "$GAME_ID:$1" in
-        54:cursor|54:flush|54:jump|54:terse|\
+        54:cursor|54:flush|54:jump|54:terse|54:passgo|\
+        53:flush|53:jump|53:terse|53:passgo|\
         clone:cursor|clone:jump|\
         hybrid:cursor|hybrid:jump|hybrid:terse|clone2j:jump|\
         dos:cursor|dos:jump|dos:terse|\
         36:flush|36:step|36:terse|36:jump|36:askme|\
         34:flush|34:step|34:terse|34:jump|34:askme|\
         52:cursor|52:flush|52:step|52:terse|52:jump) printf off ;;
-        54:inven) printf Overwrite ;;
+        54:inven|53:inven) printf Overwrite ;;
         *) printf on ;;
     esac
 }
@@ -1620,7 +1615,20 @@ advanced_key() {
 advanced_pref_read() {
     adv_read_key=$(advanced_key "$1")
     found=$(read_pref "$adv_read_key" inherit)
-    if advanced_valid_mode "$1" "$found"; then printf '%s' "$found"; else printf 'inherit'; fi
+    if ! advanced_valid_mode "$1" "$found"; then printf 'inherit'; return; fi
+    # A pre-update custom palette or path may exceed the game's new limits.
+    # Keep its saved preference unchanged, but do not display or send it.
+    if [ "$found" = custom ]; then
+        case "$1" in
+            map|file)
+                adv_read_value=$(read_pref "${adv_read_key}_value" '')
+                if ! advanced_validate_text "$1" "$adv_read_value"; then
+                    printf 'inherit'
+                    return
+                fi ;;
+        esac
+    fi
+    printf '%s' "$found"
 }
 advanced_pref_write() {
     # An explicit choice (including the game's default) must override the
@@ -1636,6 +1644,10 @@ advanced_state_label() {
     # named choices rather than by generic On/Off.  Do not change the
     # underlying option tokens or the stored preference values.
     case "$LANG_JA:$1:$adv_sl_mode" in
+        1:map:inherit) printf '標準の配色 (cbmyg)'; return ;;
+        1:map:custom) printf '個別に指定'; return ;;
+        0:map:inherit) printf 'Default colors (cbmyg)'; return ;;
+        0:map:custom) printf 'Custom colors'; return ;;
         1:color:on) printf 'カラー'; return ;; 1:color:off) printf 'モノクロ'; return ;;
         1:terse:on) printf '短くする'; return ;; 1:terse:off) printf 'ふつう'; return ;;
         1:passgo:on) printf '止まらない'; return ;; 1:passgo:off) printf '止まる'; return ;;
@@ -1689,15 +1701,62 @@ advanced_validate_text() {
     adv_vt_option=$1 adv_vt_input=$2
     valid_profile_value "$adv_vt_input" || return 1
     [ "$(clean_text "$adv_vt_input")" = "$adv_vt_input" ] || return 1
-    case "$adv_vt_option" in
-        name) adv_vt_max=128 ;; fruit) adv_vt_max=256 ;;
-        macro) adv_vt_max=40 ;; file) adv_vt_max=1023 ;; map) adv_vt_max=64 ;;
+    adv_vt_cells_max=0
+    adv_vt_expanded_path_max=0
+    case "$GAME_ID:$adv_vt_option" in
+        54:name|54:fruit) adv_vt_max=50 ;;
+        clone:name|clone:fruit) adv_vt_max=80 ;;
+        dos:name) adv_vt_max=1023; adv_vt_cells_max=23 ;;
+        dos:fruit|hybrid:name|hybrid:fruit) adv_vt_max=48 ;;
+        36:name|36:fruit) adv_vt_max=255; adv_vt_cells_max=40 ;;
+        34:name|34:fruit) adv_vt_max=79; adv_vt_cells_max=50 ;;
+        52:name|52:fruit) adv_vt_max=79 ;;
+        clone2:name) adv_vt_max=29 ;;
+        clone2:fruit) adv_vt_max=30 ;;
+        clone2j:name) adv_vt_max=79; adv_vt_cells_max=28 ;;
+        clone2j:fruit) adv_vt_max=79 ;;
+        53:name) adv_vt_max=79; adv_vt_cells_max=32 ;;
+        53:fruit) adv_vt_max=79; adv_vt_cells_max=50 ;;
+        54:file) adv_vt_max=79; adv_vt_expanded_path_max=79 ;;
+        clone:file) adv_vt_max=80; adv_vt_expanded_path_max=80 ;;
+        dos:file|hybrid:file) adv_vt_max=48; adv_vt_expanded_path_max=1023 ;;
+        36:file) adv_vt_max=255; adv_vt_expanded_path_max=255 ;;
+        34:file) adv_vt_max=511; adv_vt_expanded_path_max=511 ;;
+        52:file|53:file) adv_vt_max=1023; adv_vt_expanded_path_max=1023 ;;
+        clone2:file) adv_vt_max=253; adv_vt_expanded_path_max=253 ;;
+        clone2j:file) adv_vt_max=4095; adv_vt_expanded_path_max=4095 ;;
+        dos:macro|hybrid:macro) adv_vt_max=40 ;;
+        clone2j:map) adv_vt_max=5 ;;
         *) return 1 ;;
     esac
     adv_vt_bytes=$(printf '%s' "$adv_vt_input" | LC_ALL=C wc -c | tr -d ' ')
     [ "$adv_vt_bytes" -le "$adv_vt_max" ] || return 1
-    # DOS Tribute skips the `x` macro trigger to prevent recursion.
-    if [ "$adv_vt_option" = macro ] && [ "$GAME_ID" = dos ]; then
+    if [ "$adv_vt_option" = map ]; then
+        # This port's color parser accepts only w/r/g/y/b/m/c/? (case-insensitive).
+        case "$adv_vt_input" in *[!wrgybmcWRGYBMC?]*) return 1 ;; esac
+    fi
+    if [ "$adv_vt_option" = file ]; then
+        case "$adv_vt_input" in */) return 1 ;; esac
+        case "$adv_vt_input" in
+            '~/'*)
+                adv_vt_expanded="$HOME/${adv_vt_input#'~/'}"
+                adv_vt_expanded_bytes=$(printf '%s' "$adv_vt_expanded" | LC_ALL=C wc -c | tr -d ' ')
+                [ "$adv_vt_expanded_bytes" -le "$adv_vt_expanded_path_max" ] || return 1 ;;
+        esac
+    fi
+    if [ "$adv_vt_cells_max" -gt 0 ]; then
+        adv_vt_cells=$(/usr/bin/perl -CSDA -e '
+            use utf8; my $s = shift; my $w = 0;
+            for my $g ($s =~ /\X/g) {
+                next if $g =~ /^\p{Mark}+$/;
+                $w += ($g =~ /[\p{East_Asian_Width=Wide}\p{East_Asian_Width=Fullwidth}]/) ? 2 : 1;
+            }
+            print $w;
+        ' -- "$adv_vt_input") || return 1
+        [ "$adv_vt_cells" -le "$adv_vt_cells_max" ] || return 1
+    fi
+    # Neither DOS-style macro may invoke itself by running 'x'.
+    if [ "$adv_vt_option" = macro ]; then
         case "$adv_vt_input" in *x*) return 1 ;; esac
     fi
     if command -v iconv >/dev/null 2>&1; then
@@ -1705,6 +1764,7 @@ advanced_validate_text() {
     fi
     return 0
 }
+
 advanced_bad_text() {
     if [ "$LANG_JA" -eq 1 ]; then
         printf '%s\n' '無効な入力です。空欄・カンマ・制御文字・不正なUTF-8・長すぎる値は保存できません。'
@@ -1717,7 +1777,7 @@ advanced_edit_shared() {
     adv_es_opt=$1
     adv_es_target=$(advanced_shared_target "$adv_es_opt")
     clear_screen
-    printf '%s%s — %s (%s)%s\n\n' "$TITLE" "$GAME_TITLE" "$(advanced_option_label "$adv_es_opt")" "$adv_es_opt" "$RST"
+    printf '%s%s — %s (%s)%s\n\n' "$TITLE" "$GAME_TITLE" "$(advanced_option_label "$adv_es_opt")" "$(advanced_option_display_key "$adv_es_opt")" "$RST"
     menu_advanced_current "$(display_setting_value "$(advanced_shared_value "$adv_es_opt")")"
     case "$adv_es_target" in
         profile:*|macro)
@@ -1772,7 +1832,7 @@ advanced_edit_additional() {
     adv_ed_old=$(advanced_pref_read "$adv_ed_option")
     while :; do
         clear_screen
-        printf '%s%s — %s (%s)%s\n\n' "$TITLE" "$GAME_TITLE" "$(advanced_option_label "$adv_ed_option")" "$adv_ed_option" "$RST"
+        printf '%s%s — %s (%s)%s\n\n' "$TITLE" "$GAME_TITLE" "$(advanced_option_label "$adv_ed_option")" "$(advanced_option_display_key "$adv_ed_option")" "$RST"
         if [ "$adv_ed_option" = file ] || [ "$adv_ed_option" = map ]; then
             if [ "$adv_ed_old" = custom ]; then
                 adv_ed_current=$(clean_text "$(advanced_text "$adv_ed_option")")
@@ -1800,7 +1860,15 @@ advanced_edit_additional() {
         if [ "$adv_ed_selected" = custom ]; then
             read_named_text value || return 1
             [ -n "$ANSWER" ] || continue
-            if ! advanced_validate_text "$adv_ed_option" "$ANSWER"; then advanced_bad_text; continue; fi
+            if ! advanced_validate_text "$adv_ed_option" "$ANSWER"; then
+                if [ "$adv_ed_option" = map ]; then
+                    if [ "$LANG_JA" -eq 1 ]; then printf '%s\n' '配色は1～5文字（w/r/g/y/b/m/c/?、大文字も可）で入力してください。'; else printf '%s\n' 'Enter 1–5 map color letters: w/r/g/y/b/m/c/? (case-insensitive).'; fi
+                    wait_for_return || :
+                else
+                    advanced_bad_text
+                fi
+                continue
+            fi
             write_profile_value "$(advanced_key "$adv_ed_option")_value" "$ANSWER" || { wait_for_return || :; return 1; }
         fi
         advanced_pref_write "$adv_ed_option" "$adv_ed_selected" || { wait_for_return || :; return 1; }
@@ -1877,7 +1945,7 @@ show_advanced_settings() {
                 fi
             fi
             printf '  %s%2s%s  %s (%s): %s\n' "$GOLD" "$adv_menu_index" "$RST" \
-                "$(advanced_option_label "$adv_menu_opt")" "$adv_menu_opt" "$adv_menu_status"
+                "$(advanced_option_label "$adv_menu_opt")" "$(advanced_option_display_key "$adv_menu_opt")" "$adv_menu_status"
             adv_menu_index=$((adv_menu_index+1))
         done
         printf '\n'
@@ -2098,7 +2166,7 @@ show_profile_menu() {
                     read_named_text fruit || return 0
                 fi
                 [ -n "$ANSWER" ] || continue
-                if ! valid_profile_value "$ANSWER"; then
+                if ! advanced_validate_text "$(if [ "$which" = 1 ]; then printf name; else printf fruit; fi)" "$ANSWER"; then
                     profile_error
                     wait_for_return || return 0
                     continue
@@ -2581,12 +2649,9 @@ without_profile_options() {
         [ "$extra_override" = inherit ] || continue
         case "$GAME_ID:$opt" in
             54:cursor|clone:cursor|dos:cursor|52:cursor) continue ;;
-            54:inven)
-                # 5.4's parser matches `inven=` against the *localized*
-                # inventory-style names.  A user's external ROGUEOPTS may
-                # use English names while the game is launched in Japanese
-                # (or vice versa).  Normalize known values to the selected
-                # language; keep an unrecognized value intact for the game.
+            54:inven|53:inven)
+                # Canonicalize recognized English/Japanese environment values
+                # for either source parser; keep unrecognized values intact.
                 ext_inv_mode=$(inventory_mode_from_value "$(external_option_value "$item")")
                 if [ -n "$ext_inv_mode" ]; then
                     append_game_option "inven=$(inventory_mode_for_game "$ext_inv_mode")"
@@ -2666,9 +2731,16 @@ new_game_options() {
     apply_ui_language "$S_LANGUAGE"
     sync_default_fruit_for_language || :
     load_profile
+    if ! advanced_validate_text name "$PLAYER_NAME" || ! advanced_validate_text fruit "$PLAYER_FRUIT"; then
+            if [ "$LANG_JA" -eq 1 ]; then
+                printf '%s\n' 'プレイヤー名または果物名がこの版の文字数制限を超えるか、使用できない文字を含んでいます。設定を修正してください。' >&2
+            else
+                printf '%s\n' 'Player name or fruit exceeds this version’s limits or contains invalid characters. Please edit the profile.' >&2
+            fi
+            return 3
+    fi
     GAME_ROGUEOPTS=''
-    # The 5.4 inventory styles are localized.  Set language before reading
-    # externally specified inventory styles or composing launcher settings.
+    # Set language before composing the game's other options.
     if [ "$GAME_ID" != clone2j ]; then
         if [ "$S_LANGUAGE" = English ]; then append_game_option language=en; else append_game_option language=ja; fi
     fi
@@ -2738,8 +2810,8 @@ new_game_options() {
         append_game_option 'file=rogue53.save'
     fi
     append_additional_game_options
-    if valid_profile_value "$PLAYER_FRUIT"; then append_game_option "fruit=$PLAYER_FRUIT"; fi
-    if valid_profile_value "$PLAYER_NAME"; then append_game_option "name=$PLAYER_NAME"; fi
+    if advanced_validate_text fruit "$PLAYER_FRUIT"; then append_game_option "fruit=$PLAYER_FRUIT"; fi
+    if advanced_validate_text name "$PLAYER_NAME"; then append_game_option "name=$PLAYER_NAME"; fi
 }
 
 # Keep the three launch modes in one place.  Only this subshell changes cwd
@@ -2772,7 +2844,7 @@ launch_game_process() (
         set -- "$START_PATH"
     else
         # New adventures use the GUI-shared profile and additional options.
-        new_game_options
+        new_game_options || exit 3
         ROGUEOPTS=$GAME_ROGUEOPTS
     fi
     export ROGUEOPTS
@@ -3064,6 +3136,11 @@ run_selected_game() {
     clear_terminal_screen
     launch_game_process "$@"
     result=$?
+    if [ "$result" -eq 3 ]; then
+        wait_for_return || :
+        restore_game_crt_colors
+        return 3
+    fi
     if [ "$result" -ne 0 ]; then
         if [ "$LANG_JA" -eq 1 ]; then
             printf '\nゲームが終了しました（終了コード: %s）。\n' "$result"
